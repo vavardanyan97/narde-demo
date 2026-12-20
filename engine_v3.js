@@ -122,8 +122,10 @@
     var out = [0, 0, 0]; for (var k = 0; k < 3; k++) { var z = NET.b2[k], o2 = k * H; for (h = 0; h < H; h++) z += NET.W2[o2 + h] * hid[h]; out[k] = 1 / (1 + Math.exp(-z)); }
     return out; }
   function equity(bd, pl) { var t = term(bd); if (t !== null) return pl === WHITE ? t : -t; var o = probs(bd, pl); return 2 * o[0] - 1 + o[1] - o[2]; }
-  function replyAvg(bd, pl) { var opp = -pl, tot = 0;
-    for (var d1 = 1; d1 <= 6; d1++) for (var d2 = d1; d2 <= 6; d2++) { var w = d1 === d2 ? 1 / 36 : 2 / 36, tv = generate(bd, opp, d1, d2, 1, true), val;
+  // average over all 21 opponent rolls; returns null if `deadline` (ms) passes first
+  function replyAvg(bd, pl, deadline) { var opp = -pl, tot = 0;
+    for (var d1 = 1; d1 <= 6; d1++) for (var d2 = d1; d2 <= 6; d2++) { if (deadline && Date.now() > deadline) return null;
+      var w = d1 === d2 ? 1 / 36 : 2 / 36, tv = generate(bd, opp, d1, d2, 1, true), val;
       if (!tv.length) val = equity(bd, pl);
       else { var best = -1e18; for (var i = 0; i < tv.length; i++) { var v = equity(tv[i].board, opp); if (v > best) best = v; } val = -best; }
       tot += w * val; }
@@ -144,7 +146,10 @@
     var best = -1e18, bi = sc[0].i;
     for (i = 0; i < sc.length && i < K; i++) { if (sc[i].v < sc[0].v - margin && i >= 2) break;
       if (budget && i >= 1 && Date.now() - t0 > budget) break;   // keep slow phones responsive
-      var b = tv[sc[i].i].board, t = term(b), v = t !== null ? (pl === WHITE ? t : -t) : replyAvg(b, pl);
+      // hard stop at twice the budget, even inside a candidate; a candidate that
+      // can't finish is skipped, and if none finished the 1-ply best is played
+      var b = tv[sc[i].i].board, t = term(b), v = t !== null ? (pl === WHITE ? t : -t) : replyAvg(b, pl, budget ? t0 + 2 * budget : 0);
+      if (v === null) break;
       if (v > best) { best = v; bi = sc[i].i; } }
     return tv[bi];
   }
