@@ -392,9 +392,14 @@ var BEAROFF=null;
 fetch('bearoff.json').then(function(r){ return r.ok?r.json():null; }).then(function(j){ BEAROFF=j; }).catch(function(){});
 /* Engine v3 (Hard): neural net trained by self-play + 2-ply lookahead. If the
    weights can't load, Hard falls back to the v17 heuristic below. */
-var V3_READY=false;
-if(window.NardeV3 && BOT_LEVEL==='hard'){ NardeV3.load('engine_v3.json').then(function(){ V3_READY=true; ENGINE_VERSION=NardeV3.VERSION;
-  var e=document.getElementById('oppSub'); if(e) e.textContent="Engine v"+ENGINE_VERSION+" · "+levelName(BOT_LEVEL); }).catch(function(){}); }
+var V3_READY=false, V3_FAILED=!(window.NardeV3 && BOT_LEVEL==='hard');
+/* Hard waits for the v3 weights (up to ~12 s) instead of quietly playing the
+   older engine while they load, and tries the download a second time. */
+function loadV3(tries){ NardeV3.load('engine_v3.json').then(function(){ V3_READY=true; ENGINE_VERSION=NardeV3.VERSION;
+  var e=document.getElementById('oppSub'); if(e) e.textContent="Engine v"+ENGINE_VERSION+" · "+levelName(BOT_LEVEL); })
+  .catch(function(){ if(tries>1) setTimeout(function(){ loadV3(tries-1); },1500); else V3_FAILED=true; }); }
+if(!V3_FAILED) loadV3(2);
+function whenEngineReady(f){ var t0=Date.now(); (function w(){ if(V3_READY||V3_FAILED||Date.now()-t0>12000) return f(); setTimeout(w,150); })(); }
 function homeStateKey(bd,pl){ var s=[]; for(var r=1;r<=6;r++){ var c=bd.pts[physIndex(pl,r)]*pl; s.push(c>0?c:0); } return s.join(','); }
 function bestBearoffTurn(turns,pl){ var bb=null, be=Infinity; for(var i=0;i<turns.length;i++){ var e=BEAROFF[homeStateKey(turns[i].board,pl)]; if(e!==undefined && e<be){ be=e; bb=turns[i]; } } return bb; }
 function sideStats(bd,pl){ var pc=0,off=bd.off[pl],home=0,made=0,back=0; for(var p=0;p<24;p++){ if(owner(bd,p)===pl){ var r=toRel(pl,p),c=Math.abs(bd.pts[p]); pc+=r*c; if(r<=6)home+=c; if(c>=2)made++; if(r>=19)back+=c; } } return {pip:pc,off:off,home:home,made:made,back:back}; }
@@ -758,13 +763,13 @@ function startBotTurn(){
   var dice=roll(); G.dice=dice; showThinking(true);
   animateRoll(function(){
     var hl=headLimitFor(G.hasMoved,BLACK,dice); G.hasMoved[BLACK]=true;
-    setTimeout(function(){
+    setTimeout(function(){ whenEngineReady(function(){
       var chosen=chooseBotMove(G.board,BLACK,dice,hl);
       showThinking(false);
       if(!chosen){ logTurn(BLACK,dice,[]); afterBot(); return; }
       logTurn(BLACK,dice,chosen.moves);
       playBotSequence(chosen.moves, afterBot);
-    }, 60);
+    }); }, 60);
   });
 }
 function playBotSequence(moves,done){ G.animating=true; var i=0;
@@ -808,7 +813,7 @@ function endGame(winner, opts){
     saveResult(youWon, mars);
     saveLog(youWon, mars);
     /* keep this game for the Review page (analysed there by Engine v3) */
-    try{ localStorage.setItem('narde_last_game', JSON.stringify({ log:G.log, youWon:youWon, mars:mars, resign:resign, level:BOT_LEVEL, at:Date.now() })); }catch(e){}
+    try{ localStorage.setItem('narde_last_game', JSON.stringify({ log:G.log, youWon:youWon, mars:mars, resign:resign, level:BOT_LEVEL, engine:ENGINE_VERSION, at:Date.now() })); }catch(e){}
   }catch(e){}
 }
 function nextGame(){
