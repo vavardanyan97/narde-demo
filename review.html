@@ -49,22 +49,6 @@
   .callout .best{color:var(--accent-text);font-weight:800}
   .callout .delta{color:#e08079;font-weight:800}
 
-  .moves-h{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px}
-  .moves-h .t{font-size:15px;font-weight:800}
-  .moves-h .s{font-size:12px;font-weight:700;color:var(--muted)}
-  .mlist{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden}
-  .mrow{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--border)}
-  .mrow:last-child{border-bottom:none}
-  .mrow.flag{background:rgba(214,88,79,.1)}
-  .mno{width:26px;font-size:13px;font-weight:700;color:var(--muted)}
-  .half{flex:1;display:flex;align-items:center;gap:7px}
-  .nota{font-size:13.5px;font-weight:700}
-  .badge{font-size:11px;font-weight:800;padding:2px 6px;border-radius:6px}
-  .b-best{color:#46ac79;background:rgba(70,172,121,.18)}
-  .b-good{color:#7fc095;background:rgba(127,192,149,.14)}
-  .b-inacc{color:#d8a23e;background:rgba(216,162,62,.18)}
-  .b-mist{color:#d77f3a;background:rgba(215,127,58,.18)}
-  .b-blun{color:#d6584f;background:rgba(214,88,79,.18)}
 
   .actions{display:flex;gap:10px;margin-top:16px}
   .btn{flex:1;height:52px;border-radius:15px;border:none;font-family:inherit;font-size:15px;font-weight:800;
@@ -73,6 +57,72 @@
   .btn.secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
   .btn.primary{background:linear-gradient(180deg,#54bd87,#3f9d6e);color:var(--on-accent);
     box-shadow:0 10px 22px rgba(70,172,121,.3)}
+
+  /* board (same look as game.html) */
+  .board{position:relative;display:flex;width:100%;height:min(76vw,320px);box-sizing:border-box;padding:8px;gap:7px;
+    background:#241a11;border-radius:16px;border:1px solid #120c06;margin:10px 0 8px;
+    box-shadow:inset 0 0 0 6px #1d150d, inset 0 2px 8px rgba(0,0,0,.5), 0 12px 30px rgba(0,0,0,.4)}
+  .field{display:flex;flex-direction:column;flex:1;min-width:0;position:relative}
+  .bhalf{display:flex;flex:1;min-height:0}
+  .quad{display:flex;flex:1}
+  .bar{width:16px;flex:0 0 16px;background:linear-gradient(90deg,#0c0805 0%,#3a2b1a 20%,#6b512f 50%,#3a2b1a 80%,#0c0805 100%)}
+  .midband{height:8px;flex:0 0 8px}
+  .pt{position:relative;flex:1;height:100%}
+  .tri{position:absolute;left:11%;right:11%;height:68%}
+  .tri.top{top:0;clip-path:polygon(0 0,100% 0,50% 100%)}
+  .tri.bot{bottom:0;clip-path:polygon(50% 0,0 100%,100% 100%)}
+  .chk{position:absolute;left:50%;width:80%;max-width:22px;aspect-ratio:1;border-radius:50%;transform:translateX(-50%);
+    display:flex;align-items:center;justify-content:center;transition:box-shadow .2s}
+  .chk.w{background:radial-gradient(circle at 38% 30%,#f5edda,#d7c8a6 82%);border:1px solid #bfaf86;box-shadow:0 1px 2px rgba(0,0,0,.5)}
+  .chk.b{background:radial-gradient(circle at 38% 30%,#45474e,#1b1c20 84%);border:1px solid #0e0f13;box-shadow:0 1px 2px rgba(0,0,0,.5)}
+  .chk .lab{font-weight:800;font-size:11px;line-height:1}
+  .chk.w .lab{color:#2a251d}.chk.b .lab{color:#ece8df}
+  .chk.moved{box-shadow:0 0 0 2.5px var(--hl),0 0 12px var(--hl)}
+  .pt.from::after{content:"";position:absolute;left:50%;transform:translateX(-50%);width:76%;max-width:22px;aspect-ratio:1;
+    border-radius:50%;border:2px dashed var(--hl);pointer-events:none}
+  .pt.from.top::after{top:2px}.pt.from.bot::after{bottom:2px}
+  .traycol{width:30px;flex:0 0 30px;display:flex;flex-direction:column;gap:7px}
+  .traycell{flex:1;border-radius:10px;border:1px solid rgba(255,255,255,.06);background:rgba(0,0,0,.28);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+  .traycell.hit{border-color:var(--hl);box-shadow:0 0 10px var(--hl)}
+  .bdisc{width:13px;height:13px;border-radius:50%}
+  .bdisc.w{background:radial-gradient(circle at 38% 30%,#f5edda,#d7c8a6 82%);border:1px solid #bfaf86}
+  .bdisc.b{background:radial-gradient(circle at 38% 30%,#45474e,#1b1c20 84%);border:1px solid #0e0f13}
+  .traylab{font-weight:700;font-size:11px;color:#9a8f7d;font-variant-numeric:tabular-nums}
+  .board{--hl:#46ac79}.board.bestview{--hl:#7fb7ff}
+
+  /* move strip */
+  .strip{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .strip::-webkit-scrollbar{display:none}
+  .mv{flex:none;border:1px solid var(--border);background:var(--surface);color:var(--text2);border-radius:11px;padding:6px 9px;
+    font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .mv .no{color:var(--muted);font-size:11px}
+  .mv.sel{outline:2px solid var(--accent);background:var(--surface2);color:var(--text)}
+  .mv.eng{opacity:.75}
+  .badge{font-size:10.5px;font-weight:800;padding:2px 5px;border-radius:6px}
+  .b-best{color:#46ac79;background:rgba(70,172,121,.18)}
+  .b-good{color:#7fc095;background:rgba(127,192,149,.14)}
+  .b-inacc{color:#d8a23e;background:rgba(216,162,62,.18)}
+  .b-mist{color:#d77f3a;background:rgba(215,127,58,.18)}
+  .b-blun{color:#d6584f;background:rgba(214,88,79,.18)}
+  .b-wait{color:var(--muted);background:rgba(255,255,255,.06)}
+
+  /* info + controls */
+  .info{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+  .info .t{font-size:14px;font-weight:800}
+  .info .d{font-size:12.5px;font-weight:600;color:var(--text2);margin-top:4px;line-height:1.5}
+  .info .best{color:#7fb7ff;font-weight:800}
+  .info .delta{color:#e08079;font-weight:800}
+  .seg{display:flex;gap:6px;margin-top:10px}
+  .seg button{flex:1;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);
+    font-family:inherit;font-size:13px;font-weight:800;cursor:pointer}
+  .seg button.on{background:rgba(70,172,121,.18);border-color:#46ac79;color:#7fdca8}
+  .seg button.on.bestb{background:rgba(127,183,255,.16);border-color:#7fb7ff;color:#a9cdff}
+  .ctrls{display:flex;gap:8px;margin-bottom:12px}
+  .ctrls button{flex:1;height:42px;border-radius:12px;border:1px solid var(--border);background:var(--surface2);color:var(--text);
+    font-family:inherit;font-size:14px;font-weight:800;cursor:pointer}
+  .ctrls button.mist{color:#e08079}
+  .ctrls button:disabled{opacity:.35}
 </style>
 </head>
 <body>
@@ -80,7 +130,7 @@
   <div class="topbar">
     <a class="ic" href="home.html">‹</a>
     <div class="ttl">Game review</div>
-    <button class="ic">↗</button>
+    <a class="ic" href="game.html" title="Play again">↻</a>
   </div>
 
   <div class="acc">
@@ -93,6 +143,7 @@
     <div class="mid">
       <div class="ov">Accuracy</div>
       <div class="who" id="resultLine">Loading…</div>
+      <div class="ov" id="progress" style="margin-top:4px"></div>
     </div>
     <div class="side">
       <div class="ring" id="ringEng" style="background:conic-gradient(#6fb88c 0deg, rgba(255,255,255,.08) 0)">
@@ -102,107 +153,169 @@
     </div>
   </div>
 
-  <div class="callout" id="callout" style="display:none">
-    <div class="qtile" id="calloutTile">??</div>
-    <div>
-      <div class="t" id="calloutTitle"></div>
-      <div class="d" id="calloutText"></div>
+  <div class="strip" id="strip"></div>
+
+  <div class="board" id="board">
+    <div class="field">
+      <div class="bhalf"><div class="quad" id="topLeft"></div><div class="bar"></div><div class="quad" id="topRight"></div></div>
+      <div class="midband"></div>
+      <div class="bhalf"><div class="quad" id="botLeft"></div><div class="bar"></div><div class="quad" id="botRight"></div></div>
+    </div>
+    <div class="traycol">
+      <div class="traycell" id="trayB"><div class="bdisc b"></div><span class="traylab" id="blackOff">0/15</span></div>
+      <div class="traycell" id="trayW"><div class="bdisc w"></div><span class="traylab" id="whiteOff">0/15</span></div>
     </div>
   </div>
 
-  <div class="moves-h">
-    <div class="t">Moves</div>
-    <div class="s" id="progress"></div>
+  <div class="info" id="info"><div class="t" id="infoTitle">&nbsp;</div><div class="d" id="infoText"></div>
+    <div class="seg" id="seg" style="display:none"><button id="segMine" class="on">Your move</button><button id="segBest" class="bestb">Best move</button></div>
   </div>
-  <div class="mlist" id="mlist"></div>
 
-  <div class="actions">
-    <button class="btn secondary">Share</button>
-    <a class="btn primary" href="game.html">Rematch</a>
+  <div class="ctrls">
+    <button id="prevBtn" aria-label="Previous move">‹ Back</button>
+    <button id="replayBtn" aria-label="Replay this move">↺</button>
+    <button id="nextBtn" aria-label="Next move">Next ›</button>
+    <button id="mistBtn" class="mist">Next mistake</button>
   </div>
 </div>
 
 <script src="engine_v3.js"></script>
 <script>
-/* Game review: replays your last game and grades every non-forced move with
-   Engine v3 (neural net + a look at every opponent roll), like a chess review.
-   Points lost per move: Best <= 0.01, Good <= 0.04, Inaccuracy <= 0.08,
-   Mistake <= 0.16, Blunder above that (a mars counts 2 points). */
+/* Game review: replays your last game move by move on the board. Every move is
+   graded by Engine v3 (neural net + a look at every opponent roll):
+   Best <= 0.01 points lost, Good <= 0.04, Inaccuracy <= 0.08, Mistake <= 0.16,
+   Blunder above (a mars counts 2 points). For a move that wasn't best, the board
+   can show your move and the engine's best move from the same position.
+   Grades made during the game (game.html, in a background worker) are reused;
+   anything missing is graded here, also off the main thread when possible. */
 (function(){
-  var names = {best:["Best","b-best","!"],good:["Good","b-good","✓"],inacc:["Inaccuracy","b-inacc","?!"],
-    mist:["Mistake","b-mist","?"],blun:["Blunder","b-blun","??"]};
+  var WHITE = 1, BLACK = -1;
+  var NAMES = {best:["Best","b-best","!"],good:["Good","b-good","✓"],inacc:["Inaccuracy","b-inacc","?!"],mist:["Mistake","b-mist","?"],blun:["Blunder","b-blun","??"]};
   var $ = function(id){ return document.getElementById(id); };
   var game = null; try{ game = JSON.parse(localStorage.getItem('narde_last_game')||'null'); }catch(e){}
+
+  // ---- board ----
+  var cellEls = {}, topOrder = [13,14,15,16,17,18,19,20,21,22,23,24], botOrder = [12,11,10,9,8,7,6,5,4,3,2,1];
+  (function(){ function build(c, ids, g0, isTop){ for(var i=0;i<ids.length;i++){ var phys=ids[i]-1, gidx=g0+i, light=isTop?(gidx%2===0):(gidx%2!==0);
+        var cell=document.createElement('div'); cell.className='pt '+(isTop?'top':'bot'); var tri=document.createElement('div'); tri.className='tri '+(isTop?'top':'bot');
+        tri.style.background = light ? '#876645' : '#43301e'; cell.appendChild(tri); c.appendChild(cell); cellEls[phys]={el:cell, top:isTop}; } }
+    build($('topLeft'), topOrder.slice(0,6), 0, true); build($('topRight'), topOrder.slice(6), 6, true);
+    build($('botLeft'), botOrder.slice(0,6), 0, false); build($('botRight'), botOrder.slice(6), 6, false); })();
+  function phys(pl, rel){ return pl === WHITE ? rel - 1 : (rel - 1 + 12) % 24; }
+  function draw(bd, hlPhys, fromPhys, offPl){
+    for(var p=0;p<24;p++){ var info=cellEls[p], cell=info.el; cell.querySelectorAll('.chk').forEach(function(k){ k.remove(); });
+      cell.classList.toggle('from', fromPhys === p);
+      var v=bd.pts[p], n=Math.abs(v);
+      for(var k=0;k<n;k++){ var c=document.createElement('div'); c.className='chk '+(v>0?'w':'b'); c.style[info.top?'top':'bottom']=(k*Math.min(10.5, 150/Math.max(n,1)))+'px';
+        c.style.zIndex=k+1; if(k===n-1){ if(hlPhys===p) c.classList.add('moved'); if(n>=2){ var l=document.createElement('span'); l.className='lab'; l.textContent=n; c.appendChild(l); } }
+        cell.appendChild(c); } }
+    $('whiteOff').textContent = bd.off[WHITE]+'/15'; $('blackOff').textContent = bd.off[BLACK]+'/15';
+    $('trayW').classList.toggle('hit', offPl === WHITE); $('trayB').classList.toggle('hit', offPl === BLACK);
+  }
+
   if(!game || !game.log || !game.log.length){
     $('resultLine').textContent = 'No game yet';
-    $('mlist').innerHTML = '<div style="padding:18px;text-align:center;color:var(--muted);font-size:13px;font-weight:600">Play a game against the engine, then tap Review to see every move graded.</div>';
+    var start = { pts: new Array(24).fill(0), off: {} }; start.pts[23]=15; start.pts[11]=-15; start.off[WHITE]=0; start.off[BLACK]=0; draw(start);
+    $('infoTitle').textContent = 'Play a game first';
+    $('infoText').textContent = 'Finish a game against the engine, then tap Review to step through every move.';
+    ['prevBtn','replayBtn','nextBtn','mistBtn'].forEach(function(id){ $(id).disabled = true; });
     return;
   }
   $('resultLine').textContent = (game.youWon ? 'You won' : (game.resign ? 'You resigned' : 'You lost')) + (game.mars ? ' · Mars' : '');
   if(!game.youWon) $('resultLine').style.color = '#e08079';
-  function nota(moves){ if(!moves || !moves.length) return '—'; return moves.map(function(m){ return m.f + '/' + (m.k==='off' ? 'off' : m.t); }).join(' '); }
-  function notaSubs(moves){ return nota((moves||[]).map(function(m){ return {f:m.fromRel, t:m.toRel, k:m.kind}; })); }
-  // replay the log into positions to grade
-  var WHITE = 1, BLACK = -1, HEAD = 24;
-  var bd = { pts: new Array(24).fill(0), off: {} }; bd.pts[23] = 15; bd.pts[11] = -15; bd.off[WHITE] = 0; bd.off[BLACK] = 0;
-  var moved = {}; moved[WHITE] = false; moved[BLACK] = false;
-  var turns = [], ok = true;
-  game.log.forEach(function(e){
-    if(!ok) return; var pl = e.p === 'you' ? WHITE : BLACK, d = e.d || [];
-    var hl = (!moved[pl] && d.length === 2 && d[0] === d[1] && (d[0] === 3 || d[0] === 4 || d[0] === 6)) ? 2 : 1;
-    var before = bd, after = bd;
+
+  // ---- replay the log ----
+  function nota(moves){ if(!moves || !moves.length) return 'no move'; return moves.map(function(m){ return m.f + '/' + (m.k==='off' ? 'off' : m.t); }).join(' '); }
+  var bd = { pts: new Array(24).fill(0), off: {} }; bd.pts[23]=15; bd.pts[11]=-15; bd.off[WHITE]=0; bd.off[BLACK]=0;
+  var moved = {}; moved[WHITE]=false; moved[BLACK]=false; var turns = [], ok = true, num = 0, lastPl = null;
+  game.log.forEach(function(e){ if(!ok) return; var pl = e.p==='you'?WHITE:BLACK, d = e.d||[];
+    var hl = (!moved[pl] && d.length===2 && d[0]===d[1] && (d[0]===3||d[0]===4||d[0]===6)) ? 2 : 1, after = bd;
     try{ (e.m||[]).forEach(function(m){ after = NardeV3.applySub(after, pl, {fromRel:m.f, toRel:m.t, die:m.die, kind:m.k}); }); }catch(err){ ok = false; return; }
-    if(d.length === 2) moved[pl] = true;
-    turns.push({ pl: pl, dice: d, hl: hl, before: before, after: after, moves: e.m||[] });
-    bd = after;
-  });
-  // rows: one per move number, you (white) on the left, engine on the right
-  var rows = [], num = 0, cur = null;
-  turns.forEach(function(t, i){ if(t.pl === WHITE || !cur || cur.b){ cur = { n: ++num }; rows.push(cur); }
-    if(t.pl === WHITE) cur.w = i; else cur.b = i; if(t.pl === BLACK && cur.w === undefined) cur.w = null; });
-  var res = new Array(turns.length);
-  function badge(i){ var r = res[i]; if(r === undefined) return '<span class="badge" style="color:var(--muted)">…</span>';
-    if(r === null) return ''; var w = names[r.g]; return '<span class="badge '+w[1]+'">'+w[2]+'</span>'; }
-  function half(i){ if(i === null || i === undefined) return '<div class="half"></div>'; var t = turns[i];
-    return '<div class="half"><span class="nota tnum">'+nota(t.moves)+'</span>'+badge(i)+'</div>'; }
-  function draw(){ var html = '';
-    rows.forEach(function(r){ var flag = (r.w != null && res[r.w] && res[r.w].g === 'blun') ? ' flag' : '';
-      html += '<div class="mrow'+flag+'"><div class="mno tnum">'+r.n+'</div>'+half(r.w)+half(r.b)+'</div>'; });
-    $('mlist').innerHTML = html; }
-  function acc(pl){ var s = 0, n = 0; res.forEach(function(r, i){ if(r && turns[i].pl === pl){ s += Math.exp(-12 * r.loss); n++; } }); return n ? Math.round(100 * s / n) : null; }
+    if(d.length===2) moved[pl] = true;
+    if(pl === WHITE || lastPl !== WHITE) num++;   // the engine's reply shares your move number
+    lastPl = pl;
+    turns.push({ pl:pl, dice:d, hl:hl, before:bd, after:after, moves:(e.m||[]).map(function(m){ return {fromRel:m.f, toRel:m.t, die:m.die, kind:m.k}; }), no:num });
+    bd = after; });
+  if(!ok){ $('progress').textContent = 'This game could not be replayed.'; return; }
+  var res = Array.from({ length: turns.length }); var have = game.an || {};   // {turn index: grade or null}
+  turns.forEach(function(t, i){ if(!t.moves.length) res[i] = null; else if(Object.prototype.hasOwnProperty.call(have, i)) res[i] = have[i]; });
+
+  // ---- move strip ----
+  function chip(i){ var t=turns[i], r=res[i], b;
+    if(r === undefined) b = '<span class="badge b-wait">…</span>'; else if(r === null) b = ''; else { var w=NAMES[r.g]; b = '<span class="badge '+w[1]+'">'+w[2]+'</span>'; }
+    return '<button class="mv'+(t.pl===BLACK?' eng':'')+(i===cur?' sel':'')+'" data-i="'+i+'"><span class="no">'+t.no+(t.pl===WHITE?' You':' Eng')+'</span>'+nota(t.moves.map(function(m){return{f:m.fromRel,t:m.toRel,k:m.kind};}))+b+'</button>'; }
+  function drawStrip(){ $('strip').innerHTML = turns.map(function(_, i){ return chip(i); }).join('');
+    var s = $('strip').querySelector('.sel'); if(s && s.scrollIntoView) s.scrollIntoView({inline:'center', block:'nearest'}); }
+  $('strip').addEventListener('click', function(e){ var b = e.target.closest('.mv'); if(b) select(+b.dataset.i, 'mine'); });
+
+  // ---- step-through with animation ----
+  var cur = 0, view = 'mine', token = 0;
+  function animate(i, which){
+    var t = turns[i], seq = which === 'best' && res[i] && res[i].best ? res[i].best.moves : t.moves, my = ++token;
+    $('board').classList.toggle('bestview', which === 'best');
+    draw(t.before); var b = t.before, k = 0;
+    (function step(){ if(my !== token) return;
+      if(k >= seq.length){ return; }
+      var s = seq[k++]; b = NardeV3.applySub(b, t.pl, s);
+      draw(b, s.kind === 'off' ? -1 : phys(t.pl, s.toRel), phys(t.pl, s.fromRel), s.kind === 'off' ? t.pl : 0);
+      setTimeout(step, 650); })();
+  }
+  function describe(i){ var t = turns[i], r = res[i], who = t.pl === WHITE ? 'You' : 'Engine';
+    $('infoTitle').textContent = 'Move ' + t.no + ' · ' + who + (t.dice.length === 2 ? ' · rolled ' + t.dice[0] + '-' + t.dice[1] : '');
+    var txt = ''; $('seg').style.display = 'none';
+    if(!t.moves.length) txt = 'No legal move with this roll.';
+    else if(r === undefined) txt = 'Grading this move…';
+    else if(r === null) txt = 'Only one sensible move here, so it isn\'t graded.';
+    else { var w = NAMES[r.g];
+      if(r.g === 'best') txt = '<b>' + w[0] + '.</b> ' + (t.pl === WHITE ? 'You found the engine\'s top move.' : 'The engine\'s top move.');
+      else { txt = '<b>' + w[0] + '.</b> It cost ' + r.loss.toFixed(2) + ' points' + (r.winDrop >= 0.005 ? ' and <span class="delta">−' + (100 * r.winDrop).toFixed(1) + '%</span> win chance' : '') +
+        '. Best was <span class="best">' + nota(r.best.moves.map(function(m){return{f:m.fromRel,t:m.toRel,k:m.kind};})) + '</span>.';
+        $('seg').style.display = 'flex'; $('segMine').classList.toggle('on', view === 'mine'); $('segBest').classList.toggle('on', view === 'best');
+        $('segMine').textContent = t.pl === WHITE ? 'Your move' : 'Played move'; } }
+    $('infoText').innerHTML = txt;
+    $('prevBtn').disabled = i === 0; $('nextBtn').disabled = i === turns.length - 1;
+  }
+  function select(i, which){ cur = Math.max(0, Math.min(turns.length - 1, i)); view = which || 'mine'; drawStrip(); describe(cur); animate(cur, view); }
+  $('prevBtn').onclick = function(){ select(cur - 1); };
+  $('nextBtn').onclick = function(){ select(cur + 1); };
+  $('replayBtn').onclick = function(){ animate(cur, view); };
+  $('segMine').onclick = function(){ view = 'mine'; describe(cur); animate(cur, 'mine'); };
+  $('segBest').onclick = function(){ view = 'best'; describe(cur); animate(cur, 'best'); };
+  function isMistake(i){ var r = res[i]; return turns[i].pl === WHITE && r && (r.g === 'inacc' || r.g === 'mist' || r.g === 'blun'); }
+  $('mistBtn').onclick = function(){ for(var k = 1; k <= turns.length; k++){ var j = (cur + k) % turns.length; if(isMistake(j)){ select(j, 'mine'); return; } }
+    $('infoText').innerHTML += '<br>No mistakes found' + (pending() ? ' yet.' : '.'); };
+
+  // ---- accuracy ----
+  function pending(){ for(var i=0;i<res.length;i++) if(res[i] === undefined) return true; return false; }
+  function acc(pl){ var s=0, n=0; res.forEach(function(r, i){ if(r && turns[i].pl === pl){ s += Math.exp(-12 * r.loss); n++; } }); return n ? Math.round(100*s/n) : null; }
   function ring(el, v, color){ $(el).style.background = 'conic-gradient('+color+' '+Math.round((v||0)*3.6)+'deg, rgba(255,255,255,.08) 0)'; }
-  function finish(){
+  function progress(){ var left = 0; res.forEach(function(r){ if(r === undefined) left++; });
+    if(left){ $('progress').textContent = 'Grading… ' + Math.round(100 * (res.length - left) / res.length) + '%'; return; }
+    $('progress').textContent = '';
     var a = acc(WHITE), b = acc(BLACK);
     $('accYou').innerHTML = a === null ? '–' : a + '<span style="font-size:10px">%</span>'; ring('ringYou', a, '#46ac79');
-    $('accEng').innerHTML = b === null ? '–' : b + '<span style="font-size:10px">%</span>'; ring('ringEng', b, '#6fb88c');
-    // biggest mistake of yours
-    var worst = -1; res.forEach(function(r, i){ if(r && turns[i].pl === WHITE && r.loss > 0.04 && (worst < 0 || r.loss > res[worst].loss)) worst = i; });
-    if(worst >= 0){ var r = res[worst], w = names[r.g], n = 0; rows.forEach(function(x){ if(x.w === worst) n = x.n; });
-      $('callout').style.display = 'flex'; $('calloutTile').textContent = w[2];
-      $('calloutTitle').textContent = 'Move ' + n + ' · ' + w[0] + ': ' + nota(turns[worst].moves);
-      $('calloutText').innerHTML = 'Best was <span class="best">' + notaSubs(r.best.moves) + '</span>. It cost you ' + r.loss.toFixed(2) + ' points' +
-        (r.winDrop >= 0.005 ? ' and <span class="delta">−' + (100 * r.winDrop).toFixed(1) + '%</span> win chance.' : '.');
-    }
-    $('progress').textContent = '';
-  }
-  draw();
-  if(!ok){ $('progress').textContent = 'This game could not be replayed.'; return; }
-  NardeV3.load('engine_v3.json').then(function(){
-    // your moves first, then the engine's, one per tick so the page stays responsive
-    var order = []; turns.forEach(function(t, i){ if(t.pl === WHITE) order.push(i); }); turns.forEach(function(t, i){ if(t.pl === BLACK) order.push(i); });
-    var k = 0;
-    (function step(){
-      var t0 = Date.now();
-      while(k < order.length && Date.now() - t0 < 60){
-        var i = order[k++], t = turns[i], a = null;
-        if(t.dice.length === 2 && t.moves.length){ try{ a = NardeV3.analyzeTurn(t.before, t.pl, t.dice, t.hl, t.after, 4); }catch(e){ a = null; } }
-        res[i] = a ? { loss: a.loss, g: a.isBest ? 'best' : NardeV3.grade(a.loss), best: a.best, winDrop: a.winDrop } : null;
-      }
-      $('progress').textContent = k < order.length ? 'Analyzing… ' + Math.round(100 * k / order.length) + '%' : '';
-      draw();
-      if(k < order.length) setTimeout(step, 0); else finish();
-    })();
-  }).catch(function(){ $('progress').textContent = 'The engine could not load. Try again later.'; });
+    $('accEng').innerHTML = b === null ? '–' : b + '<span style="font-size:10px">%</span>'; ring('ringEng', b, '#6fb88c'); }
+
+  select(0, 'mine'); progress();
+
+  // ---- grade what the game didn't finish ----
+  var todo = []; res.forEach(function(r, i){ if(r === undefined) todo.push(i); });
+  todo.sort(function(a, b){ return (turns[a].pl === WHITE ? 0 : 1) - (turns[b].pl === WHITE ? 0 : 1) || a - b; });   // yours first
+  function got(i, r){ res[i] = r; if(i === cur) describe(cur); drawStrip(); progress();
+    try{ var an = {}; res.forEach(function(x, j){ if(x !== undefined) an[j] = x; }); game.an = an; localStorage.setItem('narde_last_game', JSON.stringify(game)); }catch(e){} }
+  if(!todo.length) return;
+  var worker = null; try{ worker = new Worker('review_worker.js'); }catch(e){ worker = null; }
+  if(worker){ var k = 0;
+    worker.onmessage = function(e){ got(e.data.i, e.data.res); if(k < todo.length) send(); };
+    worker.onerror = function(){ worker = null; mainThread(); };
+    var send = function(){ var i = todo[k++], t = turns[i]; worker.postMessage({ i:i, before:t.before, pl:t.pl, dice:t.dice, hl:t.hl, after:t.after }); };
+    send();
+  } else mainThread();
+  function mainThread(){ NardeV3.load('engine_v3.json').then(function(){ (function step(){ var i = null; for(var q=0;q<todo.length;q++) if(res[todo[q]] === undefined){ i = todo[q]; break; }
+      if(i === null) return; var t = turns[i], a = null;
+      try{ a = NardeV3.analyzeTurn(t.before, t.pl, t.dice, t.hl, t.after, 4); }catch(e){}
+      got(i, a ? { loss:a.loss, g:a.isBest?'best':NardeV3.grade(a.loss), best:{moves:a.best.moves}, winDrop:a.winDrop } : null); setTimeout(step, 0); })(); })
+    .catch(function(){ $('progress').textContent = 'The engine could not load.'; }); }
 })();
 </script>
 </body>
