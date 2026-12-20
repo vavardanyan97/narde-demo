@@ -123,6 +123,31 @@
     font-family:inherit;font-size:14px;font-weight:800;cursor:pointer}
   .ctrls button.mist{color:#e08079}
   .ctrls button:disabled{opacity:.35}
+
+  /* dice, arrows, moving checker */
+  .bdice{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:7px;z-index:60;pointer-events:none}
+  .die{width:30px;height:30px;border-radius:8px;background:linear-gradient(155deg,#f6efdf,#e2d6bb);border:1px solid #cabf9d;
+    display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:4px;box-sizing:border-box;
+    box-shadow:0 4px 10px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.65)}
+  .pip{width:5px;height:5px;border-radius:50%;background:#28261f;align-self:center;justify-self:center}
+  .dbl{align-self:center;font-size:12px;font-weight:800;color:#f1efe9;background:rgba(0,0,0,.55);border-radius:7px;padding:2px 5px}
+  .arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:55;overflow:visible}
+  .ghost{position:absolute;width:22px;height:22px;border-radius:50%;z-index:70;pointer-events:none;transform:translate(-50%,-50%);
+    transition:left .75s cubic-bezier(.45,.05,.35,1), top .75s cubic-bezier(.45,.05,.35,1);box-shadow:0 0 0 2.5px var(--hl),0 8px 16px rgba(0,0,0,.55)}
+  .ghost.w{background:radial-gradient(circle at 38% 30%,#f5edda,#d7c8a6 82%)}
+  .ghost.b{background:radial-gradient(circle at 38% 30%,#45474e,#1b1c20 84%)}
+  .board{transition:box-shadow .3s}
+  .board.graded{box-shadow:inset 0 0 0 6px #1d150d, 0 0 0 2px var(--hl), 0 12px 30px rgba(0,0,0,.4)}
+
+  /* grade colours */
+  .g-best{--gc:#46ac79}.g-good{--gc:#7fc095}.g-inacc{--gc:#d8a23e}.g-mist{--gc:#d77f3a}.g-blun{--gc:#d6584f}
+  .mv.g-best,.mv.g-good,.mv.g-inacc,.mv.g-mist,.mv.g-blun{border-color:var(--gc);background:color-mix(in srgb,var(--gc) 14%,var(--surface))}
+  .mv.sel{outline:2px solid var(--gc,var(--accent))}
+  .info{display:flex;gap:12px;align-items:flex-start;border-left:4px solid var(--gc,var(--border))}
+  .info .gt{width:42px;height:42px;border-radius:11px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-size:15px;font-weight:800;color:var(--gc,var(--muted));background:color-mix(in srgb,var(--gc,#83858e) 18%,transparent)}
+  .info .gt small{font-size:8.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;margin-top:1px}
+  .info .body{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -160,20 +185,22 @@
       <div class="bhalf"><div class="quad" id="topLeft"></div><div class="bar"></div><div class="quad" id="topRight"></div></div>
       <div class="midband"></div>
       <div class="bhalf"><div class="quad" id="botLeft"></div><div class="bar"></div><div class="quad" id="botRight"></div></div>
+      <div class="bdice" id="bdice"></div>
     </div>
     <div class="traycol">
       <div class="traycell" id="trayB"><div class="bdisc b"></div><span class="traylab" id="blackOff">0/15</span></div>
       <div class="traycell" id="trayW"><div class="bdisc w"></div><span class="traylab" id="whiteOff">0/15</span></div>
     </div>
+    <svg class="arrows" id="arrows" xmlns="http://www.w3.org/2000/svg"></svg>
   </div>
 
-  <div class="info" id="info"><div class="t" id="infoTitle">&nbsp;</div><div class="d" id="infoText"></div>
+  <div class="info" id="info"><div class="gt" id="infoTile">–</div><div class="body"><div class="t" id="infoTitle">&nbsp;</div><div class="d" id="infoText"></div>
     <div class="seg" id="seg" style="display:none"><button id="segMine" class="on">Your move</button><button id="segBest" class="bestb">Best move</button></div>
-  </div>
+  </div></div>
 
   <div class="ctrls">
     <button id="prevBtn" aria-label="Previous move">‹ Back</button>
-    <button id="replayBtn" aria-label="Replay this move">↺</button>
+    <button id="replayBtn" aria-label="Pause or play the replay">⏸</button>
     <button id="nextBtn" aria-label="Next move">Next ›</button>
     <button id="mistBtn" class="mist">Next mistake</button>
   </div>
@@ -184,8 +211,9 @@
 /* Game review: replays your last game move by move on the board. Every move is
    graded by Engine v3 (neural net + a look at every opponent roll):
    Best <= 0.01 points lost, Good <= 0.04, Inaccuracy <= 0.08, Mistake <= 0.16,
-   Blunder above (a mars counts 2 points). For a move that wasn't best, the board
-   can show your move and the engine's best move from the same position.
+   Blunder above (a mars counts 2 points). Each move glides checker by checker with
+   an arrow per checker, coloured by its grade; for a move that wasn't best, the board
+   can also show the engine's best move (blue) from the same position.
    Grades made during the game (game.html, in a background worker) are reused;
    anything missing is graded here, also off the main thread when possible. */
 (function(){
@@ -243,24 +271,63 @@
   // ---- move strip ----
   function chip(i){ var t=turns[i], r=res[i], b;
     if(r === undefined) b = '<span class="badge b-wait">…</span>'; else if(r === null) b = ''; else { var w=NAMES[r.g]; b = '<span class="badge '+w[1]+'">'+w[2]+'</span>'; }
-    return '<button class="mv'+(t.pl===BLACK?' eng':'')+(i===cur?' sel':'')+'" data-i="'+i+'"><span class="no">'+t.no+(t.pl===WHITE?' You':' Eng')+'</span>'+nota(t.moves.map(function(m){return{f:m.fromRel,t:m.toRel,k:m.kind};}))+b+'</button>'; }
+    return '<button class="mv'+(t.pl===BLACK?' eng':'')+(r?' g-'+r.g:'')+(i===cur?' sel':'')+'" data-i="'+i+'"><span class="no">'+t.no+(t.pl===WHITE?' You':' Eng')+'</span>'+nota(t.moves.map(function(m){return{f:m.fromRel,t:m.toRel,k:m.kind};}))+b+'</button>'; }
   function drawStrip(){ $('strip').innerHTML = turns.map(function(_, i){ return chip(i); }).join('');
     var s = $('strip').querySelector('.sel'); if(s && s.scrollIntoView) s.scrollIntoView({inline:'center', block:'nearest'}); }
   $('strip').addEventListener('click', function(e){ var b = e.target.closest('.mv'); if(b) select(+b.dataset.i, 'mine'); });
 
   // ---- step-through with animation ----
-  var cur = 0, view = 'mine', token = 0;
+  var cur = 0, view = 'mine', token = 0, paused = false;
+  var COLORS = { best:'#46ac79', good:'#7fc095', inacc:'#d8a23e', mist:'#d77f3a', blun:'#d6584f' }, BEST_C = '#7fb7ff';
+  var PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+  function showDice(d){ var el = $('bdice'); el.innerHTML = ''; if(!d || d.length !== 2) return;
+    d.forEach(function(v){ var die = document.createElement('div'); die.className = 'die';
+      for(var q=0;q<9;q++){ var sp = document.createElement('span'); if(PIPS[v].indexOf(q) >= 0) sp.className = 'pip'; die.appendChild(sp); } el.appendChild(die); });
+    if(d[0] === d[1]){ var x = document.createElement('div'); x.className = 'dbl'; x.textContent = '×2'; el.appendChild(x); } }
+  // geometry (skipped where the page can't measure itself)
+  function box(el){ if(!el || !el.getBoundingClientRect) return null; var b = $('board').getBoundingClientRect(), r = el.getBoundingClientRect(); return { x:r.left-b.left, y:r.top-b.top, w:r.width, h:r.height }; }
+  function tipPoint(b, ph){ var info = cellEls[ph], r = box(info.el); if(!r) return null; var n = Math.max(1, Math.abs(b.pts[ph])), sp = Math.min(10.5, 150/n), size = Math.min(r.w*0.8, 22);
+    return { x:r.x + r.w/2, y: info.top ? r.y + (n-1)*sp + size/2 : r.y + r.h - (n-1)*sp - size/2 }; }
+  function trayPoint(pl){ var r = box($(pl === WHITE ? 'trayW' : 'trayB')); return r ? { x:r.x + r.w/2, y:r.y + r.h/2 } : null; }
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  function clearArrows(){ $('arrows').innerHTML = ''; }
+  function arrow(p, q, color){ if(!p || !q || !document.createElementNS) return; var sv = $('arrows');
+    var dx = q.x - p.x, dy = q.y - p.y, len = Math.sqrt(dx*dx + dy*dy) || 1, ux = dx/len, uy = dy/len;
+    var mx = (p.x + q.x)/2 - uy*Math.min(28, len*0.18), my = (p.y + q.y)/2 + ux*Math.min(28, len*0.18);   // gentle curve
+    var ex = q.x - ux*9, ey = q.y - uy*9;
+    var path = document.createElementNS(SVGNS, 'path'); path.setAttribute('d', 'M'+p.x+' '+p.y+' Q'+mx+' '+my+' '+ex+' '+ey);
+    path.setAttribute('fill', 'none'); path.setAttribute('stroke', color); path.setAttribute('stroke-width', '3.5'); path.setAttribute('stroke-linecap', 'round'); path.setAttribute('opacity', '.95');
+    var tx = q.x - mx, ty = q.y - my, tl = Math.sqrt(tx*tx + ty*ty) || 1; tx /= tl; ty /= tl;   // arrowhead along the curve's end
+    var head = document.createElementNS(SVGNS, 'polygon');
+    head.setAttribute('points', q.x+','+q.y+' '+(q.x - tx*12 - ty*6.5)+','+(q.y - ty*12 + tx*6.5)+' '+(q.x - tx*12 + ty*6.5)+','+(q.y - ty*12 - tx*6.5));
+    head.setAttribute('fill', color);
+    var dot = document.createElementNS(SVGNS, 'circle'); dot.setAttribute('cx', p.x); dot.setAttribute('cy', p.y); dot.setAttribute('r', '4'); dot.setAttribute('fill', color);
+    sv.appendChild(path); sv.appendChild(head); sv.appendChild(dot); }
   function animate(i, which){
-    var t = turns[i], seq = which === 'best' && res[i] && res[i].best ? res[i].best.moves : t.moves, my = ++token;
-    $('board').classList.toggle('bestview', which === 'best');
-    draw(t.before); var b = t.before, k = 0;
-    (function step(){ if(my !== token) return;
-      if(k >= seq.length){ return; }
-      var s = seq[k++]; b = NardeV3.applySub(b, t.pl, s);
-      draw(b, s.kind === 'off' ? -1 : phys(t.pl, s.toRel), phys(t.pl, s.fromRel), s.kind === 'off' ? t.pl : 0);
-      setTimeout(step, 650); })();
+    var t = turns[i], r = res[i], best = which === 'best' && r && r.best, seq = best ? r.best.moves : t.moves, my = ++token;
+    var color = best ? BEST_C : (r && COLORS[r.g]) || '#46ac79';
+    if($('board').style.setProperty) $('board').style.setProperty('--hl', color);
+    $('board').classList.toggle('bestview', !!best); $('board').classList.toggle('graded', !!(r && !best && r.g !== 'best' && r.g !== 'good') || !!best);
+    var old = $('board').querySelectorAll('.ghost'); old.forEach(function(g){ g.remove(); });
+    clearArrows(); showDice(t.dice); draw(t.before); var b = t.before, k = 0;
+    function step(){ if(my !== token) return;
+      if(k >= seq.length){ setTimeout(function(){ if(my === token && !paused) animate(i, which); }, 1700); return; }   // loop the move
+      var s = seq[k++], fromPh = phys(t.pl, s.fromRel), toPh = s.kind === 'off' ? -1 : phys(t.pl, s.toRel);
+      var p = tipPoint(b, fromPh), b2 = NardeV3.applySub(b, t.pl, s), q = toPh >= 0 ? tipPoint(b2, toPh) : trayPoint(t.pl);
+      arrow(p, q, color);
+      var mid = { pts: b.pts.slice(), off: {} }; mid.off[WHITE] = b.off[WHITE]; mid.off[BLACK] = b.off[BLACK]; mid.pts[fromPh] -= t.pl;
+      if(p && q){
+        draw(mid, -1, fromPh, 0);
+        var gh = document.createElement('div'); gh.className = 'ghost ' + (t.pl === WHITE ? 'w' : 'b'); gh.style.left = p.x + 'px'; gh.style.top = p.y + 'px'; $('board').appendChild(gh);
+        setTimeout(function(){ if(my !== token){ gh.remove(); return; } gh.style.left = q.x + 'px'; gh.style.top = q.y + 'px'; }, 30);
+        setTimeout(function(){ gh.remove(); if(my !== token) return; b = b2; draw(b, toPh, fromPh, s.kind === 'off' ? t.pl : 0); setTimeout(step, 380); }, 830);
+      } else { b = b2; draw(b, toPh, fromPh, s.kind === 'off' ? t.pl : 0); setTimeout(step, 650); }
+    }
+    setTimeout(step, 600);
   }
   function describe(i){ var t = turns[i], r = res[i], who = t.pl === WHITE ? 'You' : 'Engine';
+    var info = $('info'); ['best','good','inacc','mist','blun'].forEach(function(g){ info.classList.toggle('g-'+g, !!(r && r.g === g)); });
+    $('infoTile').innerHTML = r ? NAMES[r.g][2] + '<small>' + NAMES[r.g][0] + '</small>' : '–';
     $('infoTitle').textContent = 'Move ' + t.no + ' · ' + who + (t.dice.length === 2 ? ' · rolled ' + t.dice[0] + '-' + t.dice[1] : '');
     var txt = ''; $('seg').style.display = 'none';
     if(!t.moves.length) txt = 'No legal move with this roll.';
@@ -275,12 +342,14 @@
     $('infoText').innerHTML = txt;
     $('prevBtn').disabled = i === 0; $('nextBtn').disabled = i === turns.length - 1;
   }
-  function select(i, which){ cur = Math.max(0, Math.min(turns.length - 1, i)); view = which || 'mine'; drawStrip(); describe(cur); animate(cur, view); }
+  function setPaused(v){ paused = v; $('replayBtn').textContent = v ? '▶' : '⏸'; }
+  function select(i, which){ cur = Math.max(0, Math.min(turns.length - 1, i)); view = which || 'mine'; setPaused(false); drawStrip(); describe(cur); animate(cur, view); }
   $('prevBtn').onclick = function(){ select(cur - 1); };
   $('nextBtn').onclick = function(){ select(cur + 1); };
-  $('replayBtn').onclick = function(){ animate(cur, view); };
-  $('segMine').onclick = function(){ view = 'mine'; describe(cur); animate(cur, 'mine'); };
-  $('segBest').onclick = function(){ view = 'best'; describe(cur); animate(cur, 'best'); };
+  // the current move replays on a loop; this button pauses / resumes it
+  $('replayBtn').onclick = function(){ if(paused){ setPaused(false); animate(cur, view); } else setPaused(true); };
+  $('segMine').onclick = function(){ view = 'mine'; setPaused(false); describe(cur); animate(cur, 'mine'); };
+  $('segBest').onclick = function(){ view = 'best'; setPaused(false); describe(cur); animate(cur, 'best'); };
   function isMistake(i){ var r = res[i]; return turns[i].pl === WHITE && r && (r.g === 'inacc' || r.g === 'mist' || r.g === 'blun'); }
   $('mistBtn').onclick = function(){ for(var k = 1; k <= turns.length; k++){ var j = (cur + k) % turns.length; if(isMistake(j)){ select(j, 'mine'); return; } }
     $('infoText').innerHTML += '<br>No mistakes found' + (pending() ? ' yet.' : '.'); };
