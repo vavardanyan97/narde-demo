@@ -188,6 +188,6 @@
   function load(url, bearoffTable) { if (bearoffTable) BEAROFF = bearoffTable;
     return fetch(url).then(function (r) { if (!r.ok) throw new Error('weights ' + r.status); return r.json(); }).then(setWeights); }
   root.NardeV3 = { load: load, setWeights: setWeights, setBearoff: function (t) { BEAROFF = t; }, ready: function () { return !!NET; },
-    choose: choose, generate: generate, encode: encode, probs: probs, equity: equity, VERSION: 18,
+    choose: choose, generate: generate, encode: encode, probs: probs, equity: equity, VERSION: 19,
     analyzeTurn: analyzeTurn, grade: grade, applySub: applySub, key: key, canBearOff: canBearOff };
 })(typeof window !== 'undefined' ? window : globalThis);
