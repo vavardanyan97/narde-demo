@@ -294,6 +294,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="engine_v3.js"></script>
 <script>
 "use strict";
 /* ================= ACCOUNTS (Supabase) ================= */
@@ -389,6 +390,11 @@ function levelName(l){ return l==='easy'?'Easy':(l==='hard'?'Hard':'Medium'); }
    it's available the bot simply uses its heuristic — no errors either way. */
 var BEAROFF=null;
 fetch('bearoff.json').then(function(r){ return r.ok?r.json():null; }).then(function(j){ BEAROFF=j; }).catch(function(){});
+/* Engine v3 (Hard): neural net trained by self-play + 2-ply lookahead. If the
+   weights can't load, Hard falls back to the v17 heuristic below. */
+var V3_READY=false;
+if(window.NardeV3 && BOT_LEVEL==='hard'){ NardeV3.load('engine_v3.json').then(function(){ V3_READY=true; ENGINE_VERSION=NardeV3.VERSION;
+  var e=document.getElementById('oppSub'); if(e) e.textContent="Engine v"+ENGINE_VERSION+" · "+levelName(BOT_LEVEL); }).catch(function(){}); }
 function homeStateKey(bd,pl){ var s=[]; for(var r=1;r<=6;r++){ var c=bd.pts[physIndex(pl,r)]*pl; s.push(c>0?c:0); } return s.join(','); }
 function bestBearoffTurn(turns,pl){ var bb=null, be=Infinity; for(var i=0;i<turns.length;i++){ var e=BEAROFF[homeStateKey(turns[i].board,pl)]; if(e!==undefined && e<be){ be=e; bb=turns[i]; } } return bb; }
 function sideStats(bd,pl){ var pc=0,off=bd.off[pl],home=0,made=0,back=0; for(var p=0;p<24;p++){ if(owner(bd,p)===pl){ var r=toRel(pl,p),c=Math.abs(bd.pts[p]); pc+=r*c; if(r<=6)home+=c; if(c>=2)made++; if(r>=19)back+=c; } } return {pip:pc,off:off,home:home,made:made,back:back}; }
@@ -485,7 +491,9 @@ function chooseBotMove(bd,pl,dice,hl){ var turns=generate(bd,pl,dice,hl);
   scored.sort(function(a,b){ return b.s-a.s; });
   /* MEDIUM: solid but no look-ahead (picks the best resulting position).       */
   if(BOT_LEVEL==='medium') return scored[0].t;
-  /* HARD: full 2-ply expectimax over the top candidates (strongest).           */
+  /* HARD (v3): neural-net evaluation + 2-ply lookahead over every opponent roll. */
+  if(V3_READY){ var v3=NardeV3.choose(bd,pl,dice,hl,{ply:2,bearoff:BEAROFF,budgetMs:500}); if(v3) return v3; }
+  /* HARD (v17 fallback): full 2-ply expectimax over the top candidates.       */
   var K=Math.min(6,scored.length), best=scored[0].t, bestV=-Infinity;
   for(var i=0;i<K;i++){ var t=scored[i].t, term=terminalRewardWhite(t.board), v;
     if(term!==null) v=sign*term*100; else v=sign*twoPly(t.board,pl);
