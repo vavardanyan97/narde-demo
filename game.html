@@ -807,6 +807,8 @@ function endGame(winner, opts){
     var ab=document.getElementById('againBtn'); if(ab) ab.textContent = matchOver ? "New match" : "Next game";
     saveResult(youWon, mars);
     saveLog(youWon, mars);
+    /* keep this game for the Review page (analysed there by Engine v3) */
+    try{ localStorage.setItem('narde_last_game', JSON.stringify({ log:G.log, youWon:youWon, mars:mars, resign:resign, level:BOT_LEVEL, at:Date.now() })); }catch(e){}
   }catch(e){}
 }
 function nextGame(){

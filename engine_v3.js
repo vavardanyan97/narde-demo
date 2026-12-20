@@ -131,6 +131,38 @@
       tot += w * val; }
     return tot; }
 
+  // like replyAvg, but returns pl's [P(win), P(mars win), P(mars loss)] averaged over opponent rolls
+  function replyProbs(bd, pl) { var opp = -pl, acc = [0, 0, 0];
+    for (var d1 = 1; d1 <= 6; d1++) for (var d2 = d1; d2 <= 6; d2++) { var w = d1 === d2 ? 1 / 36 : 2 / 36, tv = generate(bd, opp, d1, d2, 1, true), q;
+      if (!tv.length) q = probsOrTerm(bd, pl);
+      else { var best = -1e18, bp = null; for (var i = 0; i < tv.length; i++) { var p = probsOrTerm(tv[i].board, opp), e = 2 * p[0] - 1 + p[1] - p[2]; if (e > best) { best = e; bp = p; } }
+        q = [1 - bp[0], bp[2], bp[1]]; }
+      acc[0] += w * q[0]; acc[1] += w * q[1]; acc[2] += w * q[2]; }
+    return acc; }
+  function probsOrTerm(bd, pl) { var t = term(bd); if (t === null) return probs(bd, pl); var r = pl === WHITE ? t : -t; return [r > 0 ? 1 : 0, r === 2 ? 1 : 0, r === -2 ? 1 : 0]; }
+  function eqOf(p) { return 2 * p[0] - 1 + p[1] - p[2]; }
+
+  /* Grade one turn for the game review. played: the board after the move that was
+     made. Looks at the top `top` moves by 1-ply plus the played move, each at 2-ply
+     (every opponent roll and best reply). Returns null for forced turns and turns where every move scores the same.
+     loss = points (mars counts 2) given up versus the best move found. */
+  function analyzeTurn(bd, pl, dice, hl, played, top) {
+    var tv = generate(bd, pl, dice[0], dice[1], hl); if (tv.length < 2) return null;
+    var pk = key(played), pi = -1, i;
+    for (i = 0; i < tv.length; i++) if (key(tv[i].board) === pk) { pi = i; break; }
+    if (pi < 0) return null;
+    var sc = tv.map(function (t, j) { return { v: equity(t.board, pl), i: j }; }); sc.sort(function (a, b) { return b.v - a.v; });
+    var cand = []; for (i = 0; i < sc.length && i < (top || 4); i++) cand.push(sc[i].i); if (cand.indexOf(pi) < 0) cand.push(pi);
+    var res = cand.map(function (j) { var b = tv[j].board, p = term(b) !== null ? probsOrTerm(b, pl) : replyProbs(b, pl); return { i: j, moves: tv[j].moves, p: p, eq: eqOf(p) }; });
+    var best = res[0], mine = null; for (i = 0; i < res.length; i++) { if (res[i].eq > best.eq) best = res[i]; if (res[i].i === pi) mine = res[i]; }
+    var loss = Math.max(0, best.eq - mine.eq), worst = res[0].eq; for (i = 1; i < res.length; i++) if (res[i].eq < worst) worst = res[i].eq;
+    // nothing to choose: every candidate scores the same (game already decided, or moves equivalent)
+    if (best.eq - worst < 0.005) return null;
+    return { nLegal: tv.length, best: best, played: mine, loss: loss, isBest: best.i === pi || loss < 1e-9, winDrop: Math.max(0, best.p[0] - mine.p[0]) };
+  }
+  // the review's categories (points lost per move)
+  function grade(loss) { return loss <= 0.01 ? 'best' : loss <= 0.04 ? 'good' : loss <= 0.08 ? 'inacc' : loss <= 0.16 ? 'mist' : 'blun'; }
+
   var BEAROFF = null;
   function homeKey(bd, pl) { var s = []; for (var r = 1; r <= 6; r++) s.push(at(bd, pl, r)); return s.join(','); }
 
@@ -156,5 +188,6 @@
   function load(url, bearoffTable) { if (bearoffTable) BEAROFF = bearoffTable;
     return fetch(url).then(function (r) { if (!r.ok) throw new Error('weights ' + r.status); return r.json(); }).then(setWeights); }
   root.NardeV3 = { load: load, setWeights: setWeights, setBearoff: function (t) { BEAROFF = t; }, ready: function () { return !!NET; },
-    choose: choose, generate: generate, encode: encode, probs: probs, equity: equity, VERSION: 18 };
+    choose: choose, generate: generate, encode: encode, probs: probs, equity: equity, VERSION: 18,
+    analyzeTurn: analyzeTurn, grade: grade, applySub: applySub, key: key, canBearOff: canBearOff };
 })(typeof window !== 'undefined' ? window : globalThis);

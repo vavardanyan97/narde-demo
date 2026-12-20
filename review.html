@@ -85,35 +85,34 @@
 
   <div class="acc">
     <div class="side">
-      <div class="ring" style="background:conic-gradient(#46ac79 313deg, rgba(255,255,255,.08) 0)">
-        <div class="disc"><b class="tnum">87<span style="font-size:10px">%</span></b></div>
+      <div class="ring" id="ringYou" style="background:conic-gradient(#46ac79 0deg, rgba(255,255,255,.08) 0)">
+        <div class="disc"><b class="tnum" id="accYou">–</b></div>
       </div>
       <div class="lbl">You</div>
     </div>
     <div class="mid">
       <div class="ov">Accuracy</div>
-      <div class="who">You won · Mars</div>
+      <div class="who" id="resultLine">Loading…</div>
     </div>
     <div class="side">
-      <div class="ring" style="background:conic-gradient(#6fb88c 284deg, rgba(255,255,255,.08) 0)">
-        <div class="disc"><b class="tnum">79<span style="font-size:10px">%</span></b></div>
+      <div class="ring" id="ringEng" style="background:conic-gradient(#6fb88c 0deg, rgba(255,255,255,.08) 0)">
+        <div class="disc"><b class="tnum" id="accEng">–</b></div>
       </div>
-      <div class="lbl">Aram</div>
+      <div class="lbl">Engine</div>
     </div>
   </div>
 
-  <div class="callout">
-    <div class="qtile">??</div>
+  <div class="callout" id="callout" style="display:none">
+    <div class="qtile" id="calloutTile">??</div>
     <div>
-      <div class="t">Move 14 · Black blundered 24/18</div>
-      <div class="d">Best was <span class="best">13/7 13/11</span> — keeps the wall and traps White's
-        back checkers. <span class="delta">−8.4%</span></div>
+      <div class="t" id="calloutTitle"></div>
+      <div class="d" id="calloutText"></div>
     </div>
   </div>
 
   <div class="moves-h">
     <div class="t">Moves</div>
-    <div class="s">tap to replay</div>
+    <div class="s" id="progress"></div>
   </div>
   <div class="mlist" id="mlist"></div>
 
@@ -123,33 +122,88 @@
   </div>
 </div>
 
+<script src="engine_v3.js"></script>
 <script>
-  // Demo move list (notation + quality). Real data comes from the engine analysis.
-  var rows = [
-    [1,"24/21","best","13/10","best"],
-    [2,"13/8","good","24/20","good"],
-    [3,"8/4","good","12/9","inacc"],
-    [4,"21/16","best","6/2","good"],
-    [5,"13/11","good","20/15","mist"],
-    [6,"16/10","good","9/3","good"],
-    [7,"6/1","good","24/18","blun"],
-    [8,"11/5","best","13/7","good"],
-    [9,"10/4","good","15/11","good"],
-    [10,"5/off","best","7/1","good"]
-  ];
+/* Game review: replays your last game and grades every non-forced move with
+   Engine v3 (neural net + a look at every opponent roll), like a chess review.
+   Points lost per move: Best <= 0.01, Good <= 0.04, Inaccuracy <= 0.08,
+   Mistake <= 0.16, Blunder above that (a mars counts 2 points). */
+(function(){
   var names = {best:["Best","b-best","!"],good:["Good","b-good","✓"],inacc:["Inaccuracy","b-inacc","?!"],
     mist:["Mistake","b-mist","?"],blun:["Blunder","b-blun","??"]};
-  var html = "";
-  rows.forEach(function(r){
-    var w=names[r[2]], b=names[r[4]];
-    var flag = r[2]==="blun"||r[4]==="blun" ? " flag" : "";
-    html += '<div class="mrow'+flag+'">'+
-      '<div class="mno tnum">'+r[0]+'</div>'+
-      '<div class="half"><span class="nota tnum">'+r[1]+'</span><span class="badge '+w[1]+'">'+w[2]+'</span></div>'+
-      '<div class="half"><span class="nota tnum">'+r[3]+'</span><span class="badge '+b[1]+'">'+b[2]+'</span></div>'+
-      '</div>';
+  var $ = function(id){ return document.getElementById(id); };
+  var game = null; try{ game = JSON.parse(localStorage.getItem('narde_last_game')||'null'); }catch(e){}
+  if(!game || !game.log || !game.log.length){
+    $('resultLine').textContent = 'No game yet';
+    $('mlist').innerHTML = '<div style="padding:18px;text-align:center;color:var(--muted);font-size:13px;font-weight:600">Play a game against the engine, then tap Review to see every move graded.</div>';
+    return;
+  }
+  $('resultLine').textContent = (game.youWon ? 'You won' : (game.resign ? 'You resigned' : 'You lost')) + (game.mars ? ' · Mars' : '');
+  if(!game.youWon) $('resultLine').style.color = '#e08079';
+  function nota(moves){ if(!moves || !moves.length) return '—'; return moves.map(function(m){ return m.f + '/' + (m.k==='off' ? 'off' : m.t); }).join(' '); }
+  function notaSubs(moves){ return nota((moves||[]).map(function(m){ return {f:m.fromRel, t:m.toRel, k:m.kind}; })); }
+  // replay the log into positions to grade
+  var WHITE = 1, BLACK = -1, HEAD = 24;
+  var bd = { pts: new Array(24).fill(0), off: {} }; bd.pts[23] = 15; bd.pts[11] = -15; bd.off[WHITE] = 0; bd.off[BLACK] = 0;
+  var moved = {}; moved[WHITE] = false; moved[BLACK] = false;
+  var turns = [], ok = true;
+  game.log.forEach(function(e){
+    if(!ok) return; var pl = e.p === 'you' ? WHITE : BLACK, d = e.d || [];
+    var hl = (!moved[pl] && d.length === 2 && d[0] === d[1] && (d[0] === 3 || d[0] === 4 || d[0] === 6)) ? 2 : 1;
+    var before = bd, after = bd;
+    try{ (e.m||[]).forEach(function(m){ after = NardeV3.applySub(after, pl, {fromRel:m.f, toRel:m.t, die:m.die, kind:m.k}); }); }catch(err){ ok = false; return; }
+    if(d.length === 2) moved[pl] = true;
+    turns.push({ pl: pl, dice: d, hl: hl, before: before, after: after, moves: e.m||[] });
+    bd = after;
   });
-  document.getElementById("mlist").innerHTML = html;
+  // rows: one per move number, you (white) on the left, engine on the right
+  var rows = [], num = 0, cur = null;
+  turns.forEach(function(t, i){ if(t.pl === WHITE || !cur || cur.b){ cur = { n: ++num }; rows.push(cur); }
+    if(t.pl === WHITE) cur.w = i; else cur.b = i; if(t.pl === BLACK && cur.w === undefined) cur.w = null; });
+  var res = new Array(turns.length);
+  function badge(i){ var r = res[i]; if(r === undefined) return '<span class="badge" style="color:var(--muted)">…</span>';
+    if(r === null) return ''; var w = names[r.g]; return '<span class="badge '+w[1]+'">'+w[2]+'</span>'; }
+  function half(i){ if(i === null || i === undefined) return '<div class="half"></div>'; var t = turns[i];
+    return '<div class="half"><span class="nota tnum">'+nota(t.moves)+'</span>'+badge(i)+'</div>'; }
+  function draw(){ var html = '';
+    rows.forEach(function(r){ var flag = (r.w != null && res[r.w] && res[r.w].g === 'blun') ? ' flag' : '';
+      html += '<div class="mrow'+flag+'"><div class="mno tnum">'+r.n+'</div>'+half(r.w)+half(r.b)+'</div>'; });
+    $('mlist').innerHTML = html; }
+  function acc(pl){ var s = 0, n = 0; res.forEach(function(r, i){ if(r && turns[i].pl === pl){ s += Math.exp(-12 * r.loss); n++; } }); return n ? Math.round(100 * s / n) : null; }
+  function ring(el, v, color){ $(el).style.background = 'conic-gradient('+color+' '+Math.round((v||0)*3.6)+'deg, rgba(255,255,255,.08) 0)'; }
+  function finish(){
+    var a = acc(WHITE), b = acc(BLACK);
+    $('accYou').innerHTML = a === null ? '–' : a + '<span style="font-size:10px">%</span>'; ring('ringYou', a, '#46ac79');
+    $('accEng').innerHTML = b === null ? '–' : b + '<span style="font-size:10px">%</span>'; ring('ringEng', b, '#6fb88c');
+    // biggest mistake of yours
+    var worst = -1; res.forEach(function(r, i){ if(r && turns[i].pl === WHITE && r.loss > 0.04 && (worst < 0 || r.loss > res[worst].loss)) worst = i; });
+    if(worst >= 0){ var r = res[worst], w = names[r.g], n = 0; rows.forEach(function(x){ if(x.w === worst) n = x.n; });
+      $('callout').style.display = 'flex'; $('calloutTile').textContent = w[2];
+      $('calloutTitle').textContent = 'Move ' + n + ' · ' + w[0] + ': ' + nota(turns[worst].moves);
+      $('calloutText').innerHTML = 'Best was <span class="best">' + notaSubs(r.best.moves) + '</span>. It cost you ' + r.loss.toFixed(2) + ' points' +
+        (r.winDrop >= 0.005 ? ' and <span class="delta">−' + (100 * r.winDrop).toFixed(1) + '%</span> win chance.' : '.');
+    }
+    $('progress').textContent = '';
+  }
+  draw();
+  if(!ok){ $('progress').textContent = 'This game could not be replayed.'; return; }
+  NardeV3.load('engine_v3.json').then(function(){
+    // your moves first, then the engine's, one per tick so the page stays responsive
+    var order = []; turns.forEach(function(t, i){ if(t.pl === WHITE) order.push(i); }); turns.forEach(function(t, i){ if(t.pl === BLACK) order.push(i); });
+    var k = 0;
+    (function step(){
+      var t0 = Date.now();
+      while(k < order.length && Date.now() - t0 < 60){
+        var i = order[k++], t = turns[i], a = null;
+        if(t.dice.length === 2 && t.moves.length){ try{ a = NardeV3.analyzeTurn(t.before, t.pl, t.dice, t.hl, t.after, 4); }catch(e){ a = null; } }
+        res[i] = a ? { loss: a.loss, g: a.isBest ? 'best' : NardeV3.grade(a.loss), best: a.best, winDrop: a.winDrop } : null;
+      }
+      $('progress').textContent = k < order.length ? 'Analyzing… ' + Math.round(100 * k / order.length) + '%' : '';
+      draw();
+      if(k < order.length) setTimeout(step, 0); else finish();
+    })();
+  }).catch(function(){ $('progress').textContent = 'The engine could not load. Try again later.'; });
+})();
 </script>
 </body>
 </html>
