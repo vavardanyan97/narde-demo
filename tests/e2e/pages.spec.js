@@ -1,0 +1,189 @@
+// Every screen: sign-in, home, profile, learn, online lobby. Plus layout at
+// phone and computer sizes, and the input-handling (XSS) checks.
+import { test, expect, realErrors } from '../helpers/mock.js';
+
+const XSS = '<img src=x onerror="window.__xss=1">';
+const PAGES = ['auth.html', 'home.html?guest=1', 'game.html?lvl=easy', 'bg_game.html?lvl=easy', 'learn.html', 'learn.html?game=bg', 'review.html', 'bg_review.html', 'profile.html', 'online.html'];
+
+test.describe('sign-in page', () => {
+  test('guest button opens a guest home that leads with the engine', async ({ page, sb }) => {
+    await page.goto('/auth.html');
+    await page.locator('#guest').click();
+    await expect(page).toHaveURL(/home\.html\?guest=1/);
+    await expect(page.locator('#onlineSignin')).toBeVisible();
+    await expect(page.locator('#quickBtn')).toBeHidden();
+    // the guest flag survives a trip into a game and back
+    await page.goto('/home.html');
+    await expect(page).toHaveURL(/home\.html$/);
+  });
+  test('wrong password shows the error and stays on the page', async ({ page }) => {
+    await page.goto('/auth.html');
+    await page.locator('#email').fill('player@example.com');
+    await page.locator('#pass').fill('wrong-password');
+    await page.locator('#submit').click();
+    await expect(page.locator('#toast')).toContainText(/Invalid login/i);
+    await expect(page).toHaveURL(/auth\.html/);
+  });
+  test('right password goes home and shows the rating', async ({ page, sb }) => {
+    sb.loginOk = true;
+    await page.goto('/auth.html');
+    await page.locator('#email').fill('player@example.com');
+    await page.locator('#pass').fill('Correct-horse-9');
+    await page.locator('#submit').click();
+    await expect(page).toHaveURL(/home\.html/);
+    await expect(page.locator('.rate .v')).toHaveText('1500');
+  });
+  test('a bad email is caught before anything is sent', async ({ page, sb }) => {
+    await page.goto('/auth.html');
+    await page.locator('#email').fill('not-an-email');
+    await page.locator('#pass').fill('x');
+    await page.locator('#submit').click();
+    await expect(page.locator('#toast')).toContainText(/valid email/i);
+    expect(sb.calls.filter(c => c.path.includes('/token')).length).toBe(0);
+  });
+  test('password reset links back to this site only', async ({ page, sb }) => {
+    await page.goto('/auth.html');
+    await page.locator('#email').fill('player@example.com');
+    await page.locator('#forgot').click();
+    await expect.poll(() => sb.calls.find(c => c.path.endsWith('/recover'))).toBeTruthy();
+    const c = sb.calls.find(c => c.path.endsWith('/recover'));
+    expect(new URL(c.query.redirect_to).origin).toBe(new URL(page.url()).origin);
+  });
+  test('signed-in visitors skip the sign-in page', async ({ page }) => {
+    await page.signIn();
+    await page.goto('/auth.html');
+    await expect(page).toHaveURL(/home\.html/);
+  });
+});
+
+test.describe('home', () => {
+  test('pages that need an account send a signed-out visitor to sign in', async ({ page }) => {
+    for (const p of ['home.html', 'profile.html']) { await page.goto('/' + p); await expect(page).toHaveURL(/auth\.html/); }
+  });
+  test('Narde and backgammon each show their own rating, and the choice is remembered', async ({ page, sb }) => {
+    sb.profile.rating = 1634; sb.bgRating.rating = 1488;
+    await page.signIn();
+    await page.goto('/home.html');
+    await expect(page.locator('.rate .v')).toHaveText('1634');
+    await page.locator('#gameseg button[data-g="bg"]').click();
+    await expect(page.locator('.rate .v')).toHaveText('1488');
+    await expect(page.locator('#onlineCard')).toBeHidden();
+    await page.reload();
+    await expect(page.locator('#gameseg button[data-g="bg"]')).toHaveClass(/on/);
+  });
+  test('level and match length are saved and reach the game', async ({ page }) => {
+    await page.signIn();
+    await page.goto('/home.html');
+    await page.locator('#seg button[data-l="hard"]').click();
+    await page.locator('#matchseg button[data-m="3"]').click();
+    await expect(page.locator('#playBtn')).toHaveText(/Hard · match to 3/);
+    await page.locator('#playBtn').click();
+    await expect(page).toHaveURL(/game\.html/);
+    await expect(page.locator('#matchlbl')).toContainText(/3/);
+  });
+  test('the last game shows on home and opens the review', async ({ page, sb }) => {
+    sb.games = [{ result: 'win', is_mars: true, rating_delta: 14, created_at: new Date().toISOString() }];
+    await page.signIn();
+    await page.goto('/home.html');
+    await expect(page.locator('#resTitle')).toHaveText(/Won vs Narde Engine · Mars/);
+    await expect(page.locator('#resSub')).toContainText('+14');
+  });
+});
+
+test.describe('profile', () => {
+  test('a username or country with HTML in it is shown as text, never run', async ({ page, sb, errors }) => {
+    sb.profile.username = XSS; sb.profile.country = '<b>AM</b>';
+    sb.games = [{ result: 'loss', is_mars: false, rating_delta: -9, opponent: '<img src=y onerror="window.__xss=2">', created_at: new Date().toISOString() }];
+    await page.signIn();
+    await page.goto('/profile.html');
+    await expect(page.locator('.name')).toContainText('<img');
+    await expect(page.locator('#glist')).toContainText('<img');
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+    expect(await page.locator('.name img, #glist img, .name b').count()).toBe(0);
+  });
+  test('history, win rate and backgammon rating', async ({ page, sb }) => {
+    sb.profile.games = 4; sb.profile.wins = 3; sb.bgRating = { rating: 1555, peak_rating: 1560, games: 7 };
+    sb.games = [{ result: 'win', is_mars: false, rating_delta: 11, created_at: new Date().toISOString() },
+      { result: 'loss', is_mars: true, rating_delta: -15, game_type: 'backgammon', created_at: new Date(Date.now() - 86400e3).toISOString() }];
+    await page.signIn();
+    await page.goto('/profile.html');
+    await expect(page.locator('.stats .stat .v').nth(1)).toHaveText('75%');
+    await expect(page.locator('#bgRating')).toContainText('1555');
+    await expect(page.locator('#glist .grow')).toHaveCount(2);
+    await expect(page.locator('#glist .grow').nth(1)).toContainText('Gammon');
+  });
+  test('sign out clears the session and returns to sign-in', async ({ page, sb }) => {
+    await page.signIn();
+    await page.goto('/profile.html');
+    await page.evaluate(() => sessionStorage.setItem('qa_signed_out', '1'));
+    await page.locator('#signout').click();
+    await expect(page).toHaveURL(/auth\.html/);
+    expect(await page.evaluate(k => localStorage.getItem(k), 'sb-seisnfpeyptawraxagvb-auth-token')).toBeNull();
+  });
+});
+
+test.describe('learn', () => {
+  for (const g of ['narde', 'bg']) {
+    test(`${g}: five lessons; a lesson opens and its first step shows a board`, async ({ page, errors }) => {
+      await page.goto('/learn.html?game=' + g);
+      await expect(page.locator('#lessonList .lesson')).toHaveCount(5);
+      await page.locator('#lessonList .lesson').first().click();
+      await expect(page.locator('#lessonView')).toBeVisible();
+      expect(await page.locator('#lessonView .chk').count()).toBeGreaterThan(0);
+      expect(errors).toEqual([]);
+    });
+  }
+});
+
+test.describe('online', () => {
+  const MATCH = { id: 'm1', invite_code: 'ABC123', is_rated: false, status: 'active', creator_id: 'u2', white_id: 'u1', black_id: 'u2',
+    board: { off: { '1': 0, '-1': 0 }, pts: [0,0,0,0,0,0,0,0,0,0,0,-15,0,0,0,0,0,0,0,0,0,0,0,15] }, turn: 1, dice: [5, 3],
+    has_moved: { '1': false, '-1': false }, winner: null, mars: false, open_roll: null };
+  test('signed out: asks to sign in', async ({ page }) => {
+    await page.goto('/online.html?go=friend');
+    await expect(page.locator('#authGate')).toBeVisible();
+  });
+  test('play a friend: shows the invite code from the server', async ({ page, sb }) => {
+    sb.fn = action => action === 'create_invite' ? { json: { code: 'Q7K2PZ', match: Object.assign({}, MATCH, { status: 'waiting', black_id: null }) } } : { json: {} };
+    await page.signIn();
+    await page.goto('/online.html?go=friend');
+    await expect(page.locator('#inviteCode')).toHaveText('Q7K2PZ');
+  });
+  test('join by code: board shows, a tapped move is sent as a legal board, opponent name is text', async ({ page, sb }) => {
+    sb.fn = (action, body) => {
+      if (action === 'join_invite') return { json: { match: MATCH } };
+      if (action === 'move') return { json: { match: Object.assign({}, MATCH, { turn: -1, dice: null, board: body.board }) } };
+      return { json: {} };
+    };
+    sb.profile.username = XSS;
+    await page.signIn();
+    await page.goto('/online.html?join=abc123');
+    await expect(page.locator('#game')).toBeVisible();
+    const join = sb.calls.find(c => c.path === '/functions/v1/game' && c.body.action === 'join_invite');
+    expect(join.body.code).toBe('ABC123');
+    expect(join.auth).toMatch(/^Bearer /);
+    await expect(page.locator('#oppName')).toContainText('<img');
+    for (let i = 0; i < 2 && !sb.calls.some(c => c.body && c.body.action === 'move'); i++) {
+      await page.locator('.chk.glow').first().click({ force: true });
+      await page.locator('.pt:has(.marker)').first().click({ force: true });
+      await page.waitForTimeout(300);
+    }
+    await expect.poll(() => sb.calls.some(c => c.body && c.body.action === 'move')).toBe(true);
+    const move = sb.calls.find(c => c.body && c.body.action === 'move');
+    const legal = await page.evaluate(m => generate({ pts: m.board.pts, off: { 1: 0, '-1': 0 } }, 1, [5, 3], 1).map(t => t.board.pts.join(',')), MATCH);
+    expect(legal).toContain(move.body.board.pts.join(','));
+    expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+  });
+});
+
+for (const p of PAGES) {
+  test(`layout: ${p} fits the screen with no sideways scrolling and no errors`, async ({ page, errors }) => {
+    if (p.startsWith('profile')) await page.signIn();
+    await page.goto('/' + p);
+    await page.waitForTimeout(1200);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(over).toBeLessThanOrEqual(1);
+    expect(realErrors(errors)).toEqual([]);
+  });
+}

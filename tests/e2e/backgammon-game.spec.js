@@ -1,0 +1,62 @@
+// Backgammon against the engine (bg_game.html): taps, single/gammon/backgammon
+// scoring, resign scoring, and the report sent to submit_bg_result.
+import { test, expect } from '../helpers/mock.js';
+import { playOneTurn, waitMyTurn, checkerTotals } from '../helpers/play.js';
+
+const rpc = sb => sb.calls.filter(c => c.path === '/rest/v1/rpc/submit_bg_result');
+
+test('guest plays three turns by tapping, the engine answers, nothing is sent', async ({ page, sb, errors }) => {
+  await page.goto('/bg_game.html?lvl=easy&to=1');
+  for (let i = 0; i < 3; i++) { await playOneTurn(page); expect(await checkerTotals(page)).toEqual([15, 15]); }
+  expect(sb.calls.length).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+async function lastChecker(page, engine) {
+  await waitMyTurn(page);
+  await page.evaluate(eng => {
+    const b = { c: [new Array(25).fill(0), new Array(25).fill(0)] };
+    b.c[0][0] = 1;                                           // my last checker on my 1-point, 14 already off
+    for (const [i, n] of Object.entries(eng)) b.c[1][+i] = n;
+    G.board = b; G.turnStart = BG.clone(b); G.prefix = []; G.selected = null;
+    G.seqs = BG.generate(b, YOU, G.dice[0], G.dice[1]); G.maxLen = G.seqs[0].moves.length; render();
+  }, engine);
+  await page.locator('.chk.glow').first().click({ force: true });
+  await page.locator('#trayW').click({ force: true });
+  await expect(page.locator('#overlay')).toHaveClass(/show/);
+}
+
+for (const [name, engine, title, pts] of [
+  ['single game (engine has borne some off)', { 5: 10 }, 'Victory', 1],
+  ['gammon (engine has none off)', { 6: 15 }, 'Gammon!', 2],
+  ['backgammon (engine still has a checker in my home board)', { 6: 14, 20: 1 }, 'Backgammon!', 3],
+]) {
+  test(`win: ${name} scores ${pts}`, async ({ page, sb }) => {
+    await page.signIn();
+    await page.goto('/bg_game.html?lvl=hard&to=5');
+    await lastChecker(page, engine);
+    await expect(page.locator('#winTitle')).toHaveText(title);
+    await expect(page.locator('#ptsBadge')).toHaveText('+' + pts);
+    await expect.poll(() => rpc(sb).length).toBe(1);
+    expect(rpc(sb)[0].body).toMatchObject({ p_won: true, p_points: pts, p_level: 'hard' });
+  });
+}
+
+test('resign from the menu is a reported loss', async ({ page, sb }) => {
+  await page.signIn();
+  await page.goto('/bg_game.html?lvl=easy&to=5');
+  await playOneTurn(page);
+  await page.locator('#menuBtn').click();
+  await page.getByRole('button', { name: 'Resign' }).first().click();
+  await page.locator('.nbconfirm .ok').click();
+  await expect.poll(() => rpc(sb).length).toBe(1);
+  expect(rpc(sb)[0].body).toMatchObject({ p_won: false, p_resigned: true });
+});
+
+test('the finished game opens on the backgammon review page', async ({ page }) => {
+  await page.goto('/bg_game.html?lvl=easy&to=1');
+  await playOneTurn(page);
+  await lastChecker(page, { 5: 10 });
+  await page.goto('/bg_review.html');
+  await expect(page.locator('#mlist')).not.toContainText('Play a backgammon game');
+});
