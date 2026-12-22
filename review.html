@@ -78,7 +78,7 @@
   .chk .lab{font-weight:800;font-size:11px;line-height:1}
   .chk.w .lab{color:#2a251d}.chk.b .lab{color:#ece8df}
   .chk.moved{box-shadow:0 0 0 2.5px var(--hl),0 0 12px var(--hl)}
-  .pt.from::after{content:"";position:absolute;left:50%;transform:translateX(-50%);width:76%;max-width:22px;aspect-ratio:1;
+  .pt.from::after{content:"";position:absolute;left:50%;transform:translateX(-50%);width:var(--chk,22px);max-width:none;aspect-ratio:1;
     border-radius:50%;border:2px dashed var(--hl);pointer-events:none}
   .pt.from.top::after{top:2px}.pt.from.bot::after{bottom:2px}
   .traycol{width:30px;flex:0 0 30px;display:flex;flex-direction:column;gap:7px}
@@ -149,8 +149,9 @@
   .info .gt small{font-size:8.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;margin-top:1px}
   .info .body{flex:1;min-width:0}
 </style>
+<link rel="stylesheet" href="board.css">
 </head>
-<body>
+<body data-nums data-noplay>
 <div class="app">
   <div class="topbar">
     <a class="ic" href="home.html">‹</a>
@@ -202,10 +203,11 @@
     <button id="prevBtn" aria-label="Previous move">‹ Back</button>
     <button id="replayBtn" aria-label="Pause or play the replay">⏸</button>
     <button id="nextBtn" aria-label="Next move">Next ›</button>
-    <button id="mistBtn" class="mist">Next mistake</button>
+    <button id="mistBtn" class="mist" aria-label="Next mistake">Mistake ›</button>
   </div>
 </div>
 
+<script src="board.js"></script>
 <script src="engine_v3.js"></script>
 <script>
 /* Game review: replays your last game move by move on the board. Every move is
@@ -239,6 +241,7 @@
         cell.appendChild(c); } }
     $('whiteOff').textContent = bd.off[WHITE]+'/15'; $('blackOff').textContent = bd.off[BLACK]+'/15';
     $('trayW').classList.toggle('hit', offPl === WHITE); $('trayB').classList.toggle('hit', offPl === BLACK);
+    if(window.NB) NB.fit();
   }
 
   if(!game || !game.log || !game.log.length){
@@ -286,7 +289,7 @@
     if(d[0] === d[1]){ var x = document.createElement('div'); x.className = 'dbl'; x.textContent = '×2'; el.appendChild(x); } }
   // geometry (skipped where the page can't measure itself)
   function box(el){ if(!el || !el.getBoundingClientRect) return null; var b = $('board').getBoundingClientRect(), r = el.getBoundingClientRect(); return { x:r.left-b.left, y:r.top-b.top, w:r.width, h:r.height }; }
-  function tipPoint(b, ph){ var info = cellEls[ph], r = box(info.el); if(!r) return null; var n = Math.max(1, Math.abs(b.pts[ph])), sp = Math.min(10.5, 150/n), size = Math.min(r.w*0.8, 22);
+  function tipPoint(b, ph){ var info = cellEls[ph], r = box(info.el); if(!r) return null; var n = Math.max(1, Math.abs(b.pts[ph])), g = NB.geom(r.w, r.h, n), sp = g.step, size = g.size;
     return { x:r.x + r.w/2, y: info.top ? r.y + (n-1)*sp + size/2 : r.y + r.h - (n-1)*sp - size/2 }; }
   function trayPoint(pl){ var r = box($(pl === WHITE ? 'trayW' : 'trayB')); return r ? { x:r.x + r.w/2, y:r.y + r.h/2 } : null; }
   var SVGNS = 'http://www.w3.org/2000/svg';

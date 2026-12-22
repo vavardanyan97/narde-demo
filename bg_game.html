@@ -218,13 +218,14 @@
   .pt.top.lastto::before,.pt.top.lastfrom::before{top:-6px}
   .pt.bot.lastto::before,.pt.bot.lastfrom::before{bottom:-6px}
 </style>
+<link rel="stylesheet" href="board.css">
 </head>
-<body>
+<body data-nums>
 <div class="app">
   <div class="topbar">
     <a class="icbtn" href="home.html?game=bg" aria-label="Back">‹</a>
     <div class="tbtitle"><div class="ov" id="matchlbl">Backgammon · Match to 5</div><div class="sc tnum" id="score">0 — 0</div></div>
-    <button class="icbtn" id="restartBtn" aria-label="New game">⟳</button>
+    <button class="icbtn nbmore" id="menuBtn" aria-label="Game menu">⋯</button>
   </div>
 
   <div class="strip" id="oppbar">
@@ -264,14 +265,11 @@
     <div class="av w" id="youAv">G</div>
     <div class="stripmid">
       <div class="striptop"><span class="nm">You</span><span class="flagchip" id="youFlag" style="display:none"></span></div>
-      <div class="stripbot"><span class="rating" id="youRating">—</span></div>
+      <div class="stripbot"><span class="rating" id="youRating">Guest</span></div>
     </div>
     <div class="clock" id="youPip" title="Pip count: total points left to travel">—</div>
   </div>
 
-  <div class="bottomlinks">
-    <span id="resignBtn">Resign</span><span class="dsep">·</span><span id="flagBtn" title="Tell us the engine just played a bad move">⚑ Bad bot move</span>
-  </div>
 </div>
 
 <div class="overlay" id="overlay">
@@ -309,6 +307,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="board.js"></script>
 <script src="bg_engine.js"></script>
 <script>
 "use strict";
@@ -356,7 +355,7 @@ function levelName(l){ return l==='easy'?'Easy':(l==='hard'?'Hard':'Medium'); }
 var LEVELS={ easy:{ply:1,noise:0.25}, medium:{ply:1,noise:0.06}, hard:{ply:2,noise:0,budgetMs:600} };
 var NET_READY=false;
 BG.load('bg_engine.json').then(function(){ NET_READY=true; ENGINE_VERSION=BG.version(); setOppSub(); }).catch(function(){});
-function setOppSub(){ var e=document.getElementById('oppSub'); if(e) e.textContent=(ENGINE_VERSION?'Engine v'+ENGINE_VERSION+' · ':'')+levelName(BOT_LEVEL); }
+function setOppSub(){ var e=document.getElementById('oppSub'); if(e) e.textContent=BOT_LEVEL==='easy'?'Easy level · plays loosely':(BOT_LEVEL==='hard'?'Hard level · strongest':'Medium level · solid'); }
 function fallbackChoose(bd,s,dice){ var tv=BG.generate(bd,s,dice[0],dice[1]); if(!tv.length) return null; var bi=0,bv=-1e9;
   tv.forEach(function(t,i){ var v=-BG.pip(t.board,s)+3*BG.pip(t.board,1-s); if(v>bv){ bv=v; bi=i; } }); return tv[bi]; }
 function chooseBotMove(bd,s,dice){ if(!NET_READY) return fallbackChoose(bd,s,dice); return BG.choose(bd,s,dice,LEVELS[BOT_LEVEL]||LEVELS.medium); }
@@ -399,12 +398,13 @@ function render(){
     if(k===0&&n>1) d.textContent=n; el.appendChild(d); } }
   bar(document.getElementById('barTop'),'b',G.board.c[ENG][24],false,false);
   bar(document.getElementById('barBot'),'w',G.board.c[YOU][24],!!src[24],G.selected===24);
-  var lt={}, lf={}; if(G.lastBot && G.turn===YOU && !G.prefix.length) G.lastBot.forEach(function(m){ if(m.to>=0) lt[23-m.to]=1; if(m.from<24) lf[23-m.from]=1; });
+  var lt={}, lf={}; if(G.lastBot && G.turn===YOU && !G.prefix.length) G.lastBot.forEach(function(m){ if(m.from<24){ var fp=23-m.from; if(lt[fp]) lt[fp]--; else lf[fp]=1; }
+    if(m.to>=0){ var tp=23-m.to; lt[tp]=(lt[tp]||0)+1; } });
   for(var q2=0;q2<24;q2++){ cellEls[q2].el.classList.toggle('lastto',!!lt[q2]); cellEls[q2].el.classList.toggle('lastfrom',!!lf[q2]&&!lt[q2]); }
   setPip('youPip',BG.pip(G.board,YOU)); setPip('oppPip',BG.pip(G.board,ENG));
   document.getElementById('whiteOff').textContent=BG.off(G.board,YOU)+'/15';
   document.getElementById('blackOff').textContent=BG.off(G.board,ENG)+'/15';
-  renderHighlights(); updatePill(); updateBoardControls();
+  renderHighlights(); updatePill(); updateBoardControls(); if(window.NB) NB.fit();
 }
 /* destinations for the selected checker, including combined-dice landings */
 function computeDests(){ var map={}, k=G.prefix.length;
@@ -502,7 +502,9 @@ function showOpening(youDie,engDie,starter,done){ var ov=document.getElementById
 function onRoll(){ if(G.turn!==YOU||G.dice||G.animating) return; var d=[rnd6(),rnd6()]; G.dice=d; animateRoll(function(){ beginHumanMoves(d); }); }
 function startHumanTurn(dice){ G.dice=dice; renderDice(); beginHumanMoves(dice); }
 function beginHumanMoves(dice){ G.prefix=[]; G.selected=null; G.turnStart=BG.clone(G.board);
-  G.seqs=BG.generate(G.board,YOU,dice[0],dice[1]); G.maxLen=G.seqs.length?G.seqs[0].moves.length:0;
+  /* BG.generate keeps one move order per final position, so with 4-2 a turn that starts with the 2 could be missing.
+     Generating with the dice both ways round lets you play them in either order. */
+  G.seqs=dice[0]===dice[1]?BG.generate(G.board,YOU,dice[0],dice[1]):BG.generate(G.board,YOU,dice[0],dice[1]).concat(BG.generate(G.board,YOU,dice[1],dice[0])); G.maxLen=G.seqs.length?G.seqs[0].moves.length:0;
   if(!G.seqs.length){ logTurn(YOU,dice,[]); toast('No legal move: you lose this turn'); G.turn=ENG; render(); later(function(){ G.dice=null; startBotTurn(); },1300); return; }
   // the bar checker is the only one that can move: select it for you
   if(G.board.c[YOU][24]) G.selected=24;
@@ -557,18 +559,27 @@ function nextGame(){ if(SCORE_YOU>=MATCH_TARGET||SCORE_ENG>=MATCH_TARGET){ SCORE
    you have none off, a resignation scores what the board already shows. */
 function resignPoints(bd,s){ var o=1-s; if(BG.off(bd,s)>0 || BG.off(bd,o)===0) return 1; for(var i=18;i<25;i++) if(bd.c[s][i]) return 3; return 2; }
 function resignGame(){ if(gameOver) return; var p=resignPoints(G.board,YOU);
-  if(window.confirm(p===1?'Resign this game? It counts as a 1-point loss.':'Resign this game? The engine is bearing off and you have none off, so it counts as a '+(p===3?'backgammon (3 points).':'gammon (2 points).'))) endGame(ENG,{resign:true}); }
+  NB.confirm('Resign this game?', p===1?'It counts as a 1-point loss.':'The engine is bearing off and you have none off, so it counts as a '+(p===3?'backgammon: 3 points.':'gammon: 2 points.'), 'Resign', true)
+    .then(function(ok){ if(ok && !gameOver) endGame(ENG,{resign:true}); }); }
 function restartGame(){ if(gameOver || !G || !G.log || !G.log.length){ newGame(); return; } resignGame(); }
 
 /* ================= WIRE UP ================= */
 buildBoard();
 document.getElementById('trayW').addEventListener('click',onTrayTap);
-document.getElementById('restartBtn').addEventListener('click',restartGame);
 document.getElementById('againBtn').addEventListener('click',nextGame);
 document.getElementById('undoBtn').addEventListener('click',onUndo);
-document.getElementById('resignBtn').addEventListener('click',resignGame);
-document.getElementById('flagBtn').addEventListener('click',function(){ if(!G||!G.log) return; var idx=-1; for(var i=G.log.length-1;i>=0;i--) if(G.log[i].p==='engine'){ idx=i; break; }
-  if(idx<0) return; if(G.flags.indexOf(idx)<0) G.flags.push(idx); var b=this, old=b.textContent; b.textContent='✓ Flagged — thanks'; b.style.color='#7fdca8'; setTimeout(function(){ b.textContent=old; b.style.color=''; },1600); });
+/* the ⋯ menu: new game, resign, report an engine move, how to play, board style */
+function flagLast(){ if(!G||!G.log) return; var idx=-1; for(var i=G.log.length-1;i>=0;i--){ if(G.log[i].p==='engine'){ idx=i; break; } }
+  var l=document.getElementById('tlabel'); if(idx<0){ if(l) l.textContent='The engine hasn’t moved yet'; return; }
+  if(G.flags.indexOf(idx)<0) G.flags.push(idx); if(l) l.textContent='Thanks, that engine move is flagged for review'; }
+NB.menu(document.getElementById('menuBtn'),[
+  {icon:'neu',label:'New game',onClick:restartGame},
+  {icon:'flag',label:'Resign',onClick:resignGame,danger:true},
+  '-',
+  {icon:'bug',label:'Report the engine’s last move',onClick:flagLast},
+  {icon:'book',label:'How to play',href:'learn.html?game=bg'},
+  {icon:'home',label:'Home',href:'home.html'}
+]);
 newGame();
 setOppSub();
 (function(){ var m=document.getElementById('matchlbl'); if(m) m.textContent='Backgammon · '+(MATCH_TARGET===1?'1 game':'Match to '+MATCH_TARGET)+' · '+levelName(BOT_LEVEL); })();

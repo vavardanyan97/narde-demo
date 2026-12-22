@@ -77,8 +77,8 @@
   .tri{position:absolute;left:11%;right:11%;height:70%}
   .tri.top{top:0;clip-path:polygon(0 0,100% 0,50% 100%)}
   .tri.bot{bottom:0;clip-path:polygon(50% 0,0 100%,100% 100%)}
-  .pt.hl .tri{background:#46ac79!important;opacity:.75}
-  .pt.hl2 .tri{background:#c4924a!important}
+  .board .quad .pt.pt.hl .tri{background:#46ac79!important;opacity:.8}
+  .board .quad .pt.pt.hl2 .tri{background:#e0a75a!important;opacity:1}
   .num{position:absolute;left:0;right:0;text-align:center;font-size:9px;font-weight:800;color:#c9b48f;opacity:.85;pointer-events:none}
   .pt.top .num{bottom:1px}.pt.bot .num{top:1px}
   .chk{position:absolute;left:50%;width:84%;max-width:24px;aspect-ratio:1;border-radius:50%;transform:translateX(-50%);
@@ -93,7 +93,7 @@
   .marker{position:absolute;left:50%;transform:translateX(-50%);width:80%;max-width:24px;aspect-ratio:1;border-radius:50%;
     border:2.5px solid var(--accent);background:rgba(70,172,121,.24);box-shadow:0 0 12px rgba(70,172,121,.75);
     animation:pulse 1.4s ease-in-out infinite;z-index:45;pointer-events:none}
-  .pt.flash .tri{background:#e08079!important;opacity:.9}
+  .board .quad .pt.pt.flash .tri{background:#e08079!important;opacity:.9}
   @keyframes pulse{0%,100%{opacity:.55;transform:translateX(-50%) scale(.9)}50%{opacity:1;transform:translateX(-50%) scale(1.08)}}
   .traycol{width:30px;flex:0 0 30px;display:flex;flex-direction:column;gap:7px}
   .traycell{flex:1;border-radius:10px;border:1px solid rgba(255,255,255,.06);background:rgba(0,0,0,.28);
@@ -106,7 +106,8 @@
   .tag{position:absolute;z-index:60;font-size:10.5px;font-weight:800;padding:3px 7px;border-radius:7px;white-space:nowrap;
     background:rgba(14,20,17,.88);color:var(--accent-text);border:1px solid rgba(70,172,121,.5);pointer-events:none}
   .tag.b{color:#e9e6df;border-color:rgba(255,255,255,.25)}
-  .dicerow{display:flex;gap:8px;justify-content:center;align-items:center;min-height:40px;margin:10px 0 2px}
+  .dicerow{display:flex;gap:8px;justify-content:center;align-items:center;margin:10px 0 2px}
+  .dicerow:empty{display:none}
   .dicerow .dl{font-size:12px;font-weight:700;color:var(--muted);margin-right:4px}
   .die{width:32px;height:32px;border-radius:9px;background:linear-gradient(155deg,#f6efdf,#e2d6bb);border:1px solid #cabf9d;
     display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:5px;
@@ -122,16 +123,19 @@
     background:var(--accent-soft);border:1px solid rgba(70,172,121,.35);font-size:13.5px;font-weight:700;color:var(--accent-text);line-height:1.45}
   .fb{min-height:20px;margin-top:10px;font-size:13.5px;font-weight:700;line-height:1.45;text-align:center}
   .fb.ok{color:var(--accent-text)}.fb.bad{color:var(--bad)}.fb.info{color:var(--text2)}
-  .actions{display:flex;gap:8px;margin-top:12px}
+  .actions{display:flex;gap:8px;margin-top:12px;position:sticky;bottom:0;padding:10px 0 calc(12px + env(safe-area-inset-bottom));
+    background:linear-gradient(180deg,rgba(21,22,26,0),var(--bg) 30%);z-index:20}
   .actions .btn.primary{flex:1}
   .done{text-align:center;padding:26px 6px}
   .done .big{width:70px;height:70px;border-radius:20px;margin:0 auto 14px;background:linear-gradient(150deg,#54bd87,#2f8a5e);
     display:flex;align-items:center;justify-content:center;font-size:32px;color:var(--on-accent);font-weight:800}
   .done h2{margin:0 0 6px;font-size:22px;font-weight:800}
   .done p{margin:0 0 18px;font-size:14px;font-weight:600;color:var(--text2);line-height:1.5}
+  @media (min-width:820px){ .app{max-width:720px} .board{aspect-ratio:1.45} }
 </style>
+<link rel="stylesheet" href="board.css">
 </head>
-<body>
+<body data-noplay>
 <div class="app">
 
   <!-- ============ LESSON LIST ============ -->
@@ -201,6 +205,7 @@
   </div>
 </div>
 
+<script src="board.js"></script>
 <script src="bg_engine.js"></script>
 <script>
 "use strict";
@@ -279,7 +284,9 @@ var BGA={
   cell:function(bd,phys){ var w=bd.c[YOU][phys], b=bd.c[ENG][23-phys]; return {n:w||b, c:w?'w':(b?'b':'')}; },
   bar:function(bd){ return {w:bd.c[YOU][24], b:bd.c[ENG][24]}; },
   off:function(bd){ return {w:BG.off(bd,YOU), b:BG.off(bd,ENG)}; },
-  seqs:function(bd,dice){ return BG.generate(bd,YOU,dice[0],dice[1]).map(function(t){ return {moves:t.moves.map(function(m){
+  // both dice orders, so a turn may start with either die (BG.generate keeps one order per position)
+  seqs:function(bd,dice){ var raw=dice[0]===dice[1]?BG.generate(bd,YOU,dice[0],dice[1]):BG.generate(bd,YOU,dice[0],dice[1]).concat(BG.generate(bd,YOU,dice[1],dice[0]));
+    return raw.map(function(t){ return {moves:t.moves.map(function(m){
       return {from:m.from, to:m.to, die:m.die, hit:m.hit, raw:m}; }), board:t.board}; }); },
   apply:function(bd,m){ return BG.applySub(bd,YOU,m.raw); },
   label:function(phys){ return phys+1; },
@@ -481,6 +488,7 @@ function render(){
     (P.prefix||[]).forEach(function(m){ used[m.die]=(used[m.die]||0)+1; });
     var lab=document.createElement('span'); lab.className='dl'; lab.textContent=P.mode==='play'?'Your roll':'Roll'; row.appendChild(lab);
     vals.forEach(function(v){ var u=used[v]>0; if(u) used[v]--; row.appendChild(dieEl(v,u)); }); }
+  if(window.NB) NB.fit();
 }
 var PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 function dieEl(v,used){ var d=document.createElement('div'); d.className='die'+(used?' used':''); for(var i=0;i<9;i++){ var s=document.createElement('span'); if(PIPS[v].indexOf(i)>=0) s.className='pip'; d.appendChild(s); } return d; }

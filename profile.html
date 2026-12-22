@@ -67,14 +67,17 @@
   .nav .nic{width:22px;height:22px;border-radius:6px;border:2px solid currentColor;opacity:.9}
   .nav a.on .nic{background:rgba(70,172,121,.18)}
   .nav .nsvg{width:22px;height:22px}
+  .setcard{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px 4px 4px;margin-bottom:16px}
+  .setnote{font-size:12.5px;font-weight:600;color:var(--muted);padding:0 12px 10px}
 </style>
+<link rel="stylesheet" href="board.css">
 </head>
 <body>
 <div class="app">
   <div class="topbar">
     <a class="ic" href="home.html">‹</a>
     <div class="ttl">Profile</div>
-    <button class="ic">⚙</button>
+    <button class="ic" id="setBtn" aria-label="Board settings">⚙</button>
   </div>
 
   <div class="head">
@@ -85,14 +88,17 @@
   </div>
 
   <div class="stats">
-    <div class="stat"><div class="v tnum">214</div><div class="l">GAMES</div></div>
-    <div class="stat"><div class="v tnum">58%</div><div class="l">WIN RATE</div></div>
-    <div class="stat"><div class="v tnum">31</div><div class="l">MARS</div></div>
-    <div class="stat"><div class="v tnum">12</div><div class="l">STREAK</div></div>
+    <div class="stat"><div class="v tnum">—</div><div class="l">GAMES</div></div>
+    <div class="stat"><div class="v tnum">—</div><div class="l">WIN RATE</div></div>
+    <div class="stat"><div class="v tnum">—</div><div class="l">MARS</div></div>
+    <div class="stat"><div class="v tnum">—</div><div class="l">STREAK</div></div>
   </div>
 
   <div class="sec">Recent games</div>
   <div class="glist" id="glist"></div>
+
+  <div class="sec" id="boardSec">Board</div>
+  <div class="setcard" id="boardSet"><div class="setnote">How the board looks in every game, on this device.</div></div>
 
   <button class="btn" id="signout">Sign out</button>
 </div>
@@ -105,6 +111,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="board.js"></script>
 <script>
   var SB_URL = "https://seisnfpeyptawraxagvb.supabase.co";
   var SB_KEY = "sb_publishable_WAmKFRa_cGn-Jl-5dHed5w_b_7ll990";
@@ -170,6 +177,8 @@
     }
   }
   initProfile();
+  var bs = document.getElementById("boardSet"); bs.appendChild(NB.styleSwatches()); bs.appendChild(NB.numbersToggle());
+  document.getElementById("setBtn").addEventListener("click", function(){ document.getElementById("boardSec").scrollIntoView({ behavior: "smooth", block: "start" }); });
 
   document.getElementById("signout").addEventListener("click", async function(){
     await sb.auth.signOut();

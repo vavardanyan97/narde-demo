@@ -60,7 +60,9 @@
   .btn:active{transform:scale(.985)}
   .btn.primary{background:linear-gradient(180deg,#54bd87,#3f9d6e);color:var(--on-accent);
     box-shadow:0 10px 24px rgba(70,172,121,.3)}
-  .btn.sub{background:var(--surface2);color:var(--text);border:1px solid var(--border);box-shadow:none}
+  .btn.alt{background:var(--surface2);color:var(--text);border:1px solid var(--border);box-shadow:none}
+  .btn .bi{width:18px;height:18px;flex:none}
+  .signin{height:36px;padding:0 14px;border-radius:11px;border:1px solid rgba(70,172,121,.5);background:rgba(70,172,121,.12);color:var(--accent-text);font:800 13px/34px Manrope,system-ui,sans-serif;text-decoration:none;display:none}
   .tag{font-size:12px;font-weight:700;opacity:.8}
   .online{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:#8fae9e;margin-top:2px}
   .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 1.8s infinite}
@@ -99,6 +101,11 @@
     box-shadow:0 16px 40px rgba(0,0,0,.5);max-width:320px;text-align:center}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .nav .nsvg{width:22px;height:22px}
+  @media (min-width:900px){
+    .app{max-width:920px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:18px;align-content:start}
+    .header,#gameseg{grid-column:1/-1}
+    .nav{max-width:920px}
+  }
 </style>
 </head>
 <body>
@@ -108,7 +115,8 @@
     <div class="logo"><div class="d"></div></div>
     <div class="brand">Narde</div>
     <div class="sp"></div>
-    <div class="rate"><div class="v tnum">—</div><div class="ov" id="rateLbl">Narde rating</div></div>
+    <div class="rate" id="rateBox"><div class="v tnum">—</div><div class="ov" id="rateLbl">Narde rating</div></div>
+    <a class="signin" id="signinBtn" href="auth.html">Sign in</a>
     <div class="avatar"> <div class="on"></div></div>
   </div>
 
@@ -127,7 +135,7 @@
   </a>
 
   <a class="card resume row" id="learnCard" href="learn.html" style="text-decoration:none;color:inherit">
-    <div class="ava-sm" style="background:var(--accent-soft);color:var(--accent-text)">?</div>
+    <div class="ava-sm" style="background:var(--accent-soft);color:var(--accent-text)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6.5c3-1.5 6-1.5 9 .5 3-2 6-2 9-.5V19c-3-1.5-6-1.5-9 .5-3-2-6-2-9-.5z"/><path d="M12 7v12.5"/></svg></div>
     <div style="flex:1">
       <div class="t">New to the game?</div>
       <div class="s" id="learnSub">Learn Long Narde in 5 short lessons</div>
@@ -137,13 +145,13 @@
 
   <div class="hero" id="onlineCard">
     <div class="row" style="justify-content:space-between;align-items:flex-start">
-      <div><div class="ov">1v1 · New</div><h2>Play Online</h2></div>
-      <div class="online"><span class="dot"></span>online</div>
+      <div><div class="ov">1v1 against people</div><h2>Play Online</h2></div>
     </div>
     <p>Play a friend, or get matched for a ranked game.</p>
-    <button class="btn primary" onclick="go('online.html?go=quick')">⚡ Quick match <span class="tag">ranked</span></button>
-    <button class="btn sub" style="margin-top:10px" onclick="go('online.html?go=friend')">👥 Play a friend <span class="tag">casual</span></button>
-    <div class="joinrow">
+    <button class="btn primary" id="quickBtn" onclick="go('online.html?go=quick')"><svg class="bi" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Quick match <span class="tag">ranked</span></button>
+    <button class="btn alt" id="friendBtn" style="margin-top:10px" onclick="go('online.html?go=friend')"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.9-3.4 3.4-5.2 6.5-5.2s5.6 1.8 6.5 5.2"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.9c1.6.7 2.6 2.4 3 5.1"/></svg>Play a friend <span class="tag">casual</span></button>
+    <a class="btn primary" id="onlineSignin" href="auth.html" style="display:none;text-decoration:none">Sign in to play online</a>
+    <div class="joinrow" id="joinRow">
       <input id="homeJoin" placeholder="CODE" maxlength="6" autocomplete="off" />
       <button class="jbtn" onclick="joinByCode()">Join</button>
     </div>
@@ -155,7 +163,7 @@
         <div class="title">Play the Engine</div>
         <div class="sub" id="engSub">Practice anytime, from Easy to Hard.</div>
       </div>
-      <div class="lvl" id="lvlBadge">M</div>
+      <div class="lvl" id="lvlBadge" style="display:none">M</div>
     </div>
     <div class="seg" id="seg">
       <button data-l="easy">Easy</button>
@@ -167,7 +175,7 @@
       <button data-m="3">Match to 3</button>
       <button class="on" data-m="5">Match to 5</button>
     </div>
-    <button class="btn primary" style="margin-top:12px" onclick="go(GAME==='bg'?'bg_game.html':'game.html')">Play</button>
+    <button class="btn primary" id="playBtn" style="margin-top:12px" onclick="go(GAME==='bg'?'bg_game.html':'game.html')">Play</button>
   </div>
 
 </div>
@@ -224,7 +232,10 @@
       document.querySelector(".rate .v").textContent = "—";
       // a guest can't play online: lead with the engine, and say what online needs
       var app = document.querySelector(".app"), oc = document.getElementById("onlineCard"), ec = document.querySelector(".card.engine");
-      app.insertBefore(ec, oc); oc.querySelector("p").textContent = "Sign in to play people online, ranked or with a friend.";
+      app.insertBefore(ec, oc); oc.querySelector("p").textContent = "Play people online, ranked or with a friend. It needs a free account.";
+      ["quickBtn","friendBtn","joinRow"].forEach(function(id){ document.getElementById(id).style.display = "none"; });
+      document.getElementById("onlineSignin").style.display = "flex";
+      document.getElementById("rateBox").style.display = "none"; document.getElementById("signinBtn").style.display = "inline-block";
       av.childNodes[0].nodeValue = "G";
       av.style.cursor = "pointer";
       av.addEventListener("click", function(){ go("auth.html"); });
@@ -271,12 +282,14 @@
   function badgeFor(l){ return l==='easy'?'E':(l==='hard'?'H':'M'); }
   function setLevel(l){ try{ localStorage.setItem(GAME==='bg'?'bg_level':'narde_level', l); }catch(e){}
     seg.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x.dataset.l===l); });
-    badge.textContent = badgeFor(l); }
+    badge.textContent = badgeFor(l); playLabel(); }
+  function playLabel(){ var l="medium", m="5"; try{ l=localStorage.getItem(GAME==='bg'?'bg_level':'narde_level')||"medium"; m=localStorage.getItem(GAME==='bg'?'bg_match':'narde_match')||"5"; }catch(e){}
+    var pb=document.getElementById("playBtn"); if(pb) pb.textContent = "Play " + (l==="easy"?"Easy":l==="hard"?"Hard":"Medium") + " · " + (m==="1"?"1 game":"match to "+m); }
   seg.querySelectorAll('button').forEach(function(b){ b.addEventListener('click', function(){ setLevel(b.dataset.l); }); });
 
   var mseg=document.getElementById('matchseg');
   function setMatch(m){ try{ localStorage.setItem(GAME==='bg'?'bg_match':'narde_match', m); }catch(e){}
-    mseg.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x.dataset.m===String(m)); }); }
+    mseg.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x.dataset.m===String(m)); }); playLabel(); }
   mseg.querySelectorAll('button').forEach(function(b){ b.addEventListener('click', function(){ setMatch(b.dataset.m); }); });
   showGame();
 </script>
