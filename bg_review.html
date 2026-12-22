@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Backgammon — Game review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#15161a; --surface:#1a1c21; --surface2:#23252b; --surface3:#1f2127;
+    --border:rgba(255,255,255,.08);
+    --text:#f1efe9; --text2:#cfd0d6; --muted:#83858e;
+    --accent:#46ac79; --accent-text:#7fdca8; --on-accent:#0e1411;
+    --blunder:#d6584f;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:Manrope,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  .app{max-width:430px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:0 18px 22px}
+  .tnum{font-variant-numeric:tabular-nums}
+  .ov{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+  a{color:inherit;text-decoration:none}
+
+  .topbar{display:flex;align-items:center;gap:8px;padding:14px 0}
+  .ic{width:34px;height:34px;border-radius:11px;background:var(--surface3);display:flex;align-items:center;
+    justify-content:center;color:var(--text2);font-size:20px;border:none;cursor:pointer;text-decoration:none}
+  .ttl{flex:1;text-align:center;font-size:17px;font-weight:800;letter-spacing:-.01em}
+
+  .acc{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:16px;
+    display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .ring{width:70px;height:70px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+  .ring .disc{width:54px;height:54px;border-radius:50%;background:var(--surface);display:flex;
+    flex-direction:column;align-items:center;justify-content:center}
+  .ring .disc b{font-size:19px;font-weight:800;line-height:1}
+  .ring .disc span{font-size:9px;font-weight:700;color:var(--muted)}
+  .acc .mid{text-align:center}
+  .acc .mid .who{font-size:15px;font-weight:800;color:var(--accent-text);margin-top:3px}
+  .acc .side{text-align:center}
+  .acc .side .lbl{font-size:11px;font-weight:700;color:var(--muted);margin-top:6px}
+
+  .callout{border-radius:16px;padding:14px;display:flex;gap:12px;margin-bottom:16px;
+    background:rgba(214,88,79,.1);border:1px solid rgba(214,88,79,.32)}
+  .qtile{width:38px;height:38px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;
+    font-size:15px;font-weight:800;background:rgba(214,88,79,.18);color:var(--blunder)}
+  .callout .t{font-size:14px;font-weight:800}
+  .callout .d{font-size:12.5px;font-weight:600;color:var(--text2);margin-top:4px;line-height:1.5}
+  .callout .best{color:var(--accent-text);font-weight:800}
+  .callout .delta{color:#e08079;font-weight:800}
+
+  .moves-h{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px}
+  .moves-h .t{font-size:15px;font-weight:800}
+  .moves-h .s{font-size:12px;font-weight:700;color:var(--muted)}
+  .mlist{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+  .mrow{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--border)}
+  .mrow:last-child{border-bottom:none}
+  .mrow.flag{background:rgba(214,88,79,.1)}
+  .mno{width:26px;font-size:13px;font-weight:700;color:var(--muted)}
+  .half{flex:1;display:flex;align-items:center;gap:7px}
+  .nota{font-size:13.5px;font-weight:700}
+  .badge{font-size:11px;font-weight:800;padding:2px 6px;border-radius:6px}
+  .b-best{color:#46ac79;background:rgba(70,172,121,.18)}
+  .b-good{color:#7fc095;background:rgba(127,192,149,.14)}
+  .b-inacc{color:#d8a23e;background:rgba(216,162,62,.18)}
+  .b-mist{color:#d77f3a;background:rgba(215,127,58,.18)}
+  .b-blun{color:#d6584f;background:rgba(214,88,79,.18)}
+
+  .actions{display:flex;gap:10px;margin-top:16px}
+  .btn{flex:1;height:52px;border-radius:15px;border:none;font-family:inherit;font-size:15px;font-weight:800;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .12s}
+  .btn:active{transform:scale(.985)}
+  .btn.secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+  .btn.primary{background:linear-gradient(180deg,#54bd87,#3f9d6e);color:var(--on-accent);
+    box-shadow:0 10px 22px rgba(70,172,121,.3)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <a class="ic" href="home.html?game=bg">‹</a>
+    <div class="ttl">Backgammon review</div>
+    <button class="ic">↗</button>
+  </div>
+
+  <div class="acc">
+    <div class="side">
+      <div class="ring" id="ringYou" style="background:conic-gradient(#46ac79 0deg, rgba(255,255,255,.08) 0)">
+        <div class="disc"><b class="tnum" id="accYou">–</b></div>
+      </div>
+      <div class="lbl">You</div>
+    </div>
+    <div class="mid">
+      <div class="ov">Accuracy</div>
+      <div class="who" id="resultLine">Loading…</div>
+    </div>
+    <div class="side">
+      <div class="ring" id="ringEng" style="background:conic-gradient(#6fb88c 0deg, rgba(255,255,255,.08) 0)">
+        <div class="disc"><b class="tnum" id="accEng">–</b></div>
+      </div>
+      <div class="lbl">Engine</div>
+    </div>
+  </div>
+
+  <div class="callout" id="callout" style="display:none">
+    <div class="qtile" id="calloutTile">??</div>
+    <div>
+      <div class="t" id="calloutTitle"></div>
+      <div class="d" id="calloutText"></div>
+    </div>
+  </div>
+
+  <div class="moves-h">
+    <div class="t">Moves</div>
+    <div class="s" id="progress"></div>
+  </div>
+  <div class="mlist" id="mlist"></div>
+
+  <div class="actions">
+    <button class="btn secondary">Share</button>
+    <a class="btn primary" href="bg_game.html">Rematch</a>
+  </div>
+</div>
+
+<script src="bg_engine.js"></script>
+<script>
+/* Backgammon review: replays your last game against the engine and grades
+   every non-forced move with the backgammon engine (its net plus a look at
+   every opponent roll and best reply). Points lost per move: Best <= 0.01,
+   Good <= 0.04, Inaccuracy <= 0.08, Mistake <= 0.16, Blunder above that
+   (a gammon counts 2 points, a backgammon 3). Moves are written from the
+   mover's own point numbers: 24/21* hits, bar/22 enters, 6/off bears off. */
+(function(){
+  var names = {best:["Best","b-best","!"],good:["Good","b-good","✓"],inacc:["Inaccuracy","b-inacc","?!"],
+    mist:["Mistake","b-mist","?"],blun:["Blunder","b-blun","??"]};
+  var $ = function(id){ return document.getElementById(id); };
+  var game = null; try{ game = JSON.parse(localStorage.getItem('bg_last_game')||'null'); }catch(e){}
+  if(!game || !game.log || !game.log.length){
+    $('resultLine').textContent = 'No game yet';
+    $('mlist').innerHTML = '<div style="padding:18px;text-align:center;color:var(--muted);font-size:13px;font-weight:600">Play a backgammon game against the engine, then tap Review to see every move graded.</div>';
+    return;
+  }
+  var kind = game.points === 3 ? ' · Backgammon' : (game.points === 2 ? ' · Gammon' : '');
+  $('resultLine').textContent = (game.youWon ? 'You won' : (game.resign ? 'You resigned' : 'You lost')) + kind;
+  if(!game.youWon) $('resultLine').style.color = '#e08079';
+  function subs(ms){ return (ms||[]).map(function(m){ return {from:m.f, to:m.t, die:m.d, hit:!!m.h}; }); }
+  var YOU = 0, ENG = 1, bd = BG.initial(), turns = [], ok = true;
+  game.log.forEach(function(e){ if(!ok) return; var s = e.p === 'you' ? YOU : ENG, before = bd, after = bd;
+    try{ subs(e.m).forEach(function(m){ after = BG.applySub(after, s, m); }); }catch(err){ ok = false; return; }
+    turns.push({ s: s, dice: e.d || [], before: before, after: after, moves: subs(e.m) }); bd = after; });
+  var rows = [], num = 0, cur = null;
+  turns.forEach(function(t, i){ if(t.s === YOU || !cur || cur.b !== undefined){ cur = { n: ++num }; rows.push(cur); }
+    if(t.s === YOU) cur.w = i; else { cur.b = i; if(cur.w === undefined) cur.w = null; } });
+  var res = new Array(turns.length);
+  function badge(i){ var r = res[i]; if(r === undefined) return '<span class="badge" style="color:var(--muted)">…</span>';
+    if(r === null) return ''; var w = names[r.g]; return '<span class="badge '+w[1]+'">'+w[2]+'</span>'; }
+  function half(i){ if(i === null || i === undefined) return '<div class="half"></div>'; var t = turns[i];
+    return '<div class="half"><span class="nota tnum">'+(t.dice.length ? t.dice[0]+''+t.dice[1]+': ' : '')+BG.nota(t.moves)+'</span>'+badge(i)+'</div>'; }
+  function draw(){ var html = '';
+    rows.forEach(function(r){ var flag = (r.w != null && res[r.w] && res[r.w].g === 'blun') ? ' flag' : '';
+      html += '<div class="mrow'+flag+'"><div class="mno tnum">'+r.n+'</div>'+half(r.w)+half(r.b)+'</div>'; });
+    $('mlist').innerHTML = html; }
+  function acc(s){ var sum = 0, n = 0; res.forEach(function(r, i){ if(r && turns[i].s === s){ sum += Math.exp(-12 * r.loss); n++; } }); return n ? Math.round(100 * sum / n) : null; }
+  function ring(el, v, color){ $(el).style.background = 'conic-gradient('+color+' '+Math.round((v||0)*3.6)+'deg, rgba(255,255,255,.08) 0)'; }
+  function finish(){
+    var a = acc(YOU), b = acc(ENG);
+    $('accYou').innerHTML = a === null ? '–' : a + '<span style="font-size:10px">%</span>'; ring('ringYou', a, '#46ac79');
+    $('accEng').innerHTML = b === null ? '–' : b + '<span style="font-size:10px">%</span>'; ring('ringEng', b, '#6fb88c');
+    var worst = -1; res.forEach(function(r, i){ if(r && turns[i].s === YOU && r.loss > 0.04 && (worst < 0 || r.loss > res[worst].loss)) worst = i; });
+    if(worst >= 0){ var r = res[worst], w = names[r.g], n = 0; rows.forEach(function(x){ if(x.w === worst) n = x.n; });
+      $('callout').style.display = 'flex'; $('calloutTile').textContent = w[2];
+      $('calloutTitle').textContent = 'Move ' + n + ' · ' + w[0] + ': ' + BG.nota(turns[worst].moves);
+      $('calloutText').innerHTML = 'Best was <span class="best">' + BG.nota(r.best.moves) + '</span>. It cost you ' + r.loss.toFixed(2) + ' points' +
+        (r.winDrop >= 0.005 ? ' and <span class="delta">−' + (100 * r.winDrop).toFixed(1) + '%</span> win chance.' : '.');
+    }
+    $('progress').textContent = '';
+  }
+  draw();
+  if(!ok){ $('progress').textContent = 'This game could not be replayed.'; return; }
+  BG.load('bg_engine.json').then(function(){
+    var order = []; turns.forEach(function(t, i){ if(t.s === YOU) order.push(i); }); turns.forEach(function(t, i){ if(t.s === ENG) order.push(i); });
+    var k = 0;
+    (function step(){ var t0 = Date.now();
+      while(k < order.length && Date.now() - t0 < 60){ var i = order[k++], t = turns[i], a = null;
+        if(t.dice.length === 2 && t.moves.length){ try{ a = BG.analyzeTurn(t.before, t.s, t.dice, t.after, 4); }catch(e){ a = null; } }
+        res[i] = a ? { loss: a.loss, g: a.isBest ? 'best' : BG.grade(a.loss), best: a.best, winDrop: a.winDrop } : null; }
+      $('progress').textContent = k < order.length ? 'Analyzing… ' + Math.round(100 * k / order.length) + '%' : '';
+      draw(); if(k < order.length) setTimeout(step, 0); else finish(); })();
+  }).catch(function(){ $('progress').textContent = 'The engine could not load. Try again later.'; });
+})();
+</script>
+</body>
+</html>

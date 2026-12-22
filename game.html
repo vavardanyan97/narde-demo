@@ -315,7 +315,34 @@ function logTurn(player, dice, moves){
   if(!G || !G.log) return;
   G.log.push({ p: player===WHITE?'you':'engine', d: dice?dice.slice():[],
     m: (moves||[]).map(function(s){ return {f:s.fromRel,t:s.toRel,die:s.die,k:s.kind}; }) });
+  queueGrade(G.log.length-1);
 }
+/* Review grading in the background: every logged turn is graded by Engine v3 in a
+   Web Worker, so the Review page is ready the moment the game ends. Nothing is
+   shown during play (no hints), and jobs are only handed to the worker while it's
+   your turn, so grading never competes with the engine's own thinking. */
+var GRADER=null, GRADE_Q=[], GRADE_BUSY=false;
+function graderStart(){ if(GRADER!==null) return GRADER; try{ GRADER=new Worker('review_worker.js');
+  GRADER.onmessage=function(e){ GRADE_BUSY=false; var d=e.data, g=GRADER_GAME; if(g && g.an && d.gid===g.gid){ g.an[d.i]=d.res; if(g.done) saveReviewGame(g); } pumpGrades(); };
+  GRADER.onerror=function(){ GRADER=false; }; }catch(e){ GRADER=false; } return GRADER; }
+var GRADER_GAME=null;
+function queueGrade(idx){
+  if(!G || !window.NardeV3) return;
+  if(GRADER_GAME!==G){ GRADER_GAME=G; G.gid=Date.now()+Math.random(); G.an={}; G.anBoard=initialBoard(); G.anMoved={}; G.anMoved[WHITE]=false; G.anMoved[BLACK]=false; GRADE_Q=[]; }
+  var e=G.log[idx], pl=e.p==='you'?WHITE:BLACK, d=e.d||[], before=G.anBoard, after=before;
+  var hl=(!G.anMoved[pl]&&d.length===2&&d[0]===d[1]&&(d[0]===3||d[0]===4||d[0]===6))?2:1;
+  try{ e.m.forEach(function(m){ after=NardeV3.applySub(after,pl,{fromRel:m.f,toRel:m.t,die:m.die,kind:m.k}); }); }catch(err){ return; }
+  if(d.length===2) G.anMoved[pl]=true; G.anBoard=after;
+  if(!e.m.length) return;
+  GRADE_Q.push({ gid:G.gid, i:idx, before:before, pl:pl, dice:d.slice(), hl:hl, after:after }); pumpGrades();
+}
+function pumpGrades(){
+  if(GRADE_BUSY || !GRADE_Q.length || !GRADER_GAME) return;
+  var w=graderStart(); if(!w) return;
+  if(!GRADER_GAME.done && (G!==GRADER_GAME || G.turn!==WHITE)) return;   // only while it is your turn
+  GRADE_BUSY=true; w.postMessage(GRADE_Q.shift());
+}
+function saveReviewGame(g){ try{ localStorage.setItem('narde_last_game', JSON.stringify({ log:g.log, an:g.an, youWon:g.youWon, mars:g.mars, resign:g.resign, level:BOT_LEVEL, engine:ENGINE_VERSION, at:g.at })); }catch(e){} }
 async function saveLog(youWon, mars){
   if(!sb || !SB_UID || !G || !G.log || !G.log.length) return;
   try{
@@ -647,7 +674,7 @@ function updateBoardControls(){
   var ub=document.getElementById('undoBtn'); if(ub) ub.style.display = (G.turn===WHITE && G.dice && !gameOver)?'flex':'none';
   renderDice();
 }
-function maybeAutoRoll(){ if(G.turn===WHITE && !G.dice && !gameOver && !G.animating) onRoll(); }
+function maybeAutoRoll(){ pumpGrades(); if(G.turn===WHITE && !G.dice && !gameOver && !G.animating) onRoll(); }
 
 /* ================= INTERACTION ================= */
 function sameSub(a,b){ return a&&b&&a.fromRel===b.fromRel&&a.die===b.die&&a.kind===b.kind&&a.toRel===b.toRel; }
@@ -813,7 +840,7 @@ function endGame(winner, opts){
     saveResult(youWon, mars);
     saveLog(youWon, mars);
     /* keep this game for the Review page (analysed there by Engine v3) */
-    try{ localStorage.setItem('narde_last_game', JSON.stringify({ log:G.log, youWon:youWon, mars:mars, resign:resign, level:BOT_LEVEL, engine:ENGINE_VERSION, at:Date.now() })); }catch(e){}
+    G.done=true; G.youWon=youWon; G.mars=mars; G.resign=resign; G.at=Date.now(); saveReviewGame(G); pumpGrades();
   }catch(e){}
 }
 function nextGame(){
