@@ -212,7 +212,7 @@
    graded by Engine v3 (neural net + a look at every opponent roll):
    Best <= 0.01 points lost, Good <= 0.04, Inaccuracy <= 0.08, Mistake <= 0.16,
    Blunder above (a mars counts 2 points). Each move glides checker by checker with
-   an arrow per checker, coloured by its grade; for a move that wasn't best, the board
+   an arrow for the checker that is moving (the previous checker's arrow goes away), coloured by its grade; for a move that wasn't best, the board
    can also show the engine's best move (blue) from the same position.
    Grades made during the game (game.html, in a background worker) are reused;
    anything missing is graded here, also off the main thread when possible. */
@@ -314,7 +314,7 @@
       if(k >= seq.length){ setTimeout(function(){ if(my === token && !paused) animate(i, which); }, 1700); return; }   // loop the move
       var s = seq[k++], fromPh = phys(t.pl, s.fromRel), toPh = s.kind === 'off' ? -1 : phys(t.pl, s.toRel);
       var p = tipPoint(b, fromPh), b2 = NardeV3.applySub(b, t.pl, s), q = toPh >= 0 ? tipPoint(b2, toPh) : trayPoint(t.pl);
-      arrow(p, q, color);
+      clearArrows(); arrow(p, q, color);   // only the checker moving now keeps its arrow
       var mid = { pts: b.pts.slice(), off: {} }; mid.off[WHITE] = b.off[WHITE]; mid.off[BLACK] = b.off[BLACK]; mid.pts[fromPh] -= t.pl;
       if(p && q){
         draw(mid, -1, fromPh, 0);
