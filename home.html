@@ -107,8 +107,13 @@
     <div class="logo"><div class="d"></div></div>
     <div class="brand">Narde</div>
     <div class="sp"></div>
-    <div class="rate"><div class="v tnum">1610</div><div class="ov">Rating</div></div>
+    <div class="rate"><div class="v tnum">1610</div><div class="ov" id="rateLbl">Narde rating</div></div>
     <div class="avatar">R<div class="on"></div></div>
+  </div>
+
+  <div class="seg" id="gameseg" style="margin:0 0 14px">
+    <button class="on" data-g="narde">Long Narde</button>
+    <button data-g="bg">Backgammon</button>
   </div>
 
   <a class="card resume row" id="resumeCard" href="review.html" style="display:none;text-decoration:none;color:inherit">
@@ -120,7 +125,7 @@
     <div class="chev">›</div>
   </a>
 
-  <div class="hero">
+  <div class="hero" id="onlineCard">
     <div class="row" style="justify-content:space-between;align-items:flex-start">
       <div><div class="ov">1v1 · New</div><h2>Play Online</h2></div>
       <div class="online"><span class="dot"></span>online</div>
@@ -138,7 +143,7 @@
     <div class="row">
       <div style="flex:1">
         <div class="title">Play the Engine</div>
-        <div class="sub">Practice anytime — the engine that trains daily.</div>
+        <div class="sub" id="engSub">Practice anytime — the engine that trains daily.</div>
       </div>
       <div class="lvl" id="lvlBadge">8</div>
     </div>
@@ -152,14 +157,14 @@
       <button data-m="3">Match to 3</button>
       <button class="on" data-m="5">Match to 5</button>
     </div>
-    <button class="btn primary" style="margin-top:12px" onclick="go('game.html')">Play</button>
+    <button class="btn primary" style="margin-top:12px" onclick="go(GAME==='bg'?'bg_game.html':'game.html')">Play</button>
   </div>
 
 </div>
 
 <div class="nav">
   <a class="on" href="home.html"><span class="ic"></span>Home</a>
-  <a href="game.html"><span class="ic"></span>Play</a>
+  <a href="game.html" id="navPlay"><span class="ic"></span>Play</a>
   <a href="#" onclick="toast('Puzzles come soon.');return false;"><span class="ic"></span>Puzzles</a>
   <a href="profile.html"><span class="ic"></span>Profile</a>
 </div>
@@ -172,6 +177,11 @@
   var SB_KEY = "sb_publishable_WAmKFRa_cGn-Jl-5dHed5w_b_7ll990";
   var sb = window.supabase.createClient(SB_URL, SB_KEY);
   var isGuest = new URLSearchParams(location.search).get("guest") === "1";
+  /* Long Narde and backgammon each keep their own rating: Narde in profiles.rating,
+     backgammon in game_ratings (game_type 'backgammon'), see supabase/game_ratings.sql. */
+  var GAME = (function(){ var q = new URLSearchParams(location.search).get("game"); if (q === "bg" || q === "narde") return q;
+    try { return localStorage.getItem("home_game") || "narde"; } catch(e) { return "narde"; } })();
+  var RATING = { narde: null, bg: null }, LAST = { narde: null, bg: null };
 
   async function initHome(){
     var s = await sb.auth.getSession();
@@ -183,21 +193,21 @@
       var p = await sb.from("profiles").select("username,rating").eq("id", uid).single();
       var prof = p.data || {};
       var name = prof.username || (session.user.email || "Player").split("@")[0];
-      document.querySelector(".rate .v").textContent = (prof.rating != null ? prof.rating : 1500);
+      RATING.narde = prof.rating != null ? prof.rating : 1500;
+      try { var br = await sb.from("game_ratings").select("rating").eq("user_id", uid).eq("game_type", "backgammon").maybeSingle();
+        RATING.bg = (br && br.data && br.data.rating != null) ? br.data.rating : 1500; } catch (e) { RATING.bg = 1500; }
       av.childNodes[0].nodeValue = name.charAt(0).toUpperCase();
       av.style.cursor = "pointer";
       av.addEventListener("click", function(){ go("profile.html"); });
       try {
-        var lg = await sb.from("games").select("result,is_mars,rating_delta").eq("user_id", uid)
-          .order("created_at", { ascending: false }).limit(1);
-        if (lg.data && lg.data.length) {
-          var g = lg.data[0], won = g.result === "win";
-          document.getElementById("resTitle").textContent = (won ? "Won" : "Lost") + " vs Narde Engine" + (g.is_mars ? " · Mars" : "");
-          var d = g.rating_delta > 0 ? "+" + g.rating_delta : ("" + (g.rating_delta || 0));
-          document.getElementById("resSub").textContent = "Last game · " + d + " rating · tap to review";
-          document.getElementById("resumeCard").style.display = "flex";
-        }
+        // games.game_type exists once supabase/game_ratings.sql has run; before that every game is Narde
+        var q = function(withType, type){ var x = sb.from("games").select("result,is_mars,rating_delta").eq("user_id", uid);
+          if (withType) x = x.eq("game_type", type); return x.order("created_at", { ascending: false }).limit(1); };
+        var ln = await q(true, "narde"); if (ln.error) ln = await q(false);
+        if (ln.data && ln.data.length) LAST.narde = ln.data[0];
+        var lb = await q(true, "backgammon"); if (!lb.error && lb.data && lb.data.length) LAST.bg = lb.data[0];
       } catch (e) {}
+      showGame();
     } else {
       document.querySelector(".rate .v").textContent = "—";
       av.childNodes[0].nodeValue = "G";
@@ -206,6 +216,29 @@
     }
   }
   initHome();
+  function showGame(){
+    document.querySelectorAll("#gameseg button").forEach(function(x){ x.classList.toggle("on", x.dataset.g === GAME); });
+    var bg = GAME === "bg";
+    document.getElementById("rateLbl").textContent = bg ? "Backgammon" : "Narde rating";
+    if (RATING.narde !== null) document.querySelector(".rate .v").textContent = bg ? RATING.bg : RATING.narde;
+    document.getElementById("onlineCard").style.display = bg ? "none" : "";
+    document.getElementById("engSub").textContent = bg ? "Standard backgammon: hitting, the bar, gammons. Online play comes later." : "Practice anytime — the engine that trains daily.";
+    document.getElementById("navPlay").setAttribute("href", bg ? "bg_game.html" : "game.html");
+    document.getElementById("resumeCard").setAttribute("href", bg ? "bg_review.html" : "review.html");
+    var g = LAST[GAME];
+    if (g) { var won = g.result === "win";
+      var extra = bg ? (g.is_mars ? " · Gammon" : "") : (g.is_mars ? " · Mars" : "");
+      document.getElementById("resTitle").textContent = (won ? "Won" : "Lost") + (bg ? " vs Backgammon Engine" : " vs Narde Engine") + extra;
+      var d = g.rating_delta > 0 ? "+" + g.rating_delta : ("" + (g.rating_delta || 0));
+      document.getElementById("resSub").textContent = "Last game · " + d + " rating · tap to review";
+      document.getElementById("resumeCard").style.display = "flex";
+    } else document.getElementById("resumeCard").style.display = "none";
+    var lk = bg ? "bg_level" : "narde_level", mk = bg ? "bg_match" : "narde_match";
+    var sl = "medium", sm = "5"; try { sl = localStorage.getItem(lk) || localStorage.getItem("narde_level") || "medium"; sm = localStorage.getItem(mk) || localStorage.getItem("narde_match") || "5"; } catch(e) {}
+    if (typeof setLevel === "function") { setLevel(sl); setMatch(sm); }
+  }
+  document.querySelectorAll("#gameseg button").forEach(function(b){ b.addEventListener("click", function(){
+    GAME = b.dataset.g; try { localStorage.setItem("home_game", GAME); } catch(e) {} showGame(); }); });
 
   function go(url){ window.location.href = url; }
   function joinByCode(){ var c = (document.getElementById("homeJoin").value || "").trim().toUpperCase();
@@ -215,17 +248,16 @@
     tT=setTimeout(function(){ te.classList.remove('show'); },2600); }
   var seg=document.getElementById('seg'), badge=document.getElementById('lvlBadge');
   function badgeFor(l){ return l==='easy'?'E':(l==='hard'?'H':'M'); }
-  function setLevel(l){ try{ localStorage.setItem('narde_level', l); }catch(e){}
+  function setLevel(l){ try{ localStorage.setItem(GAME==='bg'?'bg_level':'narde_level', l); }catch(e){}
     seg.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x.dataset.l===l); });
     badge.textContent = badgeFor(l); }
   seg.querySelectorAll('button').forEach(function(b){ b.addEventListener('click', function(){ setLevel(b.dataset.l); }); });
-  (function(){ var saved='medium'; try{ saved=localStorage.getItem('narde_level')||'medium'; }catch(e){} setLevel(saved); })();
 
   var mseg=document.getElementById('matchseg');
-  function setMatch(m){ try{ localStorage.setItem('narde_match', m); }catch(e){}
+  function setMatch(m){ try{ localStorage.setItem(GAME==='bg'?'bg_match':'narde_match', m); }catch(e){}
     mseg.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x.dataset.m===String(m)); }); }
   mseg.querySelectorAll('button').forEach(function(b){ b.addEventListener('click', function(){ setMatch(b.dataset.m); }); });
-  (function(){ var sm='5'; try{ sm=localStorage.getItem('narde_match')||'5'; }catch(e){} setMatch(sm); })();
+  showGame();
 </script>
 </body>
 </html>

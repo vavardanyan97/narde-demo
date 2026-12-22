@@ -79,7 +79,8 @@
   <div class="head">
     <div class="avatar">R</div>
     <div class="name">Ruben V. <span class="flag">AM</span></div>
-    <div class="rating">Rating <b class="tnum">1610</b> · peak 1672</div>
+    <div class="rating" id="nardeRating">Long Narde <b class="tnum">1610</b> · peak 1672</div>
+    <div class="rating" id="bgRating" style="display:none">Backgammon <b class="tnum">1500</b></div>
   </div>
 
   <div class="stats">
@@ -128,8 +129,12 @@
     var name = p.username || (session.user.email || "Player").split("@")[0];
     document.querySelector(".avatar").textContent = name.charAt(0).toUpperCase();
     document.querySelector(".name").innerHTML = name + (p.country ? ' <span class="flag">' + p.country + '</span>' : '');
-    document.querySelector(".rating").innerHTML = 'Rating <b class="tnum">' + (p.rating != null ? p.rating : 1500) + '</b> · peak ' + (p.peak_rating != null ? p.peak_rating : (p.rating != null ? p.rating : 1500));
+    document.getElementById("nardeRating").innerHTML = 'Long Narde <b class="tnum">' + (p.rating != null ? p.rating : 1500) + '</b> · peak ' + (p.peak_rating != null ? p.peak_rating : (p.rating != null ? p.rating : 1500));
 
+    // backgammon keeps its own rating (game_ratings table), never mixed with the Narde one
+    try { var br = await sb.from("game_ratings").select("rating,peak_rating,games").eq("user_id", uid).eq("game_type", "backgammon").maybeSingle();
+      if (br && br.data) { var e = document.getElementById("bgRating"); e.style.display = "";
+        e.innerHTML = 'Backgammon <b class="tnum">' + br.data.rating + '</b> · peak ' + br.data.peak_rating + ' · ' + br.data.games + ' games'; } } catch (e) {}
     var games = p.games || 0, wins = p.wins || 0;
     var winRate = games > 0 ? Math.round((wins / games) * 100) + "%" : "—";
     var stats = document.querySelectorAll(".stats .stat .v");
@@ -147,10 +152,11 @@
       list.innerHTML = rows.map(function(g){
         var w = g.result === "win";
         var delta = g.rating_delta > 0 ? "+" + g.rating_delta : (g.rating_delta || 0);
-        return '<a class="grow" href="review.html">' +
-          '<div class="gava">N</div>' +
-          '<div class="gmid"><div class="o">' + (g.opponent || "Narde Engine") + '</div>' +
-          '<div class="m">' + (g.is_mars ? "Mars · " : "") + fmtDate(g.created_at) + '</div></div>' +
+        var bg = g.game_type === "backgammon";
+        return '<a class="grow" href="' + (bg ? "bg_review.html" : "review.html") + '">' +
+          '<div class="gava">' + (bg ? "B" : "N") + '</div>' +
+          '<div class="gmid"><div class="o">' + (g.opponent || (bg ? "Backgammon Engine" : "Narde Engine")) + '</div>' +
+          '<div class="m">' + (g.is_mars ? (bg ? "Gammon · " : "Mars · ") : "") + fmtDate(g.created_at) + '</div></div>' +
           '<div class="res"><div class="' + (w ? "w" : "l") + '">' + (w ? "Win" : "Loss") + '</div>' +
           '<div class="d tnum">' + delta + '</div></div></a>';
       }).join("");
