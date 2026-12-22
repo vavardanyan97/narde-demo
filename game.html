@@ -217,8 +217,8 @@
 <body data-nums>
 <div class="app">
   <div class="topbar">
-    <a class="icbtn" href="home.html" aria-label="Back">‹</a>
-    <div class="tbtitle"><div class="ov" id="matchlbl">Match to 5 · vs Engine</div><div class="sc tnum" id="score">0 — 0</div></div>
+    <a class="icbtn" id="backBtn" href="home.html" aria-label="Back">‹</a>
+    <div class="tbtitle"><div class="ov" id="matchlbl">&nbsp;</div><div class="sc tnum" id="score">0 — 0</div></div>
     <button class="icbtn nbmore" id="menuBtn" aria-label="Game menu">⋯</button>
   </div>
 
@@ -771,7 +771,7 @@ function later(f,ms){ var g=GEN; return setTimeout(function(){ if(g===GEN) f(); 
 function liveInterval(f,ms){ var g=GEN, iv=setInterval(function(){ if(g!==GEN){ clearInterval(iv); return; } f(iv); },ms); return iv; }
 var G;
 function roll(){ return [rnd6(),rnd6()]; }
-function newGame(){ G={board:initialBoard(),turn:WHITE,dice:null,hasMoved:{},seqs:[],prefix:[],selected:null,turnStart:null,maxLen:0,animating:false,log:[],flags:[]};
+function newGame(){ clearProgress(); G={board:initialBoard(),turn:WHITE,dice:null,hasMoved:{},seqs:[],prefix:[],selected:null,turnStart:null,maxLen:0,animating:false,log:[],flags:[]};
   GEN++; G.hasMoved[WHITE]=false; G.hasMoved[BLACK]=false; gameOver=false; document.getElementById('overlay').classList.remove('show'); showThinking(false); render(); later(doOpeningRoll,450); }
 /* Opening roll: you + engine each roll one die, higher starts (ties re-roll), then the winner rolls fresh. */
 function doOpeningRoll(){
@@ -831,7 +831,23 @@ function playBotSequence(moves,done){ G.animating=true; var i=0;
     if(allOff(G.board,BLACK)){ G.animating=false; return endGame(BLACK); } i++; later(step,600); }
   later(step,300); }
 function flashMove(pl,s){ if(s.kind==='off') return; var cell=cellEls[physIndex(pl,s.toRel)].el; cell.classList.add('flash'); setTimeout(function(){ cell.classList.remove('flash'); },520); }
-function afterBot(){ if(allOff(G.board,BLACK)) return endGame(BLACK); G.turn=WHITE; G.dice=null; G.seqs=[]; G.prefix=[]; render(); later(maybeAutoRoll,600); }
+function afterBot(){ if(allOff(G.board,BLACK)) return endGame(BLACK); G.turn=WHITE; G.dice=null; G.seqs=[]; G.prefix=[]; saveProgress(); render(); later(maybeAutoRoll,600); }
+/* A game in progress is kept on this device at the start of each of your turns,
+   so leaving the page doesn't lose it: Home and Play offer to continue it. */
+var SAVE_KEY='narde_saved';
+function saveProgress(){ if(gameOver||!G||!G.log||!G.log.length) return;
+  try{ localStorage.setItem(SAVE_KEY,JSON.stringify({ pts:G.board.pts, offW:G.board.off[WHITE], offB:G.board.off[BLACK], hm:[!!G.hasMoved[WHITE],!!G.hasMoved[BLACK]],
+    log:G.log, flags:G.flags||[], lastBot:G.lastBot||null, sy:SCORE_YOU, se:SCORE_ENG, to:MATCH_TARGET, lvl:BOT_LEVEL, at:Date.now() })); }catch(e){} }
+function clearProgress(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
+function restoreGame(){ var s=null; try{ s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); }catch(e){}
+  if(!s||!s.pts||!s.log) return false;
+  GEN++; gameOver=false; document.getElementById('overlay').classList.remove('show');
+  G={board:mkBoard(s.pts,s.offW,s.offB),turn:WHITE,dice:null,hasMoved:{},seqs:[],prefix:[],selected:null,turnStart:null,maxLen:0,animating:false,log:s.log,flags:s.flags||[],lastBot:s.lastBot};
+  G.hasMoved[WHITE]=!!s.hm[0]; G.hasMoved[BLACK]=!!s.hm[1];
+  SCORE_YOU=s.sy||0; SCORE_ENG=s.se||0; var sc=document.getElementById('score'); if(sc) sc.textContent=SCORE_YOU+" — "+SCORE_ENG;
+  // grading picks up from here: earlier turns of a resumed game stay ungraded
+  GRADER_GAME=G; G.gid=Date.now()+Math.random(); G.an={}; G.anBoard=cloneBoard(G.board); G.anMoved={}; G.anMoved[WHITE]=G.hasMoved[WHITE]; G.anMoved[BLACK]=G.hasMoved[BLACK]; GRADE_Q=[];
+  showThinking(false); render(); later(maybeAutoRoll,500); return true; }
 function showThinking(on){ document.getElementById('oppThink').style.display=on?'inline':'none'; }
 
 /* ================= RESULT ================= */
@@ -839,7 +855,7 @@ var gameOver=false, SCORE_YOU=0, SCORE_ENG=0;
 var MATCH_TARGET=(function(){ try{ var u=new URLSearchParams(location.search).get('to'); if(u) return Math.max(1,parseInt(u,10)||5);
   var s=localStorage.getItem('narde_match'); return s?parseInt(s,10):5; }catch(e){ return 5; } })();
 function endGame(winner, opts){
-  if(gameOver) return; gameOver=true; GEN++;
+  if(gameOver) return; gameOver=true; GEN++; clearProgress();
   G.animating=true; G.dice=null;
   document.getElementById('overlay').classList.add('show');   // show first — can't be blocked
   showThinking(false);
@@ -898,9 +914,15 @@ NB.menu(document.getElementById('menuBtn'),[
   {icon:'book',label:'How to play',href:'learn.html'},
   {icon:'home',label:'Home',href:'home.html'}
 ]);
-newGame();
+if(!(new URLSearchParams(location.search).get('resume')==='1' && restoreGame())) newGame();
+/* back goes where you came from (Play or Home) */
+document.getElementById('backBtn').addEventListener('click',function(e){ try{ if(document.referrer && new URL(document.referrer).origin===location.origin && history.length>1){ e.preventDefault(); history.back(); } }catch(err){} });
+/* tap a pip count to see what it means */
+['youPip','oppPip'].forEach(function(id){ var el=document.getElementById(id); if(!el) return; el.setAttribute('role','button'); el.setAttribute('tabindex','0'); el.style.cursor='help';
+  el.addEventListener('click',function(){ var l=document.getElementById('tlabel'); if(l) l.textContent='Pips: how far a side still has to travel. Fewer is better.'; }); });
 (function(){ setOppSub();
-  var m=document.getElementById('matchlbl'); if(m) m.textContent="Match to "+MATCH_TARGET+" · "+levelName(BOT_LEVEL); })();
+  var m=document.getElementById('matchlbl'); if(m) m.textContent=(MATCH_TARGET===1?"1 game":"First to "+MATCH_TARGET)+" · "+levelName(BOT_LEVEL);
+  var sc=document.getElementById("score"); if(sc && MATCH_TARGET===1) sc.textContent="vs the computer"; })();
 /* v16 uses the built-in board-aware evaluator + 2-ply search; no external weights fetch. */
 </script>
 </body>
