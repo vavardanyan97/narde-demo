@@ -258,7 +258,7 @@
   document.getElementById("google").addEventListener("click", async function(){
     try {
       var r = await sb.auth.signInWithOAuth({ provider: "google",
-        options: { redirectTo: location.origin + "/home.html" } });
+        options: { redirectTo: new URL("home.html", location.href).href } });
       if (r.error) showToast("Google sign-in isn't set up yet — use email or guest for now");
     } catch (e) { showToast("Google sign-in isn't set up yet — use email or guest for now"); }
   });
@@ -271,7 +271,7 @@
     e.preventDefault();
     var email = document.getElementById("email").value.trim();
     if (!email) { showToast("Enter your email first, then tap Forgot"); return; }
-    var r = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/auth.html" });
+    var r = await sb.auth.resetPasswordForEmail(email, { redirectTo: new URL("auth.html", location.href).href });
     showToast(r.error ? r.error.message : "Password reset email sent (if the address exists)");
   });
 </script>

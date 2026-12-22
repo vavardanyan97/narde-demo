@@ -107,8 +107,8 @@
     <div class="logo"><div class="d"></div></div>
     <div class="brand">Narde</div>
     <div class="sp"></div>
-    <div class="rate"><div class="v tnum">1610</div><div class="ov" id="rateLbl">Narde rating</div></div>
-    <div class="avatar">R<div class="on"></div></div>
+    <div class="rate"><div class="v tnum">—</div><div class="ov" id="rateLbl">Narde rating</div></div>
+    <div class="avatar"> <div class="on"></div></div>
   </div>
 
   <div class="seg" id="gameseg" style="margin:0 0 14px">
@@ -121,6 +121,15 @@
     <div style="flex:1">
       <div class="t" id="resTitle">Last game</div>
       <div class="s" id="resSub"></div>
+    </div>
+    <div class="chev">›</div>
+  </a>
+
+  <a class="card resume row" id="learnCard" href="learn.html" style="text-decoration:none;color:inherit">
+    <div class="ava-sm" style="background:var(--accent-soft);color:var(--accent-text)">?</div>
+    <div style="flex:1">
+      <div class="t">New to the game?</div>
+      <div class="s" id="learnSub">Learn Long Narde in 5 short lessons</div>
     </div>
     <div class="chev">›</div>
   </a>
@@ -143,9 +152,9 @@
     <div class="row">
       <div style="flex:1">
         <div class="title">Play the Engine</div>
-        <div class="sub" id="engSub">Practice anytime — the engine that trains daily.</div>
+        <div class="sub" id="engSub">Practice anytime, from Easy to Hard.</div>
       </div>
-      <div class="lvl" id="lvlBadge">8</div>
+      <div class="lvl" id="lvlBadge">M</div>
     </div>
     <div class="seg" id="seg">
       <button data-l="easy">Easy</button>
@@ -165,7 +174,7 @@
 <div class="nav">
   <a class="on" href="home.html"><span class="ic"></span>Home</a>
   <a href="game.html" id="navPlay"><span class="ic"></span>Play</a>
-  <a href="#" onclick="toast('Puzzles come soon.');return false;"><span class="ic"></span>Puzzles</a>
+  <a href="learn.html" id="navLearn"><span class="ic"></span>Learn</a>
   <a href="profile.html"><span class="ic"></span>Profile</a>
 </div>
 
@@ -176,7 +185,9 @@
   var SB_URL = "https://seisnfpeyptawraxagvb.supabase.co";
   var SB_KEY = "sb_publishable_WAmKFRa_cGn-Jl-5dHed5w_b_7ll990";
   var sb = window.supabase.createClient(SB_URL, SB_KEY);
+  /* guest mode survives a trip to the game and back (the ?guest=1 flag alone was lost on return) */
   var isGuest = new URLSearchParams(location.search).get("guest") === "1";
+  try { if (isGuest) sessionStorage.setItem("narde_guest", "1"); else isGuest = sessionStorage.getItem("narde_guest") === "1"; } catch (e) {}
   /* Long Narde and backgammon each keep their own rating: Narde in profiles.rating,
      backgammon in game_ratings (game_type 'backgammon'), see supabase/game_ratings.sql. */
   var GAME = (function(){ var q = new URLSearchParams(location.search).get("game"); if (q === "bg" || q === "narde") return q;
@@ -222,8 +233,14 @@
     document.getElementById("rateLbl").textContent = bg ? "Backgammon" : "Narde rating";
     if (RATING.narde !== null) document.querySelector(".rate .v").textContent = bg ? RATING.bg : RATING.narde;
     document.getElementById("onlineCard").style.display = bg ? "none" : "";
-    document.getElementById("engSub").textContent = bg ? "Standard backgammon: hitting, the bar, gammons. Online play comes later." : "Practice anytime — the engine that trains daily.";
+    document.getElementById("engSub").textContent = bg ? "Standard backgammon: hitting, the bar, gammons. Online play comes later." : "Practice anytime, from Easy to Hard.";
     document.getElementById("navPlay").setAttribute("href", bg ? "bg_game.html" : "game.html");
+    document.getElementById("learnCard").setAttribute("href", bg ? "learn.html?game=bg" : "learn.html");
+    document.getElementById("navLearn").setAttribute("href", bg ? "learn.html?game=bg" : "learn.html");
+    document.getElementById("learnSub").textContent = bg ? "Learn backgammon in 5 short lessons" : "Learn Long Narde in 5 short lessons";
+    var doneL = 0; try { doneL = JSON.parse(localStorage.getItem("learn_done_" + (bg ? "bg" : "narde")) || "[]").length; } catch (e) {}
+    if (doneL >= 5) document.getElementById("learnSub").textContent = "Lessons done. Replay any time";
+    else if (doneL > 0) document.getElementById("learnSub").textContent = doneL + " of 5 lessons done · keep going";
     document.getElementById("resumeCard").setAttribute("href", bg ? "bg_review.html" : "review.html");
     var g = LAST[GAME];
     if (g) { var won = g.result === "win";

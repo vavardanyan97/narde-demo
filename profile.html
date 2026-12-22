@@ -77,9 +77,9 @@
   </div>
 
   <div class="head">
-    <div class="avatar">R</div>
-    <div class="name">Ruben V. <span class="flag">AM</span></div>
-    <div class="rating" id="nardeRating">Long Narde <b class="tnum">1610</b> · peak 1672</div>
+    <div class="avatar"> </div>
+    <div class="name">&nbsp;</div>
+    <div class="rating" id="nardeRating">Long Narde <b class="tnum">—</b></div>
     <div class="rating" id="bgRating" style="display:none">Backgammon <b class="tnum">1500</b></div>
   </div>
 
@@ -99,7 +99,7 @@
 <div class="nav">
   <a href="home.html"><span class="nic"></span>Home</a>
   <a href="game.html"><span class="nic"></span>Play</a>
-  <a href="review.html"><span class="nic"></span>Puzzles</a>
+  <a href="learn.html"><span class="nic"></span>Learn</a>
   <a class="on" href="profile.html"><span class="nic"></span>Profile</a>
 </div>
 
@@ -128,7 +128,9 @@
     var p = pr.data || {};
     var name = p.username || (session.user.email || "Player").split("@")[0];
     document.querySelector(".avatar").textContent = name.charAt(0).toUpperCase();
-    document.querySelector(".name").innerHTML = name + (p.country ? ' <span class="flag">' + p.country + '</span>' : '');
+    // built with textContent: a username is user-typed text, never HTML
+    var ne = document.querySelector(".name"); ne.textContent = name;
+    if (p.country) { var fl = document.createElement("span"); fl.className = "flag"; fl.textContent = p.country; ne.appendChild(document.createTextNode(" ")); ne.appendChild(fl); }
     document.getElementById("nardeRating").innerHTML = 'Long Narde <b class="tnum">' + (p.rating != null ? p.rating : 1500) + '</b> · peak ' + (p.peak_rating != null ? p.peak_rating : (p.rating != null ? p.rating : 1500));
 
     // backgammon keeps its own rating (game_ratings table), never mixed with the Narde one
@@ -149,16 +151,20 @@
     if (!rows.length) {
       list.innerHTML = '<div style="padding:18px;text-align:center;color:var(--muted);font-size:13px;font-weight:600">No games yet — play the engine to start your history.</div>';
     } else {
+      // only the newest engine game of each kind has a saved review on this device
+      var linked = {};
       list.innerHTML = rows.map(function(g){
         var w = g.result === "win";
         var delta = g.rating_delta > 0 ? "+" + g.rating_delta : (g.rating_delta || 0);
         var bg = g.game_type === "backgammon";
-        return '<a class="grow" href="' + (bg ? "bg_review.html" : "review.html") + '">' +
+        var kind = bg ? "bg" : "narde", canReview = !g.opponent && !linked[kind]; if (canReview) linked[kind] = 1;
+        var oppName = String(g.opponent || (bg ? "Backgammon Engine" : "Narde Engine")).replace(/[&<>"']/g, function(c){ return "&#" + c.charCodeAt(0) + ";"; });
+        return (canReview ? '<a class="grow" href="' + (bg ? "bg_review.html" : "review.html") + '">' : '<div class="grow">') +
           '<div class="gava">' + (bg ? "B" : "N") + '</div>' +
-          '<div class="gmid"><div class="o">' + (g.opponent || (bg ? "Backgammon Engine" : "Narde Engine")) + '</div>' +
+          '<div class="gmid"><div class="o">' + oppName + '</div>' +
           '<div class="m">' + (g.is_mars ? (bg ? "Gammon · " : "Mars · ") : "") + fmtDate(g.created_at) + '</div></div>' +
           '<div class="res"><div class="' + (w ? "w" : "l") + '">' + (w ? "Win" : "Loss") + '</div>' +
-          '<div class="d tnum">' + delta + '</div></div></a>';
+          '<div class="d tnum">' + delta + '</div></div>' + (canReview ? '</a>' : '</div>');
       }).join("");
     }
   }

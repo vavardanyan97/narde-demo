@@ -252,9 +252,9 @@
   </div>
 
   <div class="strip" id="youbar">
-    <div class="av w">R</div>
+    <div class="av w" id="youAv">G</div>
     <div class="stripmid">
-      <div class="striptop"><span class="nm">You</span><span class="flagchip">AM</span></div>
+      <div class="striptop"><span class="nm">You</span><span class="flagchip" id="youFlag" style="display:none"></span></div>
       <div class="stripbot"><span class="rating" id="youRating">—</span></div>
     </div>
     <div class="clock">—</div>
@@ -271,7 +271,7 @@
     <h2 class="rhead" id="winTitle">Gammon!</h2>
     <p class="rsub" id="winText"></p>
     <div class="rscore">
-      <div class="rava w" id="rAvaW">R</div>
+      <div class="rava w" id="rAvaW">You</div>
       <div><div class="rscoreval tnum" id="rScore">1 — 0</div><div class="rlabel" id="rLabel">GAME WON</div></div>
       <div class="rava b" id="rAvaB">AI</div>
     </div>
@@ -315,8 +315,10 @@ var sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
 var SB_UID=null;
 if(sb){ sb.auth.getSession().then(function(r){
   if(r.data && r.data.session){ SB_UID=r.data.session.user.id;
-    sb.from('profiles').select('username').eq('id',SB_UID).single().then(function(p){
-      var nm=document.querySelector('#youbar .nm'); if(p.data && nm && p.data.username) nm.textContent=p.data.username; });
+    sb.from('profiles').select('username,country').eq('id',SB_UID).single().then(function(p){
+      var nm=document.querySelector('#youbar .nm'); if(p.data && nm && p.data.username) nm.textContent=p.data.username;
+      var av=document.getElementById('youAv'); if(p.data && av && p.data.username) av.textContent=p.data.username.charAt(0).toUpperCase();
+      var fl=document.getElementById('youFlag'); if(p.data && fl && p.data.country){ fl.textContent=p.data.country; fl.style.display=''; } });
     // backgammon has its own rating, kept apart from the Long Narde rating
     sb.from('game_ratings').select('rating').eq('user_id',SB_UID).eq('game_type',GAME_TYPE).maybeSingle().then(function(p){
       var e=document.getElementById('youRating'); if(e) e.textContent=(p && p.data && p.data.rating!=null)?p.data.rating:1500; });
@@ -332,8 +334,9 @@ async function saveResult(youWon, points, resign){
 
 /* ================= ENGINE ================= */
 var YOU=0, ENG=1, ENGINE_VERSION=0;
-var BOT_LEVEL=(function(){ try{ var u=new URLSearchParams(location.search).get('lvl'); if(u) return u;
-  var s=localStorage.getItem('bg_level')||localStorage.getItem('narde_level'); return s||'medium'; }catch(e){ return 'medium'; } })();
+function okLevel(l){ return l==='easy'||l==='medium'||l==='hard'; }
+var BOT_LEVEL=(function(){ try{ var u=new URLSearchParams(location.search).get('lvl'); if(okLevel(u)) return u;
+  var s=localStorage.getItem('bg_level')||localStorage.getItem('narde_level'); return okLevel(s)?s:'medium'; }catch(e){ return 'medium'; } })();
 function levelName(l){ return l==='easy'?'Easy':(l==='hard'?'Hard':'Medium'); }
 /* Levels: one trained net, played with less care at lower levels.
    Easy and Medium pick the best-looking move after a random wobble on every
@@ -423,7 +426,7 @@ function renderDice(){ var el=document.getElementById('dicebox'); if(!el) return
   for(var d=0;d<vals.length;d++){ var v=vals[d], u=false; if(rem[v]>0){ u=true; rem[v]--; } el.appendChild(buildDie(v,u,false)); } }
 function animateRoll(done){ G.animating=true; var dl=document.getElementById('dicelayer'); if(dl) dl.style.display='block';
   var ub=document.getElementById('undoBtn'); if(ub) ub.style.display='none';
-  var i=0, iv=setInterval(function(){ renderDiceValues([rnd6(),rnd6()],0,true); if(++i>=10){ clearInterval(iv); G.animating=false; renderDice(); done(); } },60); }
+  var i=0; liveInterval(function(iv){ renderDiceValues([rnd6(),rnd6()],0,true); if(++i>=10){ clearInterval(iv); G.animating=false; renderDice(); done(); } },60); }
 function updateBoardControls(){ var dl=document.getElementById('dicelayer'); if(dl) dl.style.display=(G.dice&&!gameOver)?'block':'none';
   var ub=document.getElementById('undoBtn'); if(ub) ub.style.display=(G.turn===YOU&&G.dice&&!gameOver)?'flex':'none'; renderDice(); }
 function maybeAutoRoll(){ if(G.turn===YOU&&!G.dice&&!gameOver&&!G.animating) onRoll(); }
@@ -462,43 +465,49 @@ document.addEventListener('pointerup',onPointerUp);
 document.addEventListener('pointercancel',function(){ if(drag&&drag.ghost) drag.ghost.remove(); drag=null; });
 
 /* ================= FLOW ================= */
+/* Every timer in the game flow runs through later(): restarting or ending a
+   game bumps GEN, so a roll animation or engine move that was still pending
+   can't write into the next game. */
+var GEN=0;
+function later(f,ms){ var g=GEN; return setTimeout(function(){ if(g===GEN) f(); },ms); }
+function liveInterval(f,ms){ var g=GEN, iv=setInterval(function(){ if(g!==GEN){ clearInterval(iv); return; } f(iv); },ms); return iv; }
 var G;
 function logTurn(s,dice,moves){ if(!G||!G.log) return; G.log.push({ p:s===YOU?'you':'engine', d:dice?dice.slice():[], m:(moves||[]).map(function(m){ return {f:m.from,t:m.to,d:m.die,h:m.hit?1:0}; }) }); }
 function newGame(){ G={board:BG.initial(),turn:YOU,dice:null,seqs:[],prefix:[],selected:null,turnStart:null,maxLen:0,animating:false,log:[],flags:[]};
-  gameOver=false; document.getElementById('overlay').classList.remove('show'); showThinking(false); render(); setTimeout(doOpeningRoll,450); }
+  GEN++; gameOver=false; document.getElementById('overlay').classList.remove('show'); showThinking(false); render(); later(doOpeningRoll,450); }
 /* Opening roll: each side rolls one die, ties re-roll; the higher side starts and plays those two dice. */
 function doOpeningRoll(){ var w,b; do{ w=rnd6(); b=rnd6(); }while(w===b); var starter=w>b?YOU:ENG;
   showOpening(w,b,starter,function(){ G.turn=starter; var dice=starter===YOU?[w,b]:[b,w]; if(starter===YOU) startHumanTurn(dice); else startBotTurn(dice); }); }
 function showOpening(youDie,engDie,starter,done){ var ov=document.getElementById('openOverlay'), dy=document.getElementById('openDieYou'), de=document.getElementById('openDieEng'),
   sy=document.getElementById('openSideYou'), se=document.getElementById('openSideEng'); document.getElementById('openResult').textContent='…';
   sy.classList.remove('win'); se.classList.remove('win'); ov.classList.add('show'); var i=0;
-  var iv=setInterval(function(){ dy.innerHTML=''; dy.appendChild(buildDie(rnd6(),false,true)); de.innerHTML=''; de.appendChild(buildDie(rnd6(),false,true));
+  liveInterval(function(iv){ dy.innerHTML=''; dy.appendChild(buildDie(rnd6(),false,true)); de.innerHTML=''; de.appendChild(buildDie(rnd6(),false,true));
     if(++i>=9){ clearInterval(iv); dy.innerHTML=''; dy.appendChild(buildDie(youDie,false,false)); de.innerHTML=''; de.appendChild(buildDie(engDie,false,false));
       sy.classList.toggle('win',starter===YOU); se.classList.toggle('win',starter===ENG);
       document.getElementById('openResult').textContent=starter===YOU?'You go first with '+youDie+'-'+engDie:'Engine goes first with '+engDie+'-'+youDie;
-      setTimeout(function(){ ov.classList.remove('show'); if(done) done(); },1600); } },70); }
+      later(function(){ ov.classList.remove('show'); if(done) done(); },1600); } },70); }
 function onRoll(){ if(G.turn!==YOU||G.dice||G.animating) return; var d=[rnd6(),rnd6()]; G.dice=d; animateRoll(function(){ beginHumanMoves(d); }); }
 function startHumanTurn(dice){ G.dice=dice; renderDice(); beginHumanMoves(dice); }
 function beginHumanMoves(dice){ G.prefix=[]; G.selected=null; G.turnStart=BG.clone(G.board);
   G.seqs=BG.generate(G.board,YOU,dice[0],dice[1]); G.maxLen=G.seqs.length?G.seqs[0].moves.length:0;
-  if(!G.seqs.length){ logTurn(YOU,dice,[]); toast('No legal move: you lose this turn'); G.turn=ENG; render(); setTimeout(function(){ G.dice=null; startBotTurn(); },1300); return; }
+  if(!G.seqs.length){ logTurn(YOU,dice,[]); toast('No legal move: you lose this turn'); G.turn=ENG; render(); later(function(){ G.dice=null; startBotTurn(); },1300); return; }
   // the bar checker is the only one that can move: select it for you
   if(G.board.c[YOU][24]) G.selected=24;
   render(); }
 function onUndo(){ if(!G.turnStart) return; G.board=BG.clone(G.turnStart); G.prefix=[]; G.selected=G.board.c[YOU][24]?24:null; render(); }
-function finishHumanTurn(){ G.turn=ENG; G.dice=null; G.seqs=[]; G.prefix=[]; render(); setTimeout(startBotTurn,450); }
+function finishHumanTurn(){ G.turn=ENG; G.dice=null; G.seqs=[]; G.prefix=[]; render(); later(startBotTurn,450); }
 function startBotTurn(given){ var dice=given||[rnd6(),rnd6()]; G.dice=dice; showThinking(true);
-  var go=function(){ setTimeout(function(){ var chosen=chooseBotMove(G.board,ENG,dice); showThinking(false);
+  var go=function(){ later(function(){ var chosen=chooseBotMove(G.board,ENG,dice); showThinking(false);
       if(!chosen){ logTurn(ENG,dice,[]); afterBot(); return; } logTurn(ENG,dice,chosen.moves); playBotSequence(chosen.moves,afterBot); },60); };
   if(given){ renderDice(); go(); } else animateRoll(go); }
 function playBotSequence(moves,done){ G.animating=true; var i=0;
   function step(){ if(i>=moves.length){ G.animating=false; done(); return; } var s=moves[i]; G.board=BG.applySub(G.board,ENG,s); render(); flashMove(s);
-    if(BG.result(G.board,ENG)){ G.animating=false; return endGame(ENG); } i++; setTimeout(step,600); }
-  setTimeout(step,300); }
+    if(BG.result(G.board,ENG)){ G.animating=false; return endGame(ENG); } i++; later(step,600); }
+  later(step,300); }
 function flashMove(s){ if(s.to<0) return; var cell=cellEls[23-s.to].el; cell.classList.add('flash'); if(s.hit) cell.classList.add('hitflash');
   setTimeout(function(){ cell.classList.remove('flash'); cell.classList.remove('hitflash'); },520); }
 function flashCell(phys){ var cell=cellEls[phys].el; cell.classList.add('hitflash'); setTimeout(function(){ cell.classList.remove('hitflash'); },520); }
-function afterBot(){ if(BG.result(G.board,ENG)) return endGame(ENG); G.turn=YOU; G.dice=null; G.seqs=[]; G.prefix=[]; render(); setTimeout(maybeAutoRoll,600); }
+function afterBot(){ if(BG.result(G.board,ENG)) return endGame(ENG); G.turn=YOU; G.dice=null; G.seqs=[]; G.prefix=[]; render(); later(maybeAutoRoll,600); }
 function showThinking(on){ document.getElementById('oppThink').style.display=on?'inline':'none'; }
 var toastT=null; function toast(m){ var l=document.getElementById('tlabel'); if(!l) return; l.textContent=m; }
 
@@ -506,10 +515,10 @@ var toastT=null; function toast(m){ var l=document.getElementById('tlabel'); if(
 var gameOver=false, SCORE_YOU=0, SCORE_ENG=0;
 var MATCH_TARGET=(function(){ try{ var u=new URLSearchParams(location.search).get('to'); if(u) return Math.max(1,parseInt(u,10)||5);
   var s=localStorage.getItem('bg_match')||localStorage.getItem('narde_match'); return s?parseInt(s,10):5; }catch(e){ return 5; } })();
-function endGame(winner,opts){ if(gameOver) return; gameOver=true; G.animating=true; G.dice=null;
+function endGame(winner,opts){ if(gameOver) return; gameOver=true; GEN++; G.animating=true; G.dice=null;
   document.getElementById('overlay').classList.add('show'); showThinking(false);
   try{ var resign=!!(opts&&opts.resign), youWon=winner===YOU;
-    var pts=resign?1:Math.abs(BG.result(G.board,winner));
+    var pts=resign?resignPoints(G.board,1-winner):Math.abs(BG.result(G.board,winner));
     if(youWon) SCORE_YOU+=pts; else SCORE_ENG+=pts;
     var matchOver=SCORE_YOU>=MATCH_TARGET||SCORE_ENG>=MATCH_TARGET, matchWon=SCORE_YOU>=MATCH_TARGET;
     var kind=pts===3?'Backgammon':(pts===2?'Gammon':'');
@@ -517,7 +526,7 @@ function endGame(winner,opts){ if(gameOver) return; gameOver=true; G.animating=t
     t.textContent=matchOver?(matchWon?'Match won!':'Match lost'):youWon?(kind?kind+'!':'Victory'):(resign?'Resigned':(kind?kind+' — you lost':'Defeat'));
     t.style.color=(matchOver?matchWon:youWon)?'#7fdca8':'#e08079';
     document.getElementById('ptsBadge').textContent='+'+pts;
-    var txt=resign&&!youWon?'You resigned — the engine takes 1 point.'
+    var txt=resign&&!youWon?(pts===3?'You resigned with no checkers off and a checker still back while the engine was bearing off, so it counts as a backgammon: 3 points.':pts===2?'You resigned with no checkers off while the engine was bearing off, so it counts as a gammon: 2 points.':'You resigned — the engine takes 1 point.')
       :youWon?(pts===3?'Backgammon — the engine bore off <b>0</b> and still had a checker in your home board or on the bar. Worth 3 points.':pts===2?'Gammon — the engine bore off <b>0</b> checkers. Worth 2 points.':'You won this game. Worth 1 point.')
       :(pts===3?'Backgammon — you bore off <b>0</b> with a checker still back. The engine scores 3 points.':pts===2?'Gammon — you bore off <b>0</b> checkers. The engine scores 2 points.':'The engine won this game. Worth 1 point.');
     if(matchOver) txt+=matchWon?' You win the match to '+MATCH_TARGET+'!':' The engine wins the match to '+MATCH_TARGET+'.';
@@ -531,12 +540,17 @@ function endGame(winner,opts){ if(gameOver) return; gameOver=true; G.animating=t
     try{ localStorage.setItem('bg_last_game',JSON.stringify({ log:G.log, youWon:youWon, points:pts, resign:resign, level:BOT_LEVEL, at:Date.now() })); }catch(e){}
   }catch(e){} }
 function nextGame(){ if(SCORE_YOU>=MATCH_TARGET||SCORE_ENG>=MATCH_TARGET){ SCORE_YOU=0; SCORE_ENG=0; var sc=document.getElementById('score'); if(sc) sc.textContent='0 — 0'; } newGame(); }
-function resignGame(){ if(gameOver) return; if(window.confirm('Resign this game? It counts as a 1-point loss.')) endGame(ENG,{resign:true}); }
+/* Resigning can't be used to dodge a gammon: once the engine is bearing off and
+   you have none off, a resignation scores what the board already shows. */
+function resignPoints(bd,s){ var o=1-s; if(BG.off(bd,s)>0 || BG.off(bd,o)===0) return 1; for(var i=18;i<25;i++) if(bd.c[s][i]) return 3; return 2; }
+function resignGame(){ if(gameOver) return; var p=resignPoints(G.board,YOU);
+  if(window.confirm(p===1?'Resign this game? It counts as a 1-point loss.':'Resign this game? The engine is bearing off and you have none off, so it counts as a '+(p===3?'backgammon (3 points).':'gammon (2 points).'))) endGame(ENG,{resign:true}); }
+function restartGame(){ if(gameOver || !G || !G.log || !G.log.length){ newGame(); return; } resignGame(); }
 
 /* ================= WIRE UP ================= */
 buildBoard();
 document.getElementById('trayW').addEventListener('click',onTrayTap);
-document.getElementById('restartBtn').addEventListener('click',newGame);
+document.getElementById('restartBtn').addEventListener('click',restartGame);
 document.getElementById('againBtn').addEventListener('click',nextGame);
 document.getElementById('undoBtn').addEventListener('click',onUndo);
 document.getElementById('resignBtn').addEventListener('click',resignGame);
