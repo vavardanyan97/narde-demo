@@ -208,6 +208,15 @@
   .rbtns .btn.primary{height:54px}
   .btn.ghost{flex:1;height:52px;border-radius:15px;background:var(--surface2);color:var(--text);border:1px solid var(--line);
     font-size:15px;text-decoration:none;display:flex;align-items:center;justify-content:center}
+  /* pip count in place of the empty clocks (engine games have no clock) */
+  .clock{display:flex;flex-direction:column;align-items:center;line-height:1.05}
+  .clock small{font-size:8.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.7;margin-top:2px}
+  /* the engine's last move stays marked until you start yours */
+  .pt.lastto::before,.pt.lastfrom::before{content:"";position:absolute;left:22%;right:22%;height:3px;border-radius:2px;z-index:5;pointer-events:none}
+  .pt.lastto::before{background:#d9b77a;box-shadow:0 0 6px rgba(217,183,122,.7)}
+  .pt.lastfrom::before{background:rgba(217,183,122,.45)}
+  .pt.top.lastto::before,.pt.top.lastfrom::before{top:-6px}
+  .pt.bot.lastto::before,.pt.bot.lastfrom::before{bottom:-6px}
 </style>
 </head>
 <body>
@@ -224,7 +233,7 @@
       <div class="striptop"><span class="nm">Backgammon Engine</span></div>
       <div class="stripbot"><span class="rating" id="oppSub">Backgammon engine</span><span class="thinklab" id="oppThink" style="display:none">thinking…</span></div>
     </div>
-    <div class="clock">—</div>
+    <div class="clock" id="oppPip" title="Pip count: total points left to travel">—</div>
   </div>
 
   <div class="turnpill" id="turnpill"><span class="tdot"></span><span class="tlabel" id="tlabel">Your turn</span></div>
@@ -257,7 +266,7 @@
       <div class="striptop"><span class="nm">You</span><span class="flagchip" id="youFlag" style="display:none"></span></div>
       <div class="stripbot"><span class="rating" id="youRating">—</span></div>
     </div>
-    <div class="clock">—</div>
+    <div class="clock" id="youPip" title="Pip count: total points left to travel">—</div>
   </div>
 
   <div class="bottomlinks">
@@ -390,6 +399,9 @@ function render(){
     if(k===0&&n>1) d.textContent=n; el.appendChild(d); } }
   bar(document.getElementById('barTop'),'b',G.board.c[ENG][24],false,false);
   bar(document.getElementById('barBot'),'w',G.board.c[YOU][24],!!src[24],G.selected===24);
+  var lt={}, lf={}; if(G.lastBot && G.turn===YOU && !G.prefix.length) G.lastBot.forEach(function(m){ if(m.to>=0) lt[23-m.to]=1; if(m.from<24) lf[23-m.from]=1; });
+  for(var q2=0;q2<24;q2++){ cellEls[q2].el.classList.toggle('lastto',!!lt[q2]); cellEls[q2].el.classList.toggle('lastfrom',!!lf[q2]&&!lt[q2]); }
+  setPip('youPip',BG.pip(G.board,YOU)); setPip('oppPip',BG.pip(G.board,ENG));
   document.getElementById('whiteOff').textContent=BG.off(G.board,YOU)+'/15';
   document.getElementById('blackOff').textContent=BG.off(G.board,ENG)+'/15';
   renderHighlights(); updatePill(); updateBoardControls();
@@ -407,6 +419,7 @@ function renderHighlights(){ document.getElementById('trayW').classList.remove('
   Object.keys(map).forEach(function(key){ var e=map[key]; if(e.off){ document.getElementById('trayW').classList.add('canoff'); return; }
     var info=cellEls[e.to], ct=countsAt(G.board,e.to), n=ct.w||ct.b, off=Math.min(n,6)*10.5+(n>0?1:3);
     var m=document.createElement('div'); m.className='marker '+(info.top?'top':'bot'); m.style[info.top?'top':'bottom']=off+'px'; info.el.appendChild(m); }); }
+function setPip(id,v){ var e=document.getElementById(id); if(e) e.innerHTML=v+'<small>pips</small>'; }
 function updatePill(){ var p=document.getElementById('turnpill'), l=document.getElementById('tlabel');
   if(G.turn===ENG){ p.classList.add('engine'); l.textContent="Engine’s turn"; }
   else { p.classList.remove('engine');
@@ -496,9 +509,9 @@ function beginHumanMoves(dice){ G.prefix=[]; G.selected=null; G.turnStart=BG.clo
   render(); }
 function onUndo(){ if(!G.turnStart) return; G.board=BG.clone(G.turnStart); G.prefix=[]; G.selected=G.board.c[YOU][24]?24:null; render(); }
 function finishHumanTurn(){ G.turn=ENG; G.dice=null; G.seqs=[]; G.prefix=[]; render(); later(startBotTurn,450); }
-function startBotTurn(given){ var dice=given||[rnd6(),rnd6()]; G.dice=dice; showThinking(true);
+function startBotTurn(given){ var dice=given||[rnd6(),rnd6()]; G.dice=dice; G.lastBot=null; showThinking(true);
   var go=function(){ later(function(){ var chosen=chooseBotMove(G.board,ENG,dice); showThinking(false);
-      if(!chosen){ logTurn(ENG,dice,[]); afterBot(); return; } logTurn(ENG,dice,chosen.moves); playBotSequence(chosen.moves,afterBot); },60); };
+      if(!chosen){ logTurn(ENG,dice,[]); afterBot(); return; } logTurn(ENG,dice,chosen.moves); G.lastBot=chosen.moves; playBotSequence(chosen.moves,afterBot); },60); };
   if(given){ renderDice(); go(); } else animateRoll(go); }
 function playBotSequence(moves,done){ G.animating=true; var i=0;
   function step(){ if(i>=moves.length){ G.animating=false; done(); return; } var s=moves[i]; G.board=BG.applySub(G.board,ENG,s); render(); flashMove(s);

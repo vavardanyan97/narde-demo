@@ -202,6 +202,15 @@
   .rbtns .btn.primary{height:54px}
   .btn.ghost{flex:1;height:52px;border-radius:15px;background:var(--surface2);color:var(--text);border:1px solid var(--line);
     font-size:15px;text-decoration:none;display:flex;align-items:center;justify-content:center}
+  /* pip count in place of the empty clocks (engine games have no clock) */
+  .clock{display:flex;flex-direction:column;align-items:center;line-height:1.05}
+  .clock small{font-size:8.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.7;margin-top:2px}
+  /* the engine's last move stays marked until you start yours */
+  .pt.lastto::before,.pt.lastfrom::before{content:"";position:absolute;left:22%;right:22%;height:3px;border-radius:2px;z-index:5;pointer-events:none}
+  .pt.lastto::before{background:#d9b77a;box-shadow:0 0 6px rgba(217,183,122,.7)}
+  .pt.lastfrom::before{background:rgba(217,183,122,.45)}
+  .pt.top.lastto::before,.pt.top.lastfrom::before{top:-6px}
+  .pt.bot.lastto::before,.pt.bot.lastfrom::before{bottom:-6px}
 </style>
 </head>
 <body>
@@ -218,7 +227,7 @@
       <div class="striptop"><span class="nm">Narde Engine</span></div>
       <div class="stripbot"><span class="rating" id="oppSub">Engine</span><span class="thinklab" id="oppThink" style="display:none">thinking…</span></div>
     </div>
-    <div class="clock">—</div>
+    <div class="clock" id="oppPip" title="Pip count: total points left to travel">—</div>
   </div>
 
   <div class="turnpill" id="turnpill"><span class="tdot"></span><span class="tlabel" id="tlabel">Your turn</span></div>
@@ -251,7 +260,7 @@
       <div class="striptop"><span class="nm">You</span><span class="flagchip" id="youFlag" style="display:none"></span></div>
       <div class="stripbot"><span class="rating">Guest</span></div>
     </div>
-    <div class="clock">—</div>
+    <div class="clock" id="youPip" title="Pip count: total points left to travel">—</div>
   </div>
 
   <div class="bottomlinks">
@@ -601,6 +610,9 @@ function render(){
       }
     }
   }
+  var lt={}, lf={}; if(G.lastBot && G.turn===WHITE && !G.prefix.length) G.lastBot.forEach(function(m){ if(m.kind!=='off') lt[physIndex(BLACK,m.toRel)]=1; lf[physIndex(BLACK,m.fromRel)]=1; });
+  for(var q2=0;q2<24;q2++){ cellEls[q2].el.classList.toggle('lastto',!!lt[q2]); cellEls[q2].el.classList.toggle('lastfrom',!!lf[q2]&&!lt[q2]); }
+  setPip('youPip',pip(G.board,WHITE)); setPip('oppPip',pip(G.board,BLACK));
   document.getElementById('whiteOff').textContent=G.board.off[WHITE]+'/15';
   document.getElementById('blackOff').textContent=G.board.off[BLACK]+'/15';
   renderHighlights();
@@ -642,6 +654,7 @@ function renderHighlights(){
     m.style[info.top?'top':'bottom']=off+'px'; info.el.appendChild(m);
   });
 }
+function setPip(id,v){ var e=document.getElementById(id); if(e) e.innerHTML=v+'<small>pips</small>'; }
 function updatePill(){
   var p=document.getElementById('turnpill'), l=document.getElementById('tlabel');
   if(G.turn===BLACK){ p.classList.add('engine'); l.textContent="Engine’s turn"; }
@@ -796,7 +809,7 @@ function onRoll(){
 function onUndo(){ if(!G.turnStart) return; G.board=cloneBoard(G.turnStart); G.prefix=[]; G.selected=null; render(); }
 function finishHumanTurn(){ G.hasMoved[WHITE]=true; if(allOff(G.board,WHITE)) return endGame(WHITE); G.turn=BLACK; G.dice=null; G.seqs=[]; G.prefix=[]; render(); later(startBotTurn,450); }
 function startBotTurn(){
-  var dice=roll(); G.dice=dice; showThinking(true);
+  var dice=roll(); G.dice=dice; G.lastBot=null; showThinking(true);
   animateRoll(function(){
     var hl=headLimitFor(G.hasMoved,BLACK,dice); G.hasMoved[BLACK]=true;
     var g0=GEN; later(function(){ whenEngineReady(function(){ if(g0!==GEN) return;
@@ -804,6 +817,7 @@ function startBotTurn(){
       showThinking(false);
       if(!chosen){ logTurn(BLACK,dice,[]); afterBot(); return; }
       logTurn(BLACK,dice,chosen.moves);
+      G.lastBot=chosen.moves;
       playBotSequence(chosen.moves, afterBot);
     }); }, 60);
   });

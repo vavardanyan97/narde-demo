@@ -66,6 +66,7 @@
   .nav a.on{color:var(--accent-text)}
   .nav .nic{width:22px;height:22px;border-radius:6px;border:2px solid currentColor;opacity:.9}
   .nav a.on .nic{background:rgba(70,172,121,.18)}
+  .nav .nsvg{width:22px;height:22px}
 </style>
 </head>
 <body>
@@ -97,10 +98,10 @@
 </div>
 
 <div class="nav">
-  <a href="home.html"><span class="nic"></span>Home</a>
-  <a href="game.html"><span class="nic"></span>Play</a>
-  <a href="learn.html"><span class="nic"></span>Learn</a>
-  <a class="on" href="profile.html"><span class="nic"></span>Profile</a>
+  <a href="home.html"><svg class="nsvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</a>
+  <a href="game.html"><svg class="nsvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.3" fill="currentColor"/><circle cx="15" cy="15" r="1.3" fill="currentColor"/><circle cx="15" cy="9" r="1.3" fill="currentColor"/><circle cx="9" cy="15" r="1.3" fill="currentColor"/></svg>Play</a>
+  <a href="learn.html"><svg class="nsvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6.5c3-1.5 6-1.5 9 .5 3-2 6-2 9-.5V19c-3-1.5-6-1.5-9 .5-3-2-6-2-9-.5z"/><path d="M12 7v12.5"/></svg>Learn</a>
+  <a class="on" href="profile.html"><svg class="nsvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5" stroke-linecap="round"/></svg>Profile</a>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
