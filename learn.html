@@ -16,9 +16,9 @@
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--bg);color:var(--text);
     font-family:Manrope,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-  .app{max-width:430px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:0 18px 24px}
+  .app{max-width:430px;margin:0 auto;display:flex;flex-direction:column;padding:0 16px 0}
   .hidden{display:none!important}
-  .topbar{display:flex;align-items:center;gap:8px;padding:12px 0 8px}
+  .topbar{display:flex;align-items:center;gap:8px;padding:10px 0 6px}
   .icbtn{width:34px;height:34px;border-radius:11px;background:var(--surface3);color:var(--muted);display:flex;
     align-items:center;justify-content:center;font-size:20px;border:none;text-decoration:none;cursor:pointer;flex:none;font-family:inherit}
   .tbtitle{flex:1;text-align:center;line-height:1.15}
@@ -30,12 +30,12 @@
   .seg button.on{background:rgba(70,172,121,.16);border-color:var(--accent);color:var(--accent-text)}
 
   /* lesson list */
-  .intro{margin:16px 0 14px}
+  .intro{margin:12px 0 12px}
   .intro h1{margin:0 0 4px;font-size:24px;font-weight:800;letter-spacing:-.02em}
   .intro p{margin:0;font-size:13.5px;font-weight:600;color:var(--text2);line-height:1.5}
   .bar{height:6px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-top:12px}
   .bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
-  .lesson{display:flex;align-items:center;gap:12px;padding:13px 14px;margin-bottom:10px;border-radius:16px;
+  .lesson{display:flex;align-items:center;gap:12px;padding:10px 12px;margin-bottom:8px;border-radius:16px;
     background:var(--surface);border:1px solid var(--line);cursor:pointer;text-align:left;width:100%;color:inherit;font-family:inherit}
   .lesson:active{transform:scale(.99)}
   .lnum{width:36px;height:36px;border-radius:11px;flex:none;display:flex;align-items:center;justify-content:center;
@@ -47,9 +47,13 @@
   .ls{font-size:12.5px;font-weight:600;color:var(--muted);margin-top:2px}
   .chev{color:var(--muted);font-size:22px;margin-left:auto}
   .cheat{margin-top:8px;padding:14px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
-  .cheat h3{margin:0 0 8px;font-size:14px;font-weight:800}
+  .cheat summary{font-size:14px;font-weight:800;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+  .cheat summary::after{content:'+';color:var(--muted);font-size:18px;line-height:1}
+  .cheat[open] summary::after{content:'–'}
+  .cheat[open] summary{margin-bottom:8px}
+  .cheat summary::-webkit-details-marker{display:none}
   .cheat ul{margin:0;padding-left:18px;font-size:13px;font-weight:600;color:var(--text2);line-height:1.6}
-  .cta{margin-top:14px}
+  .cta{margin-top:10px}
   .btn{border:none;font-family:inherit;font-weight:800;cursor:pointer;transition:transform .12s;border-radius:15px;height:50px;font-size:15px;
     display:flex;align-items:center;justify-content:center;text-decoration:none}
   .btn:active{transform:scale(.985)}
@@ -58,12 +62,12 @@
   .btn[disabled]{opacity:.4;cursor:default;box-shadow:none}
 
   /* lesson view */
-  .dots{display:flex;gap:5px;justify-content:center;margin:2px 0 10px}
+  .dots{display:flex;gap:5px;justify-content:center;margin:0 0 8px}
   .dots i{width:7px;height:7px;border-radius:50%;background:var(--surface2)}
   .dots i.on{background:var(--accent)}
   .dots i.cur{width:20px;border-radius:99px;background:var(--accent-text)}
   .boardwrap{position:relative}
-  .board{position:relative;display:flex;width:100%;aspect-ratio:1.18;padding:8px;gap:7px;
+  .board{position:relative;display:flex;width:100%;aspect-ratio:1.18;max-height:42vh;max-height:42dvh;padding:8px;gap:7px;
     background:#241a11;border-radius:16px;border:1px solid #120c06;
     box-shadow:inset 0 0 0 6px #1d150d, inset 0 2px 8px rgba(0,0,0,.5), 0 14px 30px rgba(0,0,0,.4)}
   .field{display:flex;flex-direction:column;flex:1;min-width:0;position:relative}
@@ -114,16 +118,17 @@
     box-shadow:0 4px 10px rgba(0,0,0,.45)}
   .die.used{opacity:.35}
   .pip{width:5px;height:5px;border-radius:50%;background:#28261f;align-self:center;justify-self:center}
-  .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 15px;margin-top:10px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:8px}
   .card h2{margin:0 0 6px;font-size:17px;font-weight:800;letter-spacing:-.01em}
   .card p{margin:0 0 8px;font-size:14px;font-weight:600;color:var(--text2);line-height:1.5}
   .card p:last-child{margin-bottom:0}
   .card b{color:var(--text)}
   .task{display:flex;gap:9px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:12px;
     background:var(--accent-soft);border:1px solid rgba(70,172,121,.35);font-size:13.5px;font-weight:700;color:var(--accent-text);line-height:1.45}
-  .fb{min-height:20px;margin-top:10px;font-size:13.5px;font-weight:700;line-height:1.45;text-align:center}
+  .fb{margin:4px 0 2px;font-size:13.5px;font-weight:700;line-height:1.45;text-align:center}
+  .fb:empty{display:none}
   .fb.ok{color:var(--accent-text)}.fb.bad{color:var(--bad)}.fb.info{color:var(--text2)}
-  .actions{display:flex;gap:8px;margin-top:12px;position:sticky;bottom:0;padding:10px 0 calc(12px + env(safe-area-inset-bottom));
+  .actions{display:flex;gap:8px;margin-top:4px;position:sticky;bottom:0;padding:10px 0 calc(12px + env(safe-area-inset-bottom));
     background:linear-gradient(180deg,rgba(21,22,26,0),var(--bg) 30%);z-index:20}
   .actions .btn.primary{flex:1}
   .done{text-align:center;padding:26px 6px}
@@ -132,6 +137,15 @@
   .done h2{margin:0 0 6px;font-size:22px;font-weight:800}
   .done p{margin:0 0 18px;font-size:14px;font-weight:600;color:var(--text2);line-height:1.5}
   @media (min-width:820px){ .app{max-width:720px} .board{aspect-ratio:1.45} }
+  /* short phones (an Android with its browser bars): the whole step fits on one screen */
+  @media (max-height:700px){
+    .board{max-height:35vh;max-height:35dvh}
+    .topbar{padding:6px 0 4px} .dots{margin:0 0 6px}
+    .dicerow{margin:6px 0 0} .dicerow .die{width:26px;height:26px;padding:4px}
+    .card{padding:10px 12px;margin-top:6px} .card h2{font-size:15.5px;margin-bottom:4px}
+    .card p{font-size:13.5px;line-height:1.42;margin-bottom:6px} .task{margin-top:6px;padding:8px 10px;font-size:13px}
+    .actions{padding-top:8px;padding-bottom:calc(6px + env(safe-area-inset-bottom))} .actions .btn{height:46px}
+  }
   /* the tab bar, shown on the lesson list */
   .nav{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;display:flex;z-index:50;background:rgba(22,23,28,.96);
     border-top:1px solid var(--line);padding:8px 0 calc(10px + env(safe-area-inset-bottom))}
@@ -161,7 +175,7 @@
       <div class="bar"><i id="progBar" style="width:0"></i></div>
     </div>
     <div id="lessonList"></div>
-    <div class="cheat"><h3>The rules on one card</h3><ul id="cheat"></ul></div>
+    <details class="cheat"><summary>All the rules on one card</summary><ul id="cheat"></ul></details>
     <div class="cta"><a class="btn primary" id="playEasy" href="game.html?lvl=easy">Play the Easy engine</a></div>
   </div>
 
@@ -188,15 +202,15 @@
         </div>
       </div>
       <div class="dicerow" id="diceRow"></div>
+      <div class="fb" id="fb"></div>
       <div class="card">
         <h2 id="stTitle"></h2>
         <div id="stText"></div>
         <div class="task hidden" id="stTask"><span>▶</span><span id="stTaskText"></span></div>
       </div>
-      <div class="fb" id="fb"></div>
       <div class="actions">
         <button class="btn sub" id="btnPrev">Back</button>
-        <button class="btn sub hidden" id="btnReset">Try again</button>
+        <button class="btn sub hidden" id="btnReset">Retry</button>
         <button class="btn sub hidden" id="btnShow">Show me</button>
         <button class="btn primary" id="btnNext">Next</button>
       </div>
@@ -271,7 +285,7 @@ var NARDE={
   cell:function(bd,phys){ var v=bd.pts[phys]; return {n:Math.abs(v), c:v>0?'w':(v<0?'b':'')}; },
   bar:function(){ return {w:0,b:0}; },
   off:function(bd){ return {w:bd.off[WHITE], b:bd.off[BLACK]}; },
-  seqs:function(bd,dice,opt){ var hl=(opt&&opt.firstTurn)?headLimitFor({1:false,'-1':false},WHITE,dice):1;
+  seqs:function(bd,dice,opt){ var hl=(opt&&opt.hl)?opt.hl:((opt&&opt.firstTurn)?headLimitFor({1:false,'-1':false},WHITE,dice):1);
     return generate(bd,WHITE,dice,hl).map(function(t){ return {moves:t.moves.map(function(m){ return {
       from:physIndex(WHITE,m.fromRel), to:m.kind==='off'?-1:physIndex(WHITE,m.toRel), die:m.die, raw:m }; }), board:t.board}; }); },
   apply:function(bd,m){ return applySub(bd,WHITE,m.raw); },
@@ -536,19 +550,19 @@ function finishPlay(){ var st=L.steps[SI]; P.finished=true;
   else { fb(st.play.bad||'Not quite. Try again.','bad'); $('btnReset').classList.remove('hidden'); } }
 function resetPractice(){ var st=L.steps[SI]; P.board=boardFor(st); P.prefix=[]; P.selected=null; P.finished=false; fb('');
   $('btnReset').classList.add('hidden'); setNext(false); render(); }
-function showMe(){ var st=L.steps[SI]; if(P.mode==='tap'){ var ok=st.tap.ok[0]; onPoint(ok); return; }
+function showMe(){ var st=L.steps[SI]; P.usedShow=true; if(P.mode==='tap'){ var ok=st.tap.ok[0]; onPoint(ok); return; }
   resetPractice(); var sol=P.seqs.filter(function(sq){ return st.play.goal(sq.board,sq.moves); })[0]; if(!sol) return;
   var i=0; P.showing=true; (function step(){ if(i>=sol.moves.length){ P.showing=false; return; } var m=sol.moves[i++]; P.selected=m.from; render();
     setTimeout(function(){ play(m); setTimeout(step,500); },450); })(); }
 
 /* ---------- lesson flow ---------- */
-function boardFor(st){ var ad=A(); return st.pos?ad.make(st.pos):ad.start(); }
+function boardFor(st){ var ad=A(); if(st.board) return mkBoard(st.board.pts,st.board.offW,st.board.offB); return st.pos?ad.make(st.pos):ad.start(); }
 function openLesson(i){ document.body.classList.add('lesson'); L=LESSONS[GAME].lessons[i]; LI=i; SI=0; $('listView').classList.add('hidden'); $('lessonView').classList.remove('hidden');
   $('stepArea').classList.remove('hidden'); $('doneArea').classList.add('hidden');
   $('lvOv').textContent='Lesson '+(i+1)+' of '+LESSONS[GAME].lessons.length; $('lvTitle').textContent=L.t; showStep(); window.scrollTo(0,0); }
 function showStep(){ var st=L.steps[SI];
   P={board:boardFor(st), prefix:[], selected:null, finished:false, mode:st.play?'play':(st.tap?'tap':'read')};
-  if(P.mode==='play'){ P.seqs=A().seqs(P.board,st.dice,{firstTurn:!!st.firstTurn}); P.max=P.seqs.length?P.seqs[0].moves.length:0; }
+  if(P.mode==='play'){ P.seqs=A().seqs(P.board,st.dice,{firstTurn:!!st.firstTurn,hl:st.headLimit}); P.max=P.seqs.length?P.seqs[0].moves.length:0; }
   $('dots').innerHTML=L.steps.map(function(_,k){ return '<i class="'+(k<SI?'on':(k===SI?'cur':''))+'"></i>'; }).join('');
   $('stTitle').textContent=st.t; $('stText').innerHTML=st.x;
   var task=st.play?st.play.task:(st.tap?st.tap.task:null);
@@ -558,8 +572,13 @@ function showStep(){ var st=L.steps[SI];
   setNext(P.mode==='read'); render();
   if(P.mode==='play' && GAME==='bg' && A().bar(P.board).w){ P.selected=24; render(); }
 }
-function setNext(on){ var b=$('btnNext'); b.disabled=!on; b.textContent=SI===L.steps.length-1?'Finish lesson':'Next'; }
+function setNext(on){ var b=$('btnNext'); b.disabled=!on; b.textContent=L.daily?'Done':(SI===L.steps.length-1?'Finish':'Next'); }
 function next(){ if($('btnNext').disabled) return; if(SI<L.steps.length-1){ SI++; showStep(); window.scrollTo(0,0); return; }
+  if(L.daily){ var solved=!P.usedShow; try{ localStorage.setItem('daily_'+L.day, solved?'solved':'seen'); }catch(e){}
+    $('stepArea').classList.add('hidden'); $('doneArea').classList.remove('hidden'); $('dots').innerHTML='';
+    $('doneTitle').textContent=solved?'Solved':'Now you know it';
+    $('doneText').textContent=(solved?'You found the engine\'s move. ':'')+'A new position is ready every day. Try a game and use what you saw.';
+    $('doneNext').textContent='Play a game'; return; }
   markDone(L.id); var T=LESSONS[GAME], more=LI<T.lessons.length-1;
   $('stepArea').classList.add('hidden'); $('doneArea').classList.remove('hidden'); $('dots').innerHTML='';
   $('doneTitle').textContent='Lesson '+(LI+1)+' done';
@@ -570,9 +589,9 @@ $('btnNext').addEventListener('click',next);
 $('btnPrev').addEventListener('click',function(){ if(SI>0){ SI--; showStep(); } });
 $('btnReset').addEventListener('click',resetPractice);
 $('btnShow').addEventListener('click',showMe);
-$('backToList').addEventListener('click',showList);
-$('doneList').addEventListener('click',showList);
-$('doneNext').addEventListener('click',function(){ var T=LESSONS[GAME]; if(LI<T.lessons.length-1) openLesson(LI+1);
+$('backToList').addEventListener('click',function(){ if(L&&L.daily){ location.href='home.html'; return; } showList(); });
+$('doneList').addEventListener('click',function(){ if(L&&L.daily){ location.href='home.html'; return; } showList(); });
+$('doneNext').addEventListener('click',function(){ if(L&&L.daily){ location.href='play.html'; return; } var T=LESSONS[GAME]; if(LI<T.lessons.length-1) openLesson(LI+1);
   else location.href=GAME==='bg'?'bg_game.html?lvl=easy&to=1':'game.html?lvl=easy&to=1'; });
 $('barBot').addEventListener('click',onBar);
 $('trayW').addEventListener('click',onTray);
@@ -580,7 +599,22 @@ window.addEventListener('resize',function(){ if(P&&!$('lessonView').classList.co
 
 UI.nav('learn');
 buildBoard();
-(function(){ var l=new URLSearchParams(location.search).get('lesson'); var i=l?parseInt(l,10)-1:-1;
+/* ---------- daily position: one Long Narde position a day where one move is
+   clearly best (found by Engine v3 looking ahead at every reply, see puzzles.json) ---------- */
+function todayIndex(n){ var d=new Date(); return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000)%n; }
+function openDaily(){ GAME='narde'; buildBoard();
+  fetch('puzzles.json').then(function(r){ return r.json(); }).then(function(j){ var list=j.puzzles, k=todayIndex(list.length), pz=list[k], d=new Date();
+    var day=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+    L={ daily:true, day:day, id:'daily', t:'Daily position', steps:[{ t:'Find the best move', board:{pts:pz.pts,offW:pz.offW,offB:pz.offB}, dice:pz.dice, headLimit:pz.hl, nums:true,
+      x:'<p>You are light and rolled <b>'+pz.dice[0]+'-'+pz.dice[1]+'</b>. One move is clearly best. Tap a checker, then a glowing point.</p>',
+      play:{ task:null, goal:function(bd){ return pz.ok.indexOf(bd.pts.join(',')+'|'+bd.off[WHITE]+'|'+bd.off[BLACK])>=0; },
+        good:'That\'s the engine\'s move.', bad:'Not the best move here. Try again, or tap Show me.' } }] };
+    LI=0; SI=0; document.body.classList.add('lesson'); $('listView').classList.add('hidden'); $('lessonView').classList.remove('hidden');
+    $('stepArea').classList.remove('hidden'); $('doneArea').classList.add('hidden');
+    $('lvOv').textContent='Position '+(k+1)+' of '+list.length; $('lvTitle').textContent='Daily position'; showStep(); })
+  .catch(function(e){ console.log('daily failed: '+(e&&e.message)); showList(); }); }
+(function(){ var q=new URLSearchParams(location.search); if(q.get('daily')==='1'){ openDaily(); return; }
+  var l=q.get('lesson'); var i=l?parseInt(l,10)-1:-1;
   if(i>=0 && i<LESSONS[GAME].lessons.length){ showList(); openLesson(i); } else showList(); })();
 </script>
 </body>

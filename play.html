@@ -9,145 +9,83 @@
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="ui.css">
 <style>
-  /* game picker */
-  .games{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-  .gm{position:relative;border:1.5px solid var(--border);background:var(--surface);border-radius:18px;padding:12px;cursor:pointer;text-align:left;color:inherit}
-  .gm.on{border-color:var(--accent);background:linear-gradient(160deg,#1f3a2e,#18211c)}
-  .gm .mini{height:38px;border-radius:9px;margin-bottom:10px;position:relative;overflow:hidden;background:#3a2716}
-  .gm .t{font-size:15px;font-weight:800}
-  .gm .s{padding-right:22px;font-size:12px;font-weight:600;color:var(--muted);margin-top:2px;line-height:1.35}
-  .gm .tick{position:absolute;bottom:12px;right:12px;width:20px;height:20px;border-radius:50%;border:2px solid var(--border);background:var(--bg)}
-  .gm.on .tick{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 3px var(--bg)}
-  /* modes */
-  .mode{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;border-radius:16px;border:1.5px solid var(--border);
-    background:var(--surface);color:inherit;text-align:left;cursor:pointer;margin-bottom:10px}
-  .mode.on{border-color:var(--accent);background:#1b2420}
-  .mode[aria-disabled="true"]{opacity:.55;cursor:default}
-  .radio{width:22px;height:22px;border-radius:50%;border:2px solid #4a4d55;flex:none}
-  .mode.on .radio{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 4px #1b2420}
-  .tag{font-size:10.5px;font-weight:800;padding:3px 7px;border-radius:7px;background:var(--surface2);color:var(--muted);margin-left:6px;vertical-align:2px}
-  .tag.g{background:var(--accent-soft);color:var(--accent-text)}
-  /* setup */
-  .setup{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:14px;margin:-2px 0 10px}
-  .seg{display:flex;gap:6px}
-  .seg button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-size:14px;font-weight:700;cursor:pointer;padding:6px 4px}
-  .seg button.on{background:rgba(70,172,121,.16);border-color:var(--accent);color:var(--accent-text)}
-  .help{font-size:12.5px;font-weight:600;color:var(--muted);margin:8px 2px 0;line-height:1.45;min-height:18px}
-  .lab{font-size:12px;font-weight:800;color:var(--text2);margin:0 2px 8px}
-  .lab + .seg{margin-bottom:0}
-  .gap{height:14px}
-  .join{display:flex;gap:8px;margin-top:12px}
-  .join input{flex:1;min-width:0;height:46px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);
+  .ph{padding:12px 0 10px}
+  .gseg{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:3px;gap:3px;margin-bottom:12px}
+  .gseg button{flex:1;height:36px;border:none;border-radius:10px;background:none;color:var(--muted);font-size:13.5px;font-weight:800;cursor:pointer}
+  .gseg button.on{background:var(--surface2);color:var(--text)}
+  .cont{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;border-radius:16px;padding:12px 14px;margin-bottom:10px;
+    background:linear-gradient(160deg,#234436,#16241e);border:1px solid rgba(70,172,121,.35)}
+  .cont .go{height:38px;padding:0 14px;border-radius:11px;background:var(--accent);color:var(--on-accent);font-weight:800;font-size:14px;display:flex;align-items:center;flex:none}
+  .sl{margin:10px 2px 8px}
+  /* every tile starts a game in one tap */
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:74px;padding:10px 4px;border-radius:14px;
+    text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--border);text-align:center}
+  .t:active{transform:scale(.98)}
+  .t .n{font-size:15px;font-weight:800}.t .d{font-size:11.5px;font-weight:700;color:var(--muted)}
+  .t .dot{width:8px;height:8px;border-radius:50%;margin-bottom:2px}
+  .t.easy .dot{background:#7fdca8}.t.medium .dot{background:#f0c86a}.t.hard .dot{background:#f08a8a}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .pt2{display:flex;align-items:center;gap:9px;padding:12px 10px;border-radius:14px;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--border);min-height:62px}
+  .pt2 .ic{width:36px;height:36px;border-radius:11px}.pt2 .ic svg{width:20px;height:20px}
+  .pt2>div{min-width:0}.pt2 .n,.pt2 .d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pt2 .n{font-size:14px;font-weight:800;line-height:1.25}.pt2 .d{font-size:11.5px;font-weight:700;color:var(--muted)}
+  .join{display:flex;gap:8px;margin-top:8px}
+  .join input{flex:1;min-width:0;height:44px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);
     font-size:16px;padding:0 14px;letter-spacing:3px;text-transform:uppercase}
-  .join button{width:88px;height:46px;border-radius:12px;border:none;background:var(--surface2);color:var(--text);font-weight:800;font-size:15px;cursor:pointer;border:1px solid var(--border)}
-  /* start bar sits above the tab bar */
-  .startbar{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));padding:10px 0 4px;background:linear-gradient(180deg,rgba(21,22,26,0),var(--bg) 35%);z-index:10}
-  .cont{margin-bottom:12px}
+  .join input::placeholder{letter-spacing:0;text-transform:none;color:var(--muted)}
+  .join button{width:84px;height:44px;border-radius:12px;background:var(--surface2);color:var(--text);font-weight:800;font-size:15px;cursor:pointer;border:1px solid var(--border)}
+  .note{font-size:12.5px;font-weight:600;color:var(--muted);margin:2px 2px 0;line-height:1.45}
 </style>
 </head>
 <body>
 <div class="tab-app">
   <div class="ph"><h1>Play</h1></div>
-
-  <div class="games" role="radiogroup" aria-label="Game">
-    <button class="gm" data-g="narde" role="radio"><span class="tick"></span><div class="mini" id="miniN"></div><div class="t">Long Narde</div><div class="s">No hitting. All 15 start on one point.</div></button>
-    <button class="gm" data-g="bg" role="radio"><span class="tick"></span><div class="mini" id="miniB"></div><div class="t">Backgammon</div><div class="s">Hitting, the bar and gammons.</div></button>
+  <div class="gseg" role="tablist" aria-label="Game">
+    <button data-g="narde" role="tab">Long Narde</button>
+    <button data-g="bg" role="tab">Backgammon</button>
   </div>
 
-  <a class="card cont hidden" id="contCard" href="#">
-    <div class="row"><div class="ic g" id="contIc"></div><div class="grow"><div class="rt">Continue your game</div><div class="rs g" id="contSub"></div></div><span id="contChev"></span></div>
-  </a>
+  <a class="cont hidden" id="contCard" href="#"><div class="grow"><div class="rt">Your game is waiting</div><div class="rs" id="contSub" style="color:var(--text2)"></div></div><span class="go">Continue</span></a>
 
-  <div class="sl" id="howLbl">How do you want to play?</div>
-  <div role="radiogroup" aria-label="Opponent">
-    <button class="mode" data-m="cpu" role="radio"><span class="ic" data-i="cpu"></span><div class="grow"><div class="rt">The computer</div><div class="rs">Practise any time, at your level</div></div><span class="radio"></span></button>
-    <div class="setup" id="cpuSetup">
-      <div class="lab">Level</div>
-      <div class="seg" id="lvlSeg"><button data-v="easy">Easy</button><button data-v="medium">Medium</button><button data-v="hard">Hard</button></div>
-      <div class="help" id="lvlHelp"></div>
-      <div class="gap"></div>
-      <div class="lab">Length</div>
-      <div class="seg" id="lenSeg"><button data-v="1">1 game</button><button data-v="3">First to 3</button><button data-v="5">First to 5</button></div>
-      <div class="help" id="lenHelp"></div>
+  <div class="sl">The computer</div>
+  <div class="grid" id="cpu"></div>
+
+  <div class="sl">People</div>
+  <div id="peopleOn">
+    <div class="two">
+      <a class="pt2" id="ranked" href="online.html?go=quick"><span class="ic g" data-i="globe"></span><div><div class="n">Ranked game</div><div class="d" id="rankedD">counts for rating</div></div></a>
+      <a class="pt2" id="friend" href="online.html?go=friend"><span class="ic" data-i="friend"></span><div><div class="n">With a friend</div><div class="d" id="friendD">send a code</div></div></a>
     </div>
-    <button class="mode" data-m="ranked" role="radio"><span class="ic" data-i="globe"></span><div class="grow"><div class="rt">A player online <span class="tag g">Ranked</span></div><div class="rs" id="rankedSub">Matched by rating. Changes your rating.</div></div><span class="radio"></span></button>
-    <button class="mode" data-m="friend" role="radio"><span class="ic" data-i="friend"></span><div class="grow"><div class="rt">A friend <span class="tag">Not ranked</span></div><div class="rs" id="friendSub">Send a code or link, or join with theirs</div></div><span class="radio"></span></button>
-    <div class="setup hidden" id="friendSetup">
-      <div class="help" style="margin-top:0">Start a game to get a code for your friend. Or type the code they sent you.</div>
-      <div class="join"><input id="code" placeholder="CODE" maxlength="6" autocomplete="off" aria-label="Friend's code" /><button id="joinBtn">Join</button></div>
-    </div>
+    <div class="join" id="joinRow"><input id="code" placeholder="Friend's code" maxlength="6" autocomplete="off" aria-label="Friend's code" /><button id="joinBtn">Join</button></div>
   </div>
-
-  <div class="startbar"><a class="btn primary" id="startBtn" href="#">Start</a></div>
+  <div class="note hidden" id="peopleOff">Backgammon against people is coming. For now, play the computer.</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="ui.js"></script>
 <script>
 "use strict";
-/* Play: pick the game, then who to play, then start. One screen, one button.
-   Settings are remembered per game; a game in progress is offered first. */
 var SB_URL="https://seisnfpeyptawraxagvb.supabase.co", SB_KEY="sb_publishable_WAmKFRa_cGn-Jl-5dHed5w_b_7ll990";
 var sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
-var SIGNED=false;
 function $(id){ return document.getElementById(id); }
 function ls(k,d){ try{ var v=localStorage.getItem(k); return v===null?d:v; }catch(e){ return d; } }
-function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-var GAME=(function(){ var q=new URLSearchParams(location.search).get('game'); if(q==='bg'||q==='narde') return q; return ls('home_game','narde')==='bg'?'bg':'narde'; })();
-var MODE=new URLSearchParams(location.search).get('mode')||ls('play_mode','cpu'); if(['cpu','ranked','friend'].indexOf(MODE)<0) MODE='cpu';
-var NEW_PLAYER = ls('narde_level',null)===null && ls('bg_level',null)===null;   // never set a level: start them on Easy, one game
-var LVL_HELP={ easy:'Makes mistakes. Best for your first games.', medium:'Solid moves. A fair fight.', hard:'Looks ahead at every roll. Very strong.' };
-function lenHelp(n){ var big=GAME==='bg'?'gammon 2, backgammon 3':'mars 2';
-  return (n==='1'?'One game.':'First to '+n+' points wins.')+' A win scores 1 ('+big+').'; }
-
 document.querySelectorAll('[data-i]').forEach(function(e){ e.innerHTML=UI.icon(e.dataset.i); });
-// tiny board pictures on the game cards
-function mini(el,bg){ var h='', cols=12; for(var i=0;i<cols;i++){ var x=(i*100/cols)+'%', c=i%2?'#6e4124':'#c99a5e';
-    h+='<i style="position:absolute;left:'+x+';width:'+(100/cols)+'%;top:0;height:46%;background:'+c+';clip-path:polygon(15% 0,85% 0,50% 100%)"></i>';
-    h+='<i style="position:absolute;left:'+x+';width:'+(100/cols)+'%;bottom:0;height:46%;background:'+(i%2?'#c99a5e':'#6e4124')+';clip-path:polygon(50% 0,15% 100%,85% 100%)"></i>'; }
-  var dot=function(l,t,w){ return '<b style="position:absolute;left:'+l+'%;'+t+';width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:'+(w?'#f3ead6':'#26272c')+';box-shadow:0 1px 1px rgba(0,0,0,.5)"></b>'; };
-  if(!bg){ for(var k=0;k<3;k++){ h+=dot(95.5,'top:'+(2+k*7)+'px',1); h+=dot(4.5,'bottom:'+(2+k*7)+'px',0); } }
-  else { [[4.5,1,'t'],[37.5,0,'t'],[54.5,0,'t'],[95.5,1,'t'],[4.5,0,'b'],[37.5,1,'b'],[54.5,1,'b'],[95.5,0,'b']].forEach(function(p){ h+=dot(p[0],(p[2]==='t'?'top':'bottom')+':2px',p[1]); h+=dot(p[0],(p[2]==='t'?'top':'bottom')+':9px',p[1]); }); }
-  el.innerHTML=h; }
-mini($('miniN'),false); mini($('miniB'),true);
-
-function level(){ var l=ls(GAME==='bg'?'bg_level':'narde_level',null); if(l===null) l=NEW_PLAYER?'easy':'medium'; return ['easy','medium','hard'].indexOf(l)>=0?l:'medium'; }
-function len(){ var m=ls(GAME==='bg'?'bg_match':'narde_match',null); if(m===null) m=NEW_PLAYER?'1':'5'; return ['1','3','5'].indexOf(m)>=0?m:'5'; }
+var GAME=(function(){ var q=new URLSearchParams(location.search).get('game'); if(q==='bg'||q==='narde') return q; return ls('home_game','narde')==='bg'?'bg':'narde'; })();
+var SIGNED=false;
+var TILES=[['easy',1],['medium',1],['hard',1],['easy',3],['medium',5],['hard',5]];
 function draw(){
-  document.querySelectorAll('.gm').forEach(function(b){ var on=b.dataset.g===GAME; b.classList.toggle('on',on); b.setAttribute('aria-checked',on?'true':'false'); });
-  var bgOnline=GAME==='bg';
-  if(bgOnline && MODE==='ranked') MODE='cpu';
-  document.querySelectorAll('.mode').forEach(function(b){ var on=b.dataset.m===MODE; b.classList.toggle('on',on); b.setAttribute('aria-checked',on?'true':'false'); });
-  var rb=document.querySelector('.mode[data-m="ranked"]'), fb=document.querySelector('.mode[data-m="friend"]');
-  rb.setAttribute('aria-disabled',bgOnline?'true':'false'); fb.setAttribute('aria-disabled',bgOnline?'true':'false');
-  $('rankedSub').textContent=bgOnline?'Coming later for backgammon':(SIGNED?'Matched by rating. Changes your rating.':'Needs a free account. Matched by rating.');
-  $('friendSub').textContent=bgOnline?'Coming later for backgammon':(SIGNED?'Send a code or link, or join with theirs':'Needs a free account. Send a code or join one.');
-  $('cpuSetup').classList.toggle('hidden',MODE!=='cpu'); $('friendSetup').classList.toggle('hidden',MODE!=='friend'||!SIGNED);
-  var l=level(), m=len();
-  document.querySelectorAll('#lvlSeg button').forEach(function(b){ b.classList.toggle('on',b.dataset.v===l); });
-  document.querySelectorAll('#lenSeg button').forEach(function(b){ b.classList.toggle('on',b.dataset.v===m); });
-  $('lvlHelp').textContent=LVL_HELP[l]; $('lenHelp').textContent=lenHelp(m);
-  var st=$('startBtn');
-  if(MODE==='cpu'){ st.textContent='Play '+UI.lvlName(l)+' · '+(m==='1'?'1 game':'first to '+m); st.href=(GAME==='bg'?'bg_game.html':'game.html')+'?lvl='+l+'&to='+m; }
-  else if(!SIGNED){ st.textContent='Sign in to play online'; st.href='auth.html'; }
-  else if(MODE==='ranked'){ st.textContent='Find a ranked match'; st.href='online.html?go=quick'; }
-  else { st.textContent='Start a game for my friend'; st.href='online.html?go=friend'; }
-  // a game in progress comes first
-  var s=UI.saved(GAME), cc=$('contCard');
-  if(s){ cc.classList.remove('hidden'); cc.href=UI.resumeUrl(GAME,s); $('contSub').textContent=UI.describe(s); $('howLbl').textContent='Or start a new game';
-    $('contIc').innerHTML=UI.icon('resume'); $('contChev').innerHTML=UI.icon('chev','chev'); }
-  else { cc.classList.add('hidden'); $('howLbl').textContent='How do you want to play?'; }
+  document.querySelectorAll('.gseg button').forEach(function(b){ var on=b.dataset.g===GAME; b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); });
+  var page=GAME==='bg'?'bg_game.html':'game.html';
+  $('cpu').innerHTML=TILES.map(function(t){ return '<a class="t '+t[0]+'" href="'+page+'?lvl='+t[0]+'&to='+t[1]+'"><span class="dot"></span><span class="n">'+UI.lvlName(t[0])+'</span><span class="d">'+(t[1]===1?'1 game':'first to '+t[1])+'</span></a>'; }).join('');
+  var s=UI.saved(GAME); $('contCard').classList.toggle('hidden',!s); if(s){ $('contCard').href=UI.resumeUrl(GAME,s); $('contSub').textContent=UI.describe(s); }
+  var bg=GAME==='bg'; $('peopleOn').classList.toggle('hidden',bg); $('peopleOff').classList.toggle('hidden',!bg);
+  $('ranked').href=SIGNED?'online.html?go=quick':'auth.html?mode=signin'; $('friend').href=SIGNED?'online.html?go=friend':'auth.html?mode=signin';
+  $('rankedD').textContent=SIGNED?'counts for rating':'sign in first'; $('friendD').textContent=SIGNED?'send a code':'sign in first';
 }
-document.querySelectorAll('.gm').forEach(function(b){ b.addEventListener('click',function(){ GAME=b.dataset.g; lsSet('home_game',GAME); draw(); }); });
-document.querySelectorAll('.mode').forEach(function(b){ b.addEventListener('click',function(){ if(b.getAttribute('aria-disabled')==='true') return; MODE=b.dataset.m; lsSet('play_mode',MODE); draw(); }); });
-document.querySelectorAll('#lvlSeg button').forEach(function(b){ b.addEventListener('click',function(){ lsSet(GAME==='bg'?'bg_level':'narde_level',b.dataset.v); draw(); }); });
-document.querySelectorAll('#lenSeg button').forEach(function(b){ b.addEventListener('click',function(){ lsSet(GAME==='bg'?'bg_match':'narde_match',b.dataset.v); draw(); }); });
-$('joinBtn').addEventListener('click',function(){ var c=($('code').value||'').trim().toUpperCase(); if(c.length<4){ $('code').focus(); $('code').placeholder='Type the code'; return; } location.href='online.html?join='+encodeURIComponent(c); });
+document.querySelectorAll('.gseg button').forEach(function(b){ b.addEventListener('click',function(){ GAME=b.dataset.g; try{ localStorage.setItem('home_game',GAME); }catch(e){} draw(); }); });
+$('joinBtn').addEventListener('click',function(){ var c=($('code').value||'').trim().toUpperCase(); if(c.length<4){ $('code').focus(); return; } location.href=SIGNED?'online.html?join='+encodeURIComponent(c):'auth.html?mode=signin'; });
 $('code').addEventListener('keydown',function(e){ if(e.key==='Enter') $('joinBtn').click(); });
-// starting from here saves the choice, so the game opens with it
-$('startBtn').addEventListener('click',function(){ if(MODE==='cpu'){ lsSet(GAME==='bg'?'bg_level':'narde_level',level()); lsSet(GAME==='bg'?'bg_match':'narde_match',len()); } });
-UI.nav('play');
-draw();
+UI.nav('play'); draw();
 if(sb) sb.auth.getSession().then(function(r){ SIGNED=!!(r.data&&r.data.session); draw(); }).catch(function(){});
 </script>
 </body>

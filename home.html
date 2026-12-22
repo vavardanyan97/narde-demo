@@ -10,16 +10,37 @@
 <link rel="stylesheet" href="ui.css">
 <style>
   .brand{font-size:21px;font-weight:800;letter-spacing:-.02em;flex:1}
-  .hello{font-size:14px;font-weight:600;color:var(--muted);margin:-4px 2px 14px}
-  .hero{border-radius:22px;padding:18px;margin-bottom:12px;background:linear-gradient(160deg,#234436,#16241e);border:1px solid rgba(70,172,121,.28)}
-  .hero .ov{color:var(--accent-text)}
-  .hero h2{margin:6px 0 4px;font-size:23px;font-weight:800;letter-spacing:-.02em}
-  .hero p{margin:0 0 14px;font-size:13.5px;font-weight:600;color:var(--text2);line-height:1.45}
-  .hero .btn + .btn{margin-top:10px}
-  .ratings{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-  .rcard{display:block;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px 14px}
-  .rcard .v{font-size:22px;font-weight:800;margin-top:4px}
-  .rcard .d{font-size:12px;font-weight:700;color:var(--muted);margin-top:1px}
+  .ratechip{display:flex;flex-direction:column;align-items:flex-end;text-decoration:none;color:inherit;line-height:1.1;margin-right:4px}
+  .ratechip b{font-size:15px;font-weight:800}.ratechip span{font-size:10.5px;font-weight:700;color:var(--muted)}
+  .gseg{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:3px;gap:3px;margin-bottom:12px}
+  .gseg button{flex:1;height:36px;border:none;border-radius:10px;background:none;color:var(--muted);font-size:13.5px;font-weight:800;cursor:pointer}
+  .gseg button.on{background:var(--surface2);color:var(--text)}
+  .cont{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;border-radius:18px;padding:14px;margin-bottom:12px;
+    background:linear-gradient(160deg,#234436,#16241e);border:1px solid rgba(70,172,121,.35)}
+  .cont .go{height:40px;padding:0 16px;border-radius:12px;background:var(--accent);color:var(--on-accent);font-weight:800;font-size:14px;display:flex;align-items:center;flex:none}
+  /* one tap to play the computer */
+  .qp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
+  .qt{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px 12px;border-radius:16px;text-decoration:none;color:inherit;
+    background:var(--surface);border:1px solid var(--border)}
+  .qt:active{transform:scale(.98)}
+  .face{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px}
+  .face.e{background:#1f3a2e;color:#7fdca8}.face.m{background:#3a3220;color:#f0c86a}.face.h{background:#3e2224;color:#f08a8a}
+  .qt .n{font-size:15px;font-weight:800}.qt .d{font-size:11.5px;font-weight:700;color:var(--muted)}
+  .people{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .pt2{display:flex;align-items:center;gap:9px;padding:12px 10px;border-radius:16px;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--border)}
+  .pt2 .ic{width:36px;height:36px;border-radius:11px}.pt2 .ic svg{width:20px;height:20px}
+  .pt2>div{min-width:0}.pt2 .n,.pt2 .d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pt2 .n{font-size:14px;font-weight:800;line-height:1.25}.pt2 .d{font-size:11.5px;font-weight:700;color:var(--muted)}
+  .daily{display:flex;gap:12px;align-items:center}
+  .daily .pic{flex:none;border-radius:8px;overflow:hidden;line-height:0}
+  .done-tag{display:inline-block;font-size:11px;font-weight:800;padding:3px 7px;border-radius:7px;background:var(--accent-soft);color:var(--accent-text);margin-top:6px}
+  .games{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:12px}
+  .gr{display:flex;align-items:center;gap:10px;padding:11px 14px;text-decoration:none;color:inherit;border-top:1px solid var(--border)}
+  .gr:first-child{border-top:none}
+  .res{font-size:13px;font-weight:800;width:42px}.res.w{color:var(--accent-text)}.res.l{color:var(--bad)}
+  .gr .o{flex:1;font-size:14px;font-weight:700;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gr .dl{font-size:12.5px;font-weight:700;color:var(--muted)}
+  .secrow{display:flex;justify-content:space-between;align-items:baseline}
+  .secrow a{font-size:13px;font-weight:700;color:var(--accent-text);text-decoration:none}
 </style>
 </head>
 <body>
@@ -27,32 +48,46 @@
   <div class="ph">
     <div class="logo"><i></i></div>
     <div class="brand">Narde</div>
-    <a class="pill-btn hidden" id="signinBtn" href="auth.html">Sign in</a>
+    <a class="ratechip hidden" id="rateChip" href="profile.html"><b class="tnum" id="rateV">—</b><span id="rateL">rating</span></a>
+    <a class="pill-btn hidden" id="signinBtn" href="auth.html?mode=signin">Sign in</a>
     <a class="avatar hidden" id="avatar" href="profile.html" aria-label="Your profile"></a>
   </div>
-  <div class="hello hidden" id="hello"></div>
 
-  <!-- the one thing to do next: continue, play again, or learn first -->
-  <div class="hero" id="hero">
-    <div class="ov" id="heroOv"></div>
-    <h2 id="heroTitle"></h2>
-    <p id="heroText"></p>
-    <a class="btn primary" id="heroMain" href="play.html"></a>
-    <a class="btn alt" id="heroAlt" href="play.html"></a>
+  <div class="gseg" role="tablist" aria-label="Game">
+    <button data-g="narde" role="tab">Long Narde</button>
+    <button data-g="bg" role="tab">Backgammon</button>
   </div>
 
+  <a class="cont hidden" id="contCard" href="#">
+    <div class="grow"><div class="rt">Your game is waiting</div><div class="rs" id="contSub" style="color:var(--text2)"></div></div>
+    <span class="go">Continue</span>
+  </a>
+
+  <div class="secrow"><div class="sl">Quick game vs the computer</div><a href="play.html" id="moreLink">More options</a></div>
+  <div class="qp" id="qp"></div>
+
   <a class="card hidden" id="learnCard" href="learn.html">
-    <div class="row"><div class="ic g" data-i="learn"></div><div class="grow"><div class="rt" id="learnT">Learn the rules</div><div class="rs" id="learnS"></div>
+    <div class="row"><div class="ic g" data-i="learn"></div><div class="grow"><div class="rt" id="learnT">New here? Learn in 6 minutes</div><div class="rs" id="learnS"></div>
       <div class="prog"><i id="learnBar" style="width:0"></i></div></div><span data-i="chev" data-c="chev"></span></div>
   </a>
 
-  <a class="card hidden" id="lastCard" href="review.html">
-    <div class="row"><div class="ic" data-i="review"></div><div class="grow"><div class="rt" id="lastT"></div><div class="rs g" id="lastS">Review your moves</div></div><span data-i="chev" data-c="chev"></span></div>
+  <div id="peopleBox">
+    <div class="sl">Play people</div>
+    <div class="people">
+      <a class="pt2" id="rankedTile" href="online.html?go=quick"><span class="ic g" data-i="globe"></span><div><div class="n">Ranked game</div><div class="d" id="rankedD">by rating</div></div></a>
+      <a class="pt2" id="friendTile" href="online.html?go=friend"><span class="ic" data-i="friend"></span><div><div class="n">With a friend</div><div class="d" id="friendD">send a code</div></div></a>
+    </div>
+  </div>
+
+  <a class="card hidden" id="dailyCard" href="learn.html?daily=1">
+    <div class="daily"><div class="pic" id="dailyPic"></div>
+      <div class="grow"><div class="ov" style="color:var(--accent-text)">Daily position</div><div class="rt" style="margin-top:3px" id="dailyT">Find the best move</div>
+        <div class="rs" id="dailyS"></div><span class="done-tag hidden" id="dailyDone">Solved today</span></div></div>
   </a>
 
-  <div class="ratings hidden" id="ratings">
-    <a class="rcard" href="profile.html"><div class="ov">Long Narde</div><div class="v tnum" id="rN">—</div><div class="d">rating</div></a>
-    <a class="rcard" href="profile.html"><div class="ov">Backgammon</div><div class="v tnum" id="rB">—</div><div class="d">rating</div></a>
+  <div id="recentBox" class="hidden">
+    <div class="secrow"><div class="sl">Recent games</div><a href="profile.html">All</a></div>
+    <div class="games" id="recent"></div>
   </div>
 </div>
 
@@ -60,76 +95,67 @@
 <script src="ui.js"></script>
 <script>
 "use strict";
-/* Home answers one question: what should I do next? Continue a game in
-   progress, play again with your usual settings, or learn first if you're new.
-   Everything else lives in its own tab (Play, Learn, Profile). */
 var SB_URL="https://seisnfpeyptawraxagvb.supabase.co", SB_KEY="sb_publishable_WAmKFRa_cGn-Jl-5dHed5w_b_7ll990";
 var sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
 function $(id){ return document.getElementById(id); }
 function ls(k,d){ try{ var v=localStorage.getItem(k); return v===null?d:v; }catch(e){ return d; } }
+function esc(t){ return String(t).replace(/[&<>"']/g,function(c){ return '&#'+c.charCodeAt(0)+';'; }); }
 document.querySelectorAll('[data-i]').forEach(function(e){ e.innerHTML=UI.icon(e.dataset.i, e.dataset.c); });
-var isGuest = UI.guest();
-var GAME = ls('home_game','narde')==='bg'?'bg':'narde';
-var LAST=null;
+var isGuest=UI.guest(), SIGNED=false, GAME=ls('home_game','narde')==='bg'?'bg':'narde', GAMES=[], RATE={narde:null,bg:null};
 
-function hero(){
-  var sN=UI.saved('narde'), sB=UI.saved('bg'), s=null, kind=GAME;
-  if(sN&&sB){ s=sN.at>=sB.at?sN:sB; kind=s===sN?'narde':'bg'; } else if(sN){ s=sN; kind='narde'; } else if(sB){ s=sB; kind='bg'; }
-  var gname=function(k){ return k==='bg'?'Backgammon':'Long Narde'; };
-  var lvl=ls(GAME==='bg'?'bg_level':'narde_level',null), len=ls(GAME==='bg'?'bg_match':'narde_match',null);
-  var isNew=lvl===null && !LAST && !s;
-  if(s){ $('heroOv').textContent=gname(kind)+' · in progress'; $('heroTitle').textContent='Continue your game';
-    $('heroText').textContent=UI.describe(s)+'. It\'s your turn.';
-    $('heroMain').textContent='Continue'; $('heroMain').href=UI.resumeUrl(kind,s);
-    $('heroAlt').textContent='New game'; $('heroAlt').href='play.html?game='+kind; }
-  else if(isNew){ $('heroOv').textContent='Welcome'; $('heroTitle').textContent='New to Long Narde?';
-    $('heroText').textContent='Five short lessons teach you the board, the dice and the rules. Then try your first game against the Easy computer.';
-    $('heroMain').textContent='Start the lessons'; $('heroMain').href='learn.html';
-    $('heroAlt').textContent='I know the rules: play'; $('heroAlt').href='play.html'; }
-  else { var l=lvl||'medium', m=len||'5';
-    $('heroOv').textContent=gname(GAME); $('heroTitle').textContent='Ready for a game?';
-    $('heroText').textContent='Your usual: '+UI.lvlName(l)+' computer, '+(m==='1'?'one game':'first to '+m+' points')+'.';
-    $('heroMain').textContent='Play '+UI.lvlName(l)+' · '+(m==='1'?'1 game':'first to '+m); $('heroMain').href=(GAME==='bg'?'bg_game.html':'game.html')+'?lvl='+l+'&to='+m;
-    $('heroAlt').textContent='Other ways to play'; $('heroAlt').href='play.html'; }
-  // the lessons card, while there are lessons left and the hero isn't already about them
-  var done=UI.learnDone(GAME==='bg'?'bg':'narde');
-  // only for people still learning: not for someone who already plays and never opened a lesson
-  var showLearn=!isNew && done<5 && (done>0 || !LAST);
-  $('learnCard').classList.toggle('hidden',!showLearn);
-  if(showLearn){ $('learnT').textContent=done?'Keep learning':'Learn the rules'; $('learnS').textContent=done+' of 5 lessons done'; $('learnBar').style.width=(done*20)+'%';
-    $('learnCard').href=GAME==='bg'?'learn.html?game=bg':'learn.html'; }
+function draw(){
+  document.querySelectorAll('.gseg button').forEach(function(b){ var on=b.dataset.g===GAME; b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); });
+  var page=GAME==='bg'?'bg_game.html':'game.html';
+  // continue
+  var s=UI.saved(GAME), cc=$('contCard'); cc.classList.toggle('hidden',!s);
+  if(s){ cc.href=UI.resumeUrl(GAME,s); $('contSub').textContent=UI.describe(s); }
+  // one tap: a single game at each level
+  var lv=[['easy','E','Easy','beginner'],['medium','M','Medium','solid'],['hard','H','Hard','expert']];
+  $('qp').innerHTML=lv.map(function(l){ return '<a class="qt" href="'+page+'?lvl='+l[0]+'&to=1"><span class="face '+l[1].toLowerCase()+'">'+l[1]+'</span><span class="n">'+l[2]+'</span><span class="d">'+l[3]+'</span></a>'; }).join('');
+  $('moreLink').href='play.html?game='+GAME;
+  // people: Long Narde only for now
+  $('peopleBox').classList.toggle('hidden',GAME==='bg');
+  ['rankedTile','friendTile'].forEach(function(id){ $(id).href=SIGNED?(id==='rankedTile'?'online.html?go=quick':'online.html?go=friend'):'auth.html?mode=signin'; });
+  $('rankedD').textContent=SIGNED?'by rating':'sign in first'; $('friendD').textContent=SIGNED?'send a code':'sign in first';
+  // learning, for people who haven't played yet
+  var done=UI.learnDone(GAME), mine=GAMES.filter(function(g){ return (g.game_type==='backgammon')===(GAME==='bg'); });
+  var showLearn=done<5 && (done>0 || (!mine.length && !UI.saved(GAME) && !ls(GAME==='bg'?'bg_last_game':'narde_last_game',null)));
+  $('learnCard').classList.toggle('hidden',!showLearn); $('learnCard').href=GAME==='bg'?'learn.html?game=bg':'learn.html';
+  $('learnT').textContent=done?'Keep learning':(GAME==='bg'?'New to backgammon? Learn in 6 minutes':'New to Long Narde? Learn in 6 minutes');
+  $('learnS').textContent=done?done+' of 5 lessons done':'5 short lessons with practice positions'; $('learnBar').style.width=(done*20)+'%';
+  // daily position (Long Narde)
+  $('dailyCard').classList.toggle('hidden',GAME==='bg'||!PUZ);
+  if(PUZ&&GAME!=='bg'){ var k=UI.dailyIndex(PUZ.length), p=PUZ[k], st=ls('daily_'+UI.today(),null);
+    $('dailyPic').innerHTML=UI.miniBoard(p.pts,118,80); $('dailyS').textContent='You rolled '+p.dice[0]+'-'+p.dice[1]+'. One move is clearly best.';
+    $('dailyDone').classList.toggle('hidden',!st); $('dailyDone').textContent=st==='solved'?'Solved today':'Seen today'; }
+  // rating for the chosen game
+  if(SIGNED){ $('rateV').textContent=RATE[GAME]!=null?RATE[GAME]:'—'; $('rateL').textContent=GAME==='bg'?'backgammon':'narde rating'; }
+  // recent games
+  var rows=mine.slice(0,3); $('recentBox').classList.toggle('hidden',!rows.length);
+  $('recent').innerHTML=rows.map(function(g,i){ var w=g.result==='win', d=g.rating_delta>0?'+'+g.rating_delta:(g.rating_delta||0);
+    var who=g.opponent?esc(g.opponent):'Computer', extra=g.is_mars?(GAME==='bg'?' · gammon':' · mars'):'';
+    var href=(i===0&&!g.opponent)?(GAME==='bg'?'bg_review.html':'review.html'):'profile.html';
+    return '<a class="gr" href="'+href+'"><span class="res '+(w?'w':'l')+'">'+(w?'Won':'Lost')+'</span><span class="o">'+who+extra+'</span><span class="dl tnum">'+d+'</span>'+UI.icon('chev','chev')+'</a>'; }).join('');
 }
-function lastCard(){ var g=LAST; if(!g){ $('lastCard').classList.add('hidden'); return; }
-  var bg=g.game_type==='backgammon', won=g.result==='win';
-  var extra=g.is_mars?(bg?' · gammon':' · mars'):'';
-  var d=g.rating_delta>0?'+'+g.rating_delta:(g.rating_delta?String(g.rating_delta):'');
-  $('lastT').textContent='Last game: '+(won?'won':'lost')+extra+(d?' ('+d+')':'');
-  $('lastS').textContent=bg?'Review your backgammon moves':'Review your moves';
-  $('lastCard').href=bg?'bg_review.html':'review.html'; $('lastCard').classList.remove('hidden'); }
-function lastLocal(){ // a guest's last engine game, from this device
-  try{ var n=JSON.parse(localStorage.getItem('narde_last_game')||'null'), b=JSON.parse(localStorage.getItem('bg_last_game')||'null');
-    var pick=(n&&b)?((n.at||0)>=(b.at||0)?n:b):(n||b); if(!pick) return null;
-    return { game_type:pick===b?'backgammon':'narde', result:pick.youWon?'win':'loss', is_mars:pick===b?(pick.points>=2):!!pick.mars, rating_delta:null }; }catch(e){ return null; } }
+document.querySelectorAll('.gseg button').forEach(function(b){ b.addEventListener('click',function(){ GAME=b.dataset.g; try{ localStorage.setItem('home_game',GAME); }catch(e){} draw(); }); });
+
+var PUZ=null;
+fetch('puzzles.json').then(function(r){ return r.json(); }).then(function(j){ PUZ=j.puzzles; draw(); }).catch(function(){});
 
 async function init(){
   var session=null; try{ var s=sb?await sb.auth.getSession():null; session=s&&s.data&&s.data.session; }catch(e){}
   if(!session && !isGuest){ location.replace('auth.html'); return; }
-  if(!session){ $('signinBtn').classList.remove('hidden'); LAST=lastLocal(); hero(); lastCard(); return; }
-  var uid=session.user.id, av=$('avatar'); av.classList.remove('hidden');
+  if(!session){ $('signinBtn').classList.remove('hidden'); draw(); return; }
+  SIGNED=true; var uid=session.user.id, av=$('avatar'); av.classList.remove('hidden'); $('rateChip').classList.remove('hidden');
   try{ var p=await sb.from('profiles').select('username,rating').eq('id',uid).single(); var prof=p.data||{};
-    var name=prof.username||(session.user.email||'Player').split('@')[0];
-    av.textContent=name.charAt(0).toUpperCase(); $('hello').textContent='Hi, '+name; $('hello').classList.remove('hidden');
-    $('rN').textContent=prof.rating!=null?prof.rating:1500; } catch(e){}
-  try{ var br=await sb.from('game_ratings').select('rating').eq('user_id',uid).eq('game_type','backgammon').maybeSingle();
-    $('rB').textContent=(br&&br.data&&br.data.rating!=null)?br.data.rating:1500; }catch(e){ $('rB').textContent='1500'; }
-  $('ratings').classList.remove('hidden');
-  try{ var g=await sb.from('games').select('result,is_mars,rating_delta,game_type,opponent').eq('user_id',uid).order('created_at',{ascending:false}).limit(1);
-    if(g.error) g=await sb.from('games').select('result,is_mars,rating_delta').eq('user_id',uid).order('created_at',{ascending:false}).limit(1);
-    if(g.data&&g.data.length&&!g.data[0].opponent) LAST=g.data[0]; }catch(e){}
-  if(!LAST) LAST=lastLocal();
-  hero(); lastCard();
+    av.textContent=(prof.username||(session.user.email||'P')).charAt(0).toUpperCase(); RATE.narde=prof.rating!=null?prof.rating:1500; }catch(e){}
+  try{ var br=await sb.from('game_ratings').select('rating').eq('user_id',uid).eq('game_type','backgammon').maybeSingle(); RATE.bg=(br&&br.data&&br.data.rating!=null)?br.data.rating:1500; }catch(e){ RATE.bg=1500; }
+  try{ var g=await sb.from('games').select('result,is_mars,rating_delta,game_type,opponent,created_at').eq('user_id',uid).order('created_at',{ascending:false}).limit(10);
+    if(g.error) g=await sb.from('games').select('result,is_mars,rating_delta,created_at').eq('user_id',uid).order('created_at',{ascending:false}).limit(10);
+    GAMES=(g.data||[]).map(function(x){ if(!x.game_type) x.game_type='narde'; return x; }); }catch(e){}
+  draw();
 }
-hero();
+draw();
 UI.nav('home');
 init();
 </script>

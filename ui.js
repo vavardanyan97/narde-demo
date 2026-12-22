@@ -14,7 +14,9 @@
     review:'<path d="M4 19V5M4 19h16" stroke-linecap="round"/><path d="M7 15l4-5 3 3 5-6" stroke-linecap="round" stroke-linejoin="round"/>',
     chev:'<path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/>',
     star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" stroke-linejoin="round"/>',
-    lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'
+    lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+    puzzle:'<path d="M9 3.5h6v3a2 2 0 1 0 4 0v-.5h1.5V12h-3a2 2 0 1 0 0 4h3v4.5H15v-3a2 2 0 1 0-4 0v3H3.5V15h3a2 2 0 1 0 0-4h-3V3.5H9z" stroke-linejoin="round"/>',
+    code:'<rect x="3" y="7" width="18" height="10" rx="2.5"/><path d="M7 12h.01M11 12h.01M15 12h.01" stroke-width="3" stroke-linecap="round"/>'
   };
   function icon(n,cls){ return '<svg'+(cls?' class="'+cls+'"':'')+' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">'+(I[n]||'')+'</svg>'; }
   function nav(on){
@@ -32,5 +34,19 @@
   function describe(s){ return 'vs '+lvlName(s.lvl)+' engine · '+(s.to>1?('you '+s.sy+', engine '+s.se+' · first to '+s.to):'single game')+' · '+ago(s.at); }
   function resumeUrl(kind,s){ return (kind==='bg'?'bg_game.html':'game.html')+'?resume=1&lvl='+encodeURIComponent(s.lvl)+'&to='+encodeURIComponent(s.to); }
   function learnDone(kind){ try{ return JSON.parse(localStorage.getItem('learn_done_'+kind)||'[]').length; }catch(e){ return 0; } }
-  window.UI={ icon:icon, nav:nav, guest:guest, saved:saved, describe:describe, resumeUrl:resumeUrl, lvlName:lvlName, learnDone:learnDone };
+  /* a small picture of a Long Narde position (same orientation as the game: your head top right) */
+  function miniBoard(pts,W,H){ W=W||132; H=H||88; var pw=(W-14)/12, half=(H-6)/2, o='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" aria-hidden="true">';
+    o+='<rect width="'+W+'" height="'+H+'" rx="8" fill="#3a2716"/><rect x="'+(3+pw*6)+'" y="3" width="8" height="'+(H-6)+'" fill="#21160d"/>';
+    function px(i){ return 3+i*pw+(i>=6?8:0); }
+    for(var i=0;i<12;i++){ var x=px(i), c1=i%2?'#6e4124':'#c99a5e', c2=i%2?'#c99a5e':'#6e4124';
+      o+='<path d="M'+x+' 3 L'+(x+pw)+' 3 L'+(x+pw/2)+' '+(3+half*.8)+'Z" fill="'+c1+'"/>';
+      o+='<path d="M'+x+' '+(H-3)+' L'+(x+pw)+' '+(H-3)+' L'+(x+pw/2)+' '+(H-3-half*.8)+'Z" fill="'+c2+'"/>'; }
+    var r=Math.min(pw*0.42,4.6);
+    for(var p=0;p<24;p++){ var v=pts[p]; if(!v) continue; var n=Math.abs(v), top=p>=12, col=top?(p-12):(11-p), cx=px(col)+pw/2, fill=v>0?'#f3ead6':'#1d1e22', st=v>0?'#b9a377':'#000';
+      for(var k=0;k<Math.min(n,5);k++){ var cy=top?(3+r+k*r*1.9):(H-3-r-k*r*1.9); o+='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+fill+'" stroke="'+st+'" stroke-width=".6"/>'; }
+      if(n>5){ var ty=top?(3+r+4*r*1.9):(H-3-r-4*r*1.9); o+='<text x="'+cx+'" y="'+(ty+2.6)+'" font-size="6.5" font-weight="800" text-anchor="middle" fill="'+(v>0?'#2a251d':'#ece8df')+'" font-family="Manrope,sans-serif">'+n+'</text>'; } }
+    return o+'</svg>'; }
+  function today(){ var d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+  function dailyIndex(n){ var d=new Date(); return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000)%n; }
+  window.UI={ miniBoard:miniBoard, today:today, dailyIndex:dailyIndex, icon:icon, nav:nav, guest:guest, saved:saved, describe:describe, resumeUrl:resumeUrl, lvlName:lvlName, learnDone:learnDone };
 })();
