@@ -51,7 +51,7 @@
     return out; }
 
   // ---- features (same as C++ encode in cpp/bg/bgnet.hpp) ----
-  var NF = 212, NOUT = 5, X = new Float32Array(NF);
+  var NF = 224, NOUT = 5, X = new Float32Array(NF);
   function srcOk(b, o, src) { if (src > 24) return false; if (b.c[o][24]) return src === 24; return src < 24 && b.c[o][src] > 0; }
   function shots(b, s) { var o = 1 - s, blot = [], i;
     for (i = 0; i < 24; i++) if (b.c[s][i] === 1 && blot.length < 15) blot.push(23 - i);
@@ -66,6 +66,26 @@
   function longestPrime(b, s) { var best = 0, run = 0; for (var i = 0; i < 24; i++) { if (b.c[s][i] >= 2) { if (++run > best) best = run; } else run = 0; } return best; }
   function contact(b, s) { var o = 1 - s, mb = -1, ob = -1, i; for (i = 24; i >= 0; i--) if (b.c[s][i]) { mb = i; break; } for (i = 24; i >= 0; i--) if (b.c[o][i]) { ob = i; break; }
     return mb >= 0 && ob >= 0 && mb + ob > 23; }
+  // ---- v2 strategic terms, for side t in t's own frame (same as C++ bgnet.hpp) ----
+  function omade(b, t, i) { return i >= 0 && i < 24 && b.c[1 - t][23 - i] >= 2; }
+  function escapes(b, t) { var i = -1, k, j; for (k = 24; k >= 0; k--) if (b.c[t][k]) { i = k; break; }
+    if (i < 6) return 36;
+    var low = -1; for (j = i - 1; j >= Math.max(0, i - 12); j--) if (omade(b, t, j)) low = j;
+    var landOk = function (j) { return j >= 0 && !omade(b, t, j); }, esc = function (j) { return landOk(j) && (low < 0 || j < low); };
+    var n = 0;
+    for (var d1 = 1; d1 <= 6; d1++) for (var d2 = 1; d2 <= 6; d2++) { var e = false;
+      if (d1 !== d2) e = esc(i - d1) || esc(i - d2) || ((landOk(i - d1) || landOk(i - d2)) && esc(i - d1 - d2));
+      else for (var m = 1; m <= 4; m++) { j = i - d1 * m; if (!landOk(j)) break; if (esc(j)) { e = true; break; } }
+      if (e) n++; }
+    return n; }
+  function rear(b, t) { for (var k = 24; k >= 0; k--) if (b.c[t][k]) return k; return -1; }
+  function primeInFront(b, t) { var io = rear(b, 1 - t); if (io < 0) return 0; var k = io === 24 ? -1 : 23 - io, run = 0;
+    for (var j = k + 1; j < 24 && b.c[t][j] >= 2; j++) run++; return run; }
+  function trapped(b, t) { var n = 0; for (var i = 1; i < 25; i++) { if (!b.c[t][i]) continue; var run = 0; for (var j = i - 1; j >= 0 && omade(b, t, j); j--) run++; if (run >= 4) n += b.c[t][i]; } return n; }
+  function behindPips(b, t) { var io = rear(b, 1 - t); if (io < 0) return 0; var k = io === 24 ? -1 : 23 - io, p = 0;
+    for (var i = 24; i >= 0; i--) if (i > k && b.c[t][i]) p += (i - k) * b.c[t][i]; return p; }
+  function blots(b, t) { var n = 0; for (var i = 0; i < 24; i++) if (b.c[t][i] === 1) n++; return n; }
+  function enterFail(b, t) { if (!b.c[t][24]) return 0; var cl = 0; for (var i = 18; i < 24; i++) if (omade(b, t, i)) cl++; return (cl / 6) * (cl / 6); }
   function encode(b, s) { var o = 1 - s, x = X, i = 0, p, n;
     for (var side = 0; side < 2; side++) { var c = b.c[side ? o : s];
       for (p = 0; p < 24; p++) { n = c[p]; x[i++] = n >= 1 ? 1 : 0; x[i++] = n >= 2 ? 1 : 0; x[i++] = n >= 3 ? 1 : 0; x[i++] = n > 3 ? (n - 3) / 2 : 0; } }
@@ -78,11 +98,14 @@
     var as = 0, ao = 0; for (p = 18; p < 24; p++) { if (b.c[s][p] >= 2) as++; if (b.c[o][p] >= 2) ao++; } x[i++] = as / 3; x[i++] = ao / 3;
     var ws = 0, wo = 0; for (p = 0; p < 24; p++) { if (b.c[s][p] > 1) ws += b.c[s][p] - 1; if (b.c[o][p] > 1) wo += b.c[o][p] - 1; }
     x[i++] = (15 - off(b, s) - b.c[s][24] - ws) / 15; x[i++] = (15 - off(b, o) - b.c[o][24] - wo) / 15;
+    for (var q = 0; q < 2; q++) { var t = q ? o : s; x[i++] = enterFail(b, t); x[i++] = escapes(b, t) / 36; x[i++] = primeInFront(b, t) / 6;
+      x[i++] = trapped(b, t) / 15; x[i++] = behindPips(b, t) / 100; x[i++] = blots(b, t) / 5; }
     return x; }
 
   var NET = null, HID = null;
-  function setWeights(w) { if (w.nf !== NF || w.nout !== NOUT) throw new Error('backgammon engine: wrong weights shape');
-    NET = { H: w.h, W1: Float32Array.from(w.W1), b1: Float32Array.from(w.b1), W2: Float32Array.from(w.W2), b2: Float32Array.from(w.b2), version: w.version || 1 };
+  function setWeights(w) { if (w.nf > NF || w.nout !== NOUT) throw new Error('backgammon engine: wrong weights shape');
+    var W1 = new Float32Array(NF * w.h); W1.set(w.W1);   // an older net with fewer inputs: the new ones get weight 0
+    NET = { H: w.h, W1: W1, b1: Float32Array.from(w.b1), W2: Float32Array.from(w.W2), b2: Float32Array.from(w.b2), version: w.version || 1 };
     HID = new Float32Array(w.h); }
   // [win, gammon win, backgammon win, gammon loss, backgammon loss] for s, who just moved
   function probs(b, s) { var x = encode(b, s), H = NET.H, W1 = NET.W1, hid = HID, h, i;

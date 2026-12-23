@@ -308,7 +308,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <script src="board.js"></script>
-<script src="bg_engine.js"></script>
+<script src="bg_engine.js?v=2"></script>
 <script>
 "use strict";
 /* Backgammon vs the engine. Standard short backgammon: hitting, the bar,
@@ -354,7 +354,7 @@ function levelName(l){ return l==='easy'?'Easy':(l==='hard'?'Hard':'Medium'); }
    48.2% against GNU Backgammon's 0-ply level. */
 var LEVELS={ easy:{ply:1,noise:0.25}, medium:{ply:1,noise:0.06}, hard:{ply:2,noise:0,budgetMs:600} };
 var NET_READY=false;
-BG.load('bg_engine.json').then(function(){ NET_READY=true; ENGINE_VERSION=BG.version(); setOppSub(); }).catch(function(){});
+BG.load('bg_engine.json?v=2').then(function(){ NET_READY=true; ENGINE_VERSION=BG.version(); setOppSub(); }).catch(function(){});
 function setOppSub(){ var e=document.getElementById('oppSub'); if(e) e.textContent=BOT_LEVEL==='easy'?'Easy level · plays loosely':(BOT_LEVEL==='hard'?'Hard level · strongest':'Medium level · solid'); }
 function fallbackChoose(bd,s,dice){ var tv=BG.generate(bd,s,dice[0],dice[1]); if(!tv.length) return null; var bi=0,bv=-1e9;
   tv.forEach(function(t,i){ var v=-BG.pip(t.board,s)+3*BG.pip(t.board,1-s); if(v>bv){ bv=v; bi=i; } }); return tv[bi]; }
