@@ -27,7 +27,7 @@ export function replayNarde(V3, turns, opts = {}) {
     catch (e) { return { ok: false, error: `turn ${i}: bad move`, board: bd, steps }; }
     if (!(t.m || []).length) { if (legal.length) return { ok: false, error: `turn ${i}: passed with a legal move`, board: bd, steps }; }
     else if (!legal.some(o => V3.key(o.board) === V3.key(after))) return { ok: false, error: `turn ${i}: illegal move for ${d}`, board: bd, steps };
-    steps.push({ i, p: t.p, pl, dice: d.slice(), hl, before: bd, after, nLegal: legal.length });
+    steps.push({ i, p: t.p, pl, dice: d.slice(), hl, before: bd, after, nLegal: legal.length, moved: { 1: moved[1], '-1': moved[-1] } });
     moved[pl] = true; bd = after;
   }
   return { ok: true, board: bd, steps };
