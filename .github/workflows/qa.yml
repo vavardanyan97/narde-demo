@@ -53,7 +53,7 @@ jobs:
       - run: npm ci || npm install
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test -c playwright.live.config.js
-        env: { LIVE_URL: 'https://narde-demo.vercel.app' }
+        env: { LIVE_URL: 'https://narde-demo.vercel.app', EXPECT_HEADERS: '1' }
       - uses: actions/upload-artifact@v4
         if: failure()
         with: { name: live-report, path: tests/playwright-report-live }
