@@ -103,5 +103,20 @@
       document.addEventListener('keydown',key); document.body.appendChild(w); ok.focus();
     });
   }
-  window.NB={ confirm:confirmBox, geom:geom, fit:fit, menu:menu, styleSwatches:styleSwatches, numbersToggle:numbersToggle, theme:theme };
+  /* a sheet with a few named choices; resolves with the chosen value, or null if closed */
+  function choose(title, text, choices){
+    return new Promise(function(resolve){
+      var w=document.createElement('div'); w.className='nbmenu show nbconfirm nbchoose';
+      w.innerHTML='<div class="sheet" role="alertdialog" aria-modal="true"><div class="ct"></div><div class="cx"></div><div class="cb"></div></div>';
+      w.querySelector('.ct').textContent=title; w.querySelector('.cx').textContent=text||'';
+      var cb=w.querySelector('.cb'), first=null;
+      function done(v){ w.remove(); document.removeEventListener('keydown',key); resolve(v); }
+      function key(e){ if(e.key==='Escape') done(null); }
+      (choices||[]).forEach(function(c){ var b=document.createElement('button'); b.type='button'; b.className='mi '+(c.primary?'ok':'cancel')+(c.danger?' danger':'');
+        b.textContent=c.label; b.setAttribute('data-v',c.value); b.addEventListener('click',function(){ done(c.value); }); cb.appendChild(b); if(c.primary) first=b; });
+      w.addEventListener('click',function(e){ if(e.target===w) done(null); });
+      document.addEventListener('keydown',key); document.body.appendChild(w); if(first) first.focus();
+    });
+  }
+  window.NB={ confirm:confirmBox, choose:choose, geom:geom, fit:fit, menu:menu, styleSwatches:styleSwatches, numbersToggle:numbersToggle, theme:theme };
 })();

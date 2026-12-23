@@ -508,19 +508,21 @@ function showOpening(youDie,engDie,starter,done){ var ov=document.getElementById
       sy.classList.toggle('win',starter===YOU); se.classList.toggle('win',starter===ENG);
       document.getElementById('openResult').textContent=starter===YOU?'You go first with '+youDie+'-'+engDie:'Engine goes first with '+engDie+'-'+youDie;
       later(function(){ ov.classList.remove('show'); if(done) done(); },1600); } },70); }
-function onRoll(){ if(G.turn!==YOU||G.dice||G.animating) return; var d=[rnd6(),rnd6()]; G.dice=d; animateRoll(function(){ beginHumanMoves(d); }); }
+/* dice are saved the moment they are rolled, so reloading can't buy a better roll */
+function onRoll(){ if(G.turn!==YOU||G.dice||G.animating) return; var d=[rnd6(),rnd6()]; G.dice=d; saveProgress(); animateRoll(function(){ beginHumanMoves(d); }); }
 function startHumanTurn(dice){ G.dice=dice; renderDice(); beginHumanMoves(dice); }
 function beginHumanMoves(dice){ G.prefix=[]; G.selected=null; G.turnStart=BG.clone(G.board);
   /* BG.generate keeps one move order per final position, so with 4-2 a turn that starts with the 2 could be missing.
      Generating with the dice both ways round lets you play them in either order. */
   G.seqs=dice[0]===dice[1]?BG.generate(G.board,YOU,dice[0],dice[1]):BG.generate(G.board,YOU,dice[0],dice[1]).concat(BG.generate(G.board,YOU,dice[1],dice[0])); G.maxLen=G.seqs.length?G.seqs[0].moves.length:0;
-  if(!G.seqs.length){ logTurn(YOU,dice,[]); toast('No legal move: you lose this turn'); G.turn=ENG; render(); later(function(){ G.dice=null; startBotTurn(); },1300); return; }
+  if(!G.seqs.length){ logTurn(YOU,dice,[]); toast('No legal move: you lose this turn'); G.turn=ENG; G.dice=null; saveProgress(); G.dice=dice; render(); later(function(){ G.dice=null; startBotTurn(); },1300); return; }
   // the bar checker is the only one that can move: select it for you
   if(G.board.c[YOU][24]) G.selected=24;
   render(); }
 function onUndo(){ if(!G.turnStart) return; G.board=BG.clone(G.turnStart); G.prefix=[]; G.selected=G.board.c[YOU][24]?24:null; render(); }
-function finishHumanTurn(){ G.turn=ENG; G.dice=null; G.seqs=[]; G.prefix=[]; render(); later(startBotTurn,450); }
-function startBotTurn(given){ var dice=given||[rnd6(),rnd6()]; G.dice=dice; G.lastBot=null; showThinking(true);
+/* your finished move is saved before the engine answers, so reloading can't take it back */
+function finishHumanTurn(){ G.turn=ENG; G.dice=null; G.seqs=[]; G.prefix=[]; saveProgress(); render(); later(startBotTurn,450); }
+function startBotTurn(given){ var dice=given||[rnd6(),rnd6()]; G.dice=dice; G.lastBot=null; saveProgress(); showThinking(true);
   var go=function(){ later(function(){ var chosen=chooseBotMove(G.board,ENG,dice); showThinking(false);
       if(!chosen){ logTurn(ENG,dice,[]); afterBot(); return; } logTurn(ENG,dice,chosen.moves); G.lastBot=chosen.moves; playBotSequence(chosen.moves,afterBot); },60); };
   if(given){ renderDice(); go(); } else animateRoll(go); }
@@ -532,17 +534,25 @@ function flashMove(s){ if(s.to<0) return; var cell=cellEls[23-s.to].el; cell.cla
   setTimeout(function(){ cell.classList.remove('flash'); cell.classList.remove('hitflash'); },520); }
 function flashCell(phys){ var cell=cellEls[phys].el; cell.classList.add('hitflash'); setTimeout(function(){ cell.classList.remove('hitflash'); },520); }
 function afterBot(){ if(BG.result(G.board,ENG)) return endGame(ENG); G.turn=YOU; G.dice=null; G.seqs=[]; G.prefix=[]; saveProgress(); render(); later(maybeAutoRoll,600); }
-/* the game in progress is kept on this device at the start of each of your turns */
+/* the game in progress is kept on this device after every roll and every move, until it is
+   finished or resigned; a game with no moves yet isn't kept and can be dropped freely */
 var SAVE_KEY='bg_saved';
 function saveProgress(){ if(gameOver||!G||!G.log||!G.log.length) return;
-  try{ localStorage.setItem(SAVE_KEY,JSON.stringify({ c:G.board.c, log:G.log, flags:G.flags||[], lastBot:G.lastBot||null, sy:SCORE_YOU, se:SCORE_ENG, to:MATCH_TARGET, lvl:BOT_LEVEL, at:Date.now() })); }catch(e){} }
+  try{ localStorage.setItem(SAVE_KEY,JSON.stringify({ c:G.board.c, turn:G.turn, dice:G.dice?G.dice.slice():null,
+    log:G.log, flags:G.flags||[], lastBot:G.lastBot||null, sy:SCORE_YOU, se:SCORE_ENG, to:MATCH_TARGET, lvl:BOT_LEVEL, at:Date.now() })); }catch(e){} }
 function clearProgress(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
-function restoreGame(){ var s=null; try{ s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); }catch(e){}
-  if(!s||!s.c||!s.log) return false;
+function readSaved(){ try{ var s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); return (s&&s.c&&s.log&&s.log.length)?s:null; }catch(e){ return null; } }
+function restoreGame(){ var s=readSaved();
+  if(!s) return false;
   GEN++; gameOver=false; document.getElementById('overlay').classList.remove('show');
   G={board:{c:[s.c[0].slice(),s.c[1].slice()]},turn:YOU,dice:null,seqs:[],prefix:[],selected:null,turnStart:null,maxLen:0,animating:false,log:s.log,flags:s.flags||[],lastBot:s.lastBot};
   SCORE_YOU=s.sy||0; SCORE_ENG=s.se||0; var sc=document.getElementById('score'); if(sc) sc.textContent=SCORE_YOU+' — '+SCORE_ENG;
-  showThinking(false); render(); later(maybeAutoRoll,500); return true; }
+  showThinking(false); render();
+  /* carry on exactly where it stopped: the engine's turn with its saved dice, or your saved roll */
+  var savedDice=(s.dice&&s.dice.length===2)?s.dice.slice():null;
+  if(s.turn===ENG) later(function(){ startBotTurn(savedDice||undefined); },500);
+  else later(function(){ if(savedDice) startHumanTurn(savedDice); else maybeAutoRoll(); },500);
+  return true; }
 function showThinking(on){ document.getElementById('oppThink').style.display=on?'inline':'none'; }
 var toastT=null; function toast(m){ var l=document.getElementById('tlabel'); if(!l) return; l.textContent=m; }
 
@@ -601,7 +611,22 @@ NB.menu(document.getElementById('menuBtn'),[
   {icon:'book',label:'How to play',href:'learn.html?game=bg'},
   {icon:'home',label:'Home',href:'home.html'}
 ]);
-if(!(new URLSearchParams(location.search).get('resume')==='1' && restoreGame())) newGame();
+/* One unfinished game at a time: opening a new game while one is saved asks
+   whether to continue it or resign it, so a lost position can't just be left behind. */
+(function(){
+  var q=new URLSearchParams(location.search);
+  if(q.get('resume')==='1' && restoreGame()){ if(q.get('resign')==='1') endGame(ENG,{resign:true}); return; }
+  var s=readSaved(); if(!s){ newGame(); return; }
+  var score=s.to>1?(' You '+(s.sy||0)+', engine '+(s.se||0)+', first to '+s.to+'.'):'';
+  NB.choose('You have an unfinished game', 'Backgammon against the '+levelName(s.lvl)+' engine.'+score+' Continue it, or resign it and start a new one? Resigning counts as a loss.',
+    [{label:'Resign it',value:'resign',danger:true},{label:'Continue',value:'continue',primary:true}]).then(function(v){
+      /* the saved game keeps its own level and match length */
+      if(s.lvl!==BOT_LEVEL || (s.to||MATCH_TARGET)!==MATCH_TARGET){
+        location.replace('bg_game.html?resume=1&lvl='+encodeURIComponent(s.lvl)+'&to='+encodeURIComponent(s.to)+(v==='resign'?'&resign=1':'')); return; }
+      if(!restoreGame()){ newGame(); return; }
+      if(v==='resign') endGame(ENG,{resign:true});
+    });
+})();
 /* back goes where you came from (Play or Home) */
 document.getElementById('backBtn').addEventListener('click',function(e){ try{ if(document.referrer && new URL(document.referrer).origin===location.origin && history.length>1){ e.preventDefault(); history.back(); } }catch(err){} });
 /* tap a pip count to see what it means */
