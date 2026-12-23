@@ -41,6 +41,8 @@ alter table public.game_logs add column if not exists resigned boolean not null 
 alter table public.game_logs add column if not exists opponent_id uuid;
 alter table public.game_logs add column if not exists match_id uuid;
 alter table public.game_logs add column if not exists meta jsonb not null default '{}'::jsonb;
+-- logs from before this file: the score is known from the mars flag
+update public.game_logs set points = case when is_mars then 2 else 1 end where points is null;
 do $$ begin
   alter table public.game_logs add constraint game_logs_source_ok check (source in ('computer', 'online'));
 exception when duplicate_object then null; end $$;
