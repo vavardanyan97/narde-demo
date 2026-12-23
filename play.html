@@ -45,6 +45,10 @@
     <button data-g="bg" role="tab">Backgammon</button>
   </div>
 
+  <a class="cont hidden" id="liveCard" href="online.html">
+    <div class="grow"><div class="rt">Your online game is on</div><div class="rs" id="liveSub" style="color:var(--text2)"></div></div>
+    <span class="go">Back to it</span>
+  </a>
   <a class="cont hidden" id="contCard" href="#"><div class="grow"><div class="rt">Your game is waiting</div><div class="rs" id="contSub" style="color:var(--text2)"></div></div><span class="go">Continue</span></a>
 
   <div class="sl">The computer</div>
@@ -87,7 +91,15 @@ document.querySelectorAll('.gseg button').forEach(function(b){ b.addEventListene
 $('joinBtn').addEventListener('click',function(){ var c=($('code').value||'').trim().toUpperCase(); if(c.length<4){ $('code').focus(); return; } location.href=SIGNED?'online.html?join='+encodeURIComponent(c):'auth.html?mode=signin'; });
 $('code').addEventListener('keydown',function(e){ if(e.key==='Enter') $('joinBtn').click(); });
 UI.nav('play'); draw();
-if(sb) sb.auth.getSession().then(function(r){ SIGNED=!!(r.data&&r.data.session); draw(); }).catch(function(){});
+/* an online game in progress has a clock running, so it comes before everything else */
+function liveText(m,uid){ var me=m.white_id===uid?1:-1, mine=m.turn===me;
+  if(!mine||!m.turn_started_at||m.move_ms==null||!m.bank) return mine?'Your move':'Your opponent\u2019s move · '+(m.is_rated?'ranked':'with a friend');
+  var left=m.move_ms+(m.bank[String(me)]||0)-(Date.now()-Date.parse(m.turn_started_at)), t=Math.max(0,Math.round(left/1000));
+  return 'Your move · '+Math.floor(t/60)+':'+(t%60<10?'0':'')+(t%60)+' left on your clock'; }
+async function showLive(uid){ try{ var r=await sb.from('matches').select('id,white_id,black_id,turn,is_rated,turn_started_at,move_ms,bank,status').eq('status','active')
+    .or('white_id.eq.'+uid+',black_id.eq.'+uid).order('created_at',{ascending:false}).limit(1);
+  var m=r&&r.data&&r.data[0], c=document.getElementById('liveCard'); if(!c) return; c.classList.toggle('hidden',!m); if(m) document.getElementById('liveSub').textContent=liveText(m,uid); }catch(e){} }
+if(sb) sb.auth.getSession().then(function(r){ SIGNED=!!(r.data&&r.data.session); draw(); if(SIGNED) showLive(r.data.session.user.id); }).catch(function(){});
 </script>
 </body>
 </html>
