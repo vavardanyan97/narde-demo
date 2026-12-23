@@ -314,7 +314,7 @@ var ENGINE_RATING=1600;
 if(sb){ sb.auth.getSession().then(function(r){
   if(r.data && r.data.session){ SB_UID=r.data.session.user.id;
     sb.from('profiles').select('username,rating,country').eq('id',SB_UID).single().then(function(p){
-      var e=document.querySelector('#youbar .rating'); if(e) e.textContent=(p.data && p.data.rating!=null)?p.data.rating:1500;
+      var e=document.querySelector('#youbar .rating'); if(e) e.textContent=((p.data && p.data.rating!=null)?p.data.rating:1500)+' · practice, not rated';
       if(p.data){ var nm=document.querySelector('#youbar .nm'); if(nm && p.data.username) nm.textContent=p.data.username;
         var av=document.getElementById('youAv'); if(av && p.data.username) av.textContent=p.data.username.charAt(0).toUpperCase();
         var fl=document.getElementById('youFlag'); if(fl && p.data.country){ fl.textContent=p.data.country; fl.style.display=''; } }
@@ -376,7 +376,7 @@ async function saveResult(youWon, mars){
     });
     if(res && res.data){
       var e=document.querySelector('#youbar .rating');
-      if(e && res.data.new_rating!=null) e.textContent=res.data.new_rating;
+      if(e && res.data.new_rating!=null) e.textContent=res.data.new_rating+(res.data.rated===false?' · practice, not rated':'');
     }
   }catch(e){}
 }

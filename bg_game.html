@@ -329,14 +329,14 @@ if(sb){ sb.auth.getSession().then(function(r){
       var fl=document.getElementById('youFlag'); if(p.data && fl && p.data.country){ fl.textContent=p.data.country; fl.style.display=''; } });
     // backgammon has its own rating, kept apart from the Long Narde rating
     sb.from('game_ratings').select('rating').eq('user_id',SB_UID).eq('game_type',GAME_TYPE).maybeSingle().then(function(p){
-      var e=document.getElementById('youRating'); if(e) e.textContent=(p && p.data && p.data.rating!=null)?p.data.rating:1500; });
+      var e=document.getElementById('youRating'); if(e) e.textContent='Practice · not rated'; });
   }
 }); }
 async function saveResult(youWon, points, resign){
   if(!sb || !SB_UID) return;
   // the server computes the backgammon rating (see supabase/game_ratings.sql); the client only reports the outcome
   try{ var res=await sb.rpc('submit_bg_result',{ p_won:!!youWon, p_points:points, p_level:BOT_LEVEL, p_engine_version:ENGINE_VERSION, p_resigned:!!resign });
-    if(res && res.data && res.data.new_rating!=null){ var e=document.getElementById('youRating'); if(e) e.textContent=res.data.new_rating; } }catch(e){}
+    if(res && res.data && res.data.new_rating!=null && res.data.rated!==false){ var e=document.getElementById('youRating'); if(e) e.textContent=res.data.new_rating; } }catch(e){}
   try{ await sb.from('game_logs').insert({ user_id:SB_UID, game_type:GAME_TYPE, engine_version:ENGINE_VERSION, result:youWon?'win':'loss', is_mars:points>=2, turns:G.log, flags:G.flags||[] }); }catch(e){}
 }
 

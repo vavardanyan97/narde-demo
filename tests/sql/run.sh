@@ -9,7 +9,7 @@ psql -v ON_ERROR_STOP=1 -qc "create database $DB" postgres
 trap 'psql -qc "drop database if exists $DB" postgres >/dev/null' EXIT
 run() { psql -v ON_ERROR_STOP=1 -q -X -d "$DB" -f "$1" >/dev/null; echo "ran $1"; }
 run tests/sql/00_mock_supabase.sql
-for i in 1 2; do run supabase/game_ratings.sql; run supabase/security_hardening.sql; run supabase/security_matches.sql; done
+for i in 1 2; do run supabase/game_ratings.sql; run supabase/security_hardening.sql; run supabase/security_matches.sql; run supabase/unrated_engine_games.sql; done
 psql -v ON_ERROR_STOP=1 -X -d "$DB" -f supabase/security_audit.sql >/dev/null && echo "ran supabase/security_audit.sql (read-only)"
 psql -v ON_ERROR_STOP=1 -X -q -d "$DB" -f tests/sql/10_checks.sql | grep -i "passed\|fail"
 

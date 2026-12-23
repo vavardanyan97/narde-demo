@@ -60,3 +60,13 @@ test('the finished game opens on the backgammon review page', async ({ page }) =
   await page.goto('/bg_review.html');
   await expect(page.locator('#mlist')).not.toContainText('Play a backgammon game');
 });
+
+test('engine games are practice: the strip says not rated before and after the game', async ({ page, sb }) => {
+  sb.rpc.submit_bg_result = { new_rating: 1500, delta: 0, rated: false, recorded: true };
+  await page.signIn();
+  await page.goto('/bg_game.html?lvl=hard&to=5');
+  await expect(page.locator('#youRating')).toHaveText('Practice · not rated');
+  await lastChecker(page, { 5: 10 });
+  await expect.poll(() => rpc(sb).length).toBe(1);
+  await expect(page.locator('#youRating')).toHaveText('Practice · not rated');
+});

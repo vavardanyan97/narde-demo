@@ -129,10 +129,10 @@ function draw(){
     $('dailyPic').innerHTML=UI.miniBoard(p.pts,118,80); $('dailyS').textContent='You rolled '+p.dice[0]+'-'+p.dice[1]+'. One move is clearly best.';
     $('dailyDone').classList.toggle('hidden',!st); $('dailyDone').textContent=st==='solved'?'Solved today':'Seen today'; }
   // rating for the chosen game
-  if(SIGNED){ $('rateV').textContent=RATE[GAME]!=null?RATE[GAME]:'—'; $('rateL').textContent=GAME==='bg'?'backgammon':'narde rating'; }
+  if(SIGNED){ $('rateV').textContent=RATE.narde!=null?RATE.narde:'—'; $('rateL').textContent='narde rating'; $('rateChip').classList.toggle('hidden',GAME==='bg'); }
   // recent games
   var rows=mine.slice(0,3); $('recentBox').classList.toggle('hidden',!rows.length);
-  $('recent').innerHTML=rows.map(function(g,i){ var w=g.result==='win', d=g.rating_delta>0?'+'+g.rating_delta:(g.rating_delta||0);
+  $('recent').innerHTML=rows.map(function(g,i){ var w=g.result==='win', d=g.rating_delta?(g.rating_delta>0?'+'+g.rating_delta:g.rating_delta):'';
     var who=g.opponent?esc(g.opponent):'Computer', extra=g.is_mars?(GAME==='bg'?' · gammon':' · mars'):'';
     var href=(i===0&&!g.opponent)?(GAME==='bg'?'bg_review.html':'review.html'):'profile.html';
     return '<a class="gr" href="'+href+'"><span class="res '+(w?'w':'l')+'">'+(w?'Won':'Lost')+'</span><span class="o">'+who+extra+'</span><span class="dl tnum">'+d+'</span>'+UI.icon('chev','chev')+'</a>'; }).join('');

@@ -109,3 +109,15 @@ test('a bad level in the address falls back to a real level', async ({ page }) =
   await page.goto('/game.html?lvl=<script>&to=1');
   expect(await page.evaluate(() => BOT_LEVEL)).toMatch(/^(easy|medium|hard)$/);
 });
+
+test('engine games are practice: the strip says so, and the rating stays put after a win', async ({ page, sb }) => {
+  sb.profile.rating = 1555; sb.rpc.submit_game_result = { delta: 0, new_rating: 1555, rated: false, recorded: true };
+  await page.signIn();
+  await page.goto('/game.html?lvl=hard&to=5');
+  await expect(page.locator('#youbar .rating')).toHaveText('1555 · practice, not rated');
+  await setUpLastChecker(page, 0);
+  await page.locator('.chk.glow').first().click({ force: true });
+  await page.locator('#trayW').click({ force: true });
+  await expect.poll(() => rpcCalls(sb).length).toBe(1);
+  await expect(page.locator('#youbar .rating')).toHaveText('1555 · practice, not rated');
+});

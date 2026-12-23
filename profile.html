@@ -144,10 +144,7 @@
     if (p.country) { var fl = document.createElement("span"); fl.className = "flag"; fl.textContent = p.country; ne.appendChild(document.createTextNode(" ")); ne.appendChild(fl); }
     document.getElementById("nardeRating").innerHTML = 'Long Narde <b class="tnum">' + (p.rating != null ? p.rating : 1500) + '</b> · peak ' + (p.peak_rating != null ? p.peak_rating : (p.rating != null ? p.rating : 1500));
 
-    // backgammon keeps its own rating (game_ratings table), never mixed with the Narde one
-    try { var br = await sb.from("game_ratings").select("rating,peak_rating,games").eq("user_id", uid).eq("game_type", "backgammon").maybeSingle();
-      if (br && br.data) { var e = document.getElementById("bgRating"); e.style.display = "";
-        e.innerHTML = 'Backgammon <b class="tnum">' + br.data.rating + '</b> · peak ' + br.data.peak_rating + ' · ' + br.data.games + ' games'; } } catch (e) {}
+    // engine games are practice (Dec 23, 2026): backgammon has no rating until it can be played online
     var games = p.games || 0, wins = p.wins || 0;
     var winRate = games > 0 ? Math.round((wins / games) * 100) + "%" : "—";
     var stats = document.querySelectorAll(".stats .stat .v");
@@ -166,7 +163,7 @@
       var linked = {};
       list.innerHTML = rows.map(function(g){
         var w = g.result === "win";
-        var delta = g.rating_delta > 0 ? "+" + g.rating_delta : (g.rating_delta || 0);
+        var delta = g.rating_delta ? (g.rating_delta > 0 ? "+" + g.rating_delta : g.rating_delta) : "";
         var bg = g.game_type === "backgammon";
         var kind = bg ? "bg" : "narde", canReview = !g.opponent && !linked[kind]; if (canReview) linked[kind] = 1;
         var oppName = String(g.opponent || (bg ? "Backgammon Engine" : "Narde Engine")).replace(/[&<>"']/g, function(c){ return "&#" + c.charCodeAt(0) + ";"; });
