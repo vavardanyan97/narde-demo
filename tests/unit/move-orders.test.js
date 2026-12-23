@@ -76,6 +76,15 @@ test('4-2: either die can go first, and a checker can use both in either order',
   for (const m of ['13/9', '13/11', '8/4', '8/6', '6/2', '6/4', '24/20', '24/22']) assert.ok(first.includes(m), m);
 });
 
+test('6-2 mid-turn: after 21/15 with the 6, 23/21 with the 2 is still offered', () => {
+  // 21/15 then 23/21 ends where 23/17/15 does, so the old list kept only one of them
+  const b = pos({ 23: 1, 21: 1, 6: 13 }, { 6: 15 });
+  const first = [{ from: 20, to: 14, die: 6 }];
+  const old = BG.generate(b, 0, 6, 2).concat(BG.generate(b, 0, 2, 6));
+  assert.ok(!pts(nextMoves(old, first)).includes('23/21'), 'the old list hid it');
+  assert.ok(pts(nextMoves(BG.turns(b, 0, 6, 2), first)).includes('23/21'));
+});
+
 test('order matters for a hit: 6-1 from the 8, hitting on the 7 only by playing the 1 first', () => {
   const b = pos({ 8: 1, 6: 14 }, { 6: 14, 18: 1 });   // opponent's 18 = my 7
   const seqs = BG.turns(b, 0, 6, 1);
