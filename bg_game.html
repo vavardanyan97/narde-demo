@@ -223,8 +223,8 @@
 <body data-nums>
 <div class="app">
   <div class="topbar">
-    <a class="icbtn" href="home.html?game=bg" aria-label="Back">‹</a>
-    <div class="tbtitle"><div class="ov" id="matchlbl">Backgammon · Match to 5</div><div class="sc tnum" id="score">0 — 0</div></div>
+    <a class="icbtn" id="backBtn" href="home.html" aria-label="Back">‹</a>
+    <div class="tbtitle"><div class="ov" id="matchlbl">&nbsp;</div><div class="sc tnum" id="score">0 — 0</div></div>
     <button class="icbtn nbmore" id="menuBtn" aria-label="Game menu">⋯</button>
   </div>
 
@@ -486,7 +486,7 @@ function later(f,ms){ var g=GEN; return setTimeout(function(){ if(g===GEN) f(); 
 function liveInterval(f,ms){ var g=GEN, iv=setInterval(function(){ if(g!==GEN){ clearInterval(iv); return; } f(iv); },ms); return iv; }
 var G;
 function logTurn(s,dice,moves){ if(!G||!G.log) return; G.log.push({ p:s===YOU?'you':'engine', d:dice?dice.slice():[], m:(moves||[]).map(function(m){ return {f:m.from,t:m.to,d:m.die,h:m.hit?1:0}; }) }); }
-function newGame(){ G={board:BG.initial(),turn:YOU,dice:null,seqs:[],prefix:[],selected:null,turnStart:null,maxLen:0,animating:false,log:[],flags:[]};
+function newGame(){ clearProgress(); G={board:BG.initial(),turn:YOU,dice:null,seqs:[],prefix:[],selected:null,turnStart:null,maxLen:0,animating:false,log:[],flags:[]};
   GEN++; gameOver=false; document.getElementById('overlay').classList.remove('show'); showThinking(false); render(); later(doOpeningRoll,450); }
 /* Opening roll: each side rolls one die, ties re-roll; the higher side starts and plays those two dice. */
 function doOpeningRoll(){ var w,b; do{ w=rnd6(); b=rnd6(); }while(w===b); var starter=w>b?YOU:ENG;
@@ -522,7 +522,18 @@ function playBotSequence(moves,done){ G.animating=true; var i=0;
 function flashMove(s){ if(s.to<0) return; var cell=cellEls[23-s.to].el; cell.classList.add('flash'); if(s.hit) cell.classList.add('hitflash');
   setTimeout(function(){ cell.classList.remove('flash'); cell.classList.remove('hitflash'); },520); }
 function flashCell(phys){ var cell=cellEls[phys].el; cell.classList.add('hitflash'); setTimeout(function(){ cell.classList.remove('hitflash'); },520); }
-function afterBot(){ if(BG.result(G.board,ENG)) return endGame(ENG); G.turn=YOU; G.dice=null; G.seqs=[]; G.prefix=[]; render(); later(maybeAutoRoll,600); }
+function afterBot(){ if(BG.result(G.board,ENG)) return endGame(ENG); G.turn=YOU; G.dice=null; G.seqs=[]; G.prefix=[]; saveProgress(); render(); later(maybeAutoRoll,600); }
+/* the game in progress is kept on this device at the start of each of your turns */
+var SAVE_KEY='bg_saved';
+function saveProgress(){ if(gameOver||!G||!G.log||!G.log.length) return;
+  try{ localStorage.setItem(SAVE_KEY,JSON.stringify({ c:G.board.c, log:G.log, flags:G.flags||[], lastBot:G.lastBot||null, sy:SCORE_YOU, se:SCORE_ENG, to:MATCH_TARGET, lvl:BOT_LEVEL, at:Date.now() })); }catch(e){} }
+function clearProgress(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
+function restoreGame(){ var s=null; try{ s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); }catch(e){}
+  if(!s||!s.c||!s.log) return false;
+  GEN++; gameOver=false; document.getElementById('overlay').classList.remove('show');
+  G={board:{c:[s.c[0].slice(),s.c[1].slice()]},turn:YOU,dice:null,seqs:[],prefix:[],selected:null,turnStart:null,maxLen:0,animating:false,log:s.log,flags:s.flags||[],lastBot:s.lastBot};
+  SCORE_YOU=s.sy||0; SCORE_ENG=s.se||0; var sc=document.getElementById('score'); if(sc) sc.textContent=SCORE_YOU+' — '+SCORE_ENG;
+  showThinking(false); render(); later(maybeAutoRoll,500); return true; }
 function showThinking(on){ document.getElementById('oppThink').style.display=on?'inline':'none'; }
 var toastT=null; function toast(m){ var l=document.getElementById('tlabel'); if(!l) return; l.textContent=m; }
 
@@ -530,7 +541,7 @@ var toastT=null; function toast(m){ var l=document.getElementById('tlabel'); if(
 var gameOver=false, SCORE_YOU=0, SCORE_ENG=0;
 var MATCH_TARGET=(function(){ try{ var u=new URLSearchParams(location.search).get('to'); if(u) return Math.max(1,parseInt(u,10)||5);
   var s=localStorage.getItem('bg_match')||localStorage.getItem('narde_match'); return s?parseInt(s,10):5; }catch(e){ return 5; } })();
-function endGame(winner,opts){ if(gameOver) return; gameOver=true; GEN++; G.animating=true; G.dice=null;
+function endGame(winner,opts){ if(gameOver) return; gameOver=true; GEN++; clearProgress(); G.animating=true; G.dice=null;
   document.getElementById('overlay').classList.add('show'); showThinking(false);
   try{ var resign=!!(opts&&opts.resign), youWon=winner===YOU;
     var pts=resign?resignPoints(G.board,1-winner):Math.abs(BG.result(G.board,winner));
@@ -580,9 +591,15 @@ NB.menu(document.getElementById('menuBtn'),[
   {icon:'book',label:'How to play',href:'learn.html?game=bg'},
   {icon:'home',label:'Home',href:'home.html'}
 ]);
-newGame();
+if(!(new URLSearchParams(location.search).get('resume')==='1' && restoreGame())) newGame();
+/* back goes where you came from (Play or Home) */
+document.getElementById('backBtn').addEventListener('click',function(e){ try{ if(document.referrer && new URL(document.referrer).origin===location.origin && history.length>1){ e.preventDefault(); history.back(); } }catch(err){} });
+/* tap a pip count to see what it means */
+['youPip','oppPip'].forEach(function(id){ var el=document.getElementById(id); if(!el) return; el.setAttribute('role','button'); el.setAttribute('tabindex','0'); el.style.cursor='help';
+  el.addEventListener('click',function(){ var l=document.getElementById('tlabel'); if(l) l.textContent='Pips: how far a side still has to travel. Fewer is better.'; }); });
 setOppSub();
-(function(){ var m=document.getElementById('matchlbl'); if(m) m.textContent='Backgammon · '+(MATCH_TARGET===1?'1 game':'Match to '+MATCH_TARGET)+' · '+levelName(BOT_LEVEL); })();
+(function(){ var m=document.getElementById('matchlbl'); if(m) m.textContent='Backgammon · '+(MATCH_TARGET===1?'1 game':'First to '+MATCH_TARGET)+' · '+levelName(BOT_LEVEL);
+  var sc=document.getElementById('score'); if(sc && MATCH_TARGET===1) sc.textContent='vs the computer'; })();
 </script>
 </body>
 </html>

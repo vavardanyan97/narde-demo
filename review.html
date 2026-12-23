@@ -59,7 +59,7 @@
     box-shadow:0 10px 22px rgba(70,172,121,.3)}
 
   /* board (same look as game.html) */
-  .board{position:relative;display:flex;width:100%;height:min(76vw,320px);box-sizing:border-box;padding:8px;gap:7px;
+  .board{position:relative;display:flex;width:100%;height:min(76vw,320px,44vh);box-sizing:border-box;padding:8px;gap:7px;
     background:#241a11;border-radius:16px;border:1px solid #120c06;margin:10px 0 8px;
     box-shadow:inset 0 0 0 6px #1d150d, inset 0 2px 8px rgba(0,0,0,.5), 0 12px 30px rgba(0,0,0,.4)}
   .field{display:flex;flex-direction:column;flex:1;min-width:0;position:relative}
@@ -201,7 +201,7 @@
 
   <div class="ctrls">
     <button id="prevBtn" aria-label="Previous move">‹ Back</button>
-    <button id="replayBtn" aria-label="Pause or play the replay">⏸</button>
+    <button id="replayBtn" aria-label="Pause the replay"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
     <button id="nextBtn" aria-label="Next move">Next ›</button>
     <button id="mistBtn" class="mist" aria-label="Next mistake">Mistake ›</button>
   </div>
@@ -245,11 +245,11 @@
   }
 
   if(!game || !game.log || !game.log.length){
-    $('resultLine').textContent = 'No game yet';
-    var start = { pts: new Array(24).fill(0), off: {} }; start.pts[23]=15; start.pts[11]=-15; start.off[WHITE]=0; start.off[BLACK]=0; draw(start);
-    $('infoTitle').textContent = 'Play a game first';
-    $('infoText').textContent = 'Finish a game against the engine, then tap Review to step through every move.';
-    ['prevBtn','replayBtn','nextBtn','mistBtn'].forEach(function(id){ $(id).disabled = true; });
+    document.querySelectorAll('.acc,.strip,.board,.info,.ctrls').forEach(function(e){ e.style.display='none'; });
+    var em=document.createElement('div'); em.className='empty-r';
+    em.innerHTML='<div style="width:46px;height:46px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 38% 30%,#f5edda,#d7c8a6 82%);box-shadow:0 6px 16px rgba(0,0,0,.45)"></div><div style="font-size:18px;font-weight:800;margin-top:10px">No game to review yet</div><div style="color:var(--muted);font-size:14px;font-weight:600;margin:8px 20px 22px;line-height:1.45">Finish a game against the computer and every move you made gets a grade here.</div><a href="play.html" style="display:flex;height:48px;border-radius:12px;align-items:center;justify-content:center;background:linear-gradient(180deg,#54bd87,#3f9d6e);color:#0e1411;font-weight:800;text-decoration:none">Play a game</a>';
+    em.style.cssText='text-align:center;margin:auto 0;padding:40px 6px';
+    document.querySelector('.app').appendChild(em);
     return;
   }
   $('resultLine').textContent = (game.youWon ? 'You won' : (game.resign ? 'You resigned' : 'You lost')) + (game.mars ? ' · Mars' : '');
@@ -345,7 +345,7 @@
     $('infoText').innerHTML = txt;
     $('prevBtn').disabled = i === 0; $('nextBtn').disabled = i === turns.length - 1;
   }
-  function setPaused(v){ paused = v; $('replayBtn').textContent = v ? '▶' : '⏸'; }
+  function setPaused(v){ paused = v; var b=$('replayBtn'); b.innerHTML = v ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>' : '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'; b.setAttribute('aria-label', v ? 'Play the replay' : 'Pause the replay'); }
   function select(i, which){ cur = Math.max(0, Math.min(turns.length - 1, i)); view = which || 'mine'; setPaused(false); drawStrip(); describe(cur); animate(cur, view); }
   $('prevBtn').onclick = function(){ select(cur - 1); };
   $('nextBtn').onclick = function(){ select(cur + 1); };
