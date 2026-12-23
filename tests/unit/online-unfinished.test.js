@@ -237,3 +237,32 @@ test('the move-by-move log marks how a game ended; a game called off leaves no l
   assert.equal(tables().game_logs.length, 0);
   assert.equal(tables().match_turns.filter(t => t.match_id === m.id).length, 0);
 });
+
+test('the same winning move sent twice at once ends the game and moves ratings once', async () => {
+  fresh({ match_turns: [], game_logs: [] });
+  let m = await ranked(); m = await playTurn(m); m = await playTurn(m);
+  // one checker left for the side to move, on its 1-point: any roll bears it off
+  const c = m.turn, row = match(m.id), pts = new Array(24).fill(0);
+  pts[R.physIndex(c, 1)] = c; pts[R.physIndex(-c, 20)] = -c * 15;
+  row.board = { pts, off: { [String(c)]: 14, [String(-c)]: 0 } };
+  const uid = c === 1 ? row.white_id : row.black_id;
+  const after = { pts: new Array(24).fill(0), off: { [String(c)]: 15, [String(-c)]: 0 } }; after.pts[R.physIndex(-c, 20)] = -c * 15;
+  const [x, y] = await Promise.all([call(uid, 'move', { match_id: m.id, board: after }), call(uid, 'move', { match_id: m.id, board: after })]);
+  assert.ok([x, y].some(j => j.finished), JSON.stringify([x, y]));
+  await new Promise(r => setTimeout(r, 5));
+  assert.equal(match(m.id).status, 'finished'); assert.equal(match(m.id).end_reason, 'bear_off');
+  assert.equal(tables().games.length, 2);
+  assert.equal(prof(A).rating_games + prof(B).rating_games, 2);
+  assert.equal(tables().game_logs.length, 1);
+});
+
+test('a resignation sent twice at once is scored once', async () => {
+  fresh({ match_turns: [], game_logs: [] });
+  let m = await ranked(); m = await playTurn(m); m = await playTurn(m);
+  await Promise.all([call(A, 'resign', { match_id: m.id }), call(A, 'resign', { match_id: m.id })]);
+  await new Promise(r => setTimeout(r, 5));
+  assert.equal(tables().games.length, 2);
+  assert.equal(prof(A).rating_games, 1); assert.equal(prof(B).rating_games, 1);
+  assert.equal(prof(A).losses, 1);
+  assert.equal(tables().game_logs.length, 1);
+});
