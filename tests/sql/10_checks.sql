@@ -61,5 +61,12 @@ do $$ begin
   if (select rating from public.game_ratings where user_id = auth.uid() and game_type = 'backgammon') <> 1500 then raise exception 'FAIL: backgammon rating changed'; end if;
   if (select count(*) from public.games where user_id = auth.uid() and rating_delta = 0) <> 2 then raise exception 'FAIL: history rows'; end if;
 end $$;
+-- bob: a backgammon game that just ended must not swallow his Narde result
+select pg_temp.as_user('22222222-2222-2222-2222-222222222222');
+do $$ declare r json; begin
+  r := public.submit_bg_result(false, 1, 'easy', 1, false);
+  r := public.submit_game_result(true, false, 'easy', 19);
+  if (r->>'recorded')::boolean is not true then raise exception 'FAIL: a backgammon game blocked the next Narde result %', r; end if;
+end $$;
 reset role;
 select 'all SQL security checks passed' as result;
