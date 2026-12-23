@@ -208,6 +208,7 @@
     border-radius:10px;font-size:14px;z-index:120;opacity:0;transition:.2s;pointer-events:none}
   .toast.show{opacity:1}
 </style>
+<link rel="stylesheet" href="board.css">
 </head>
 <body>
 <div class="app">
@@ -353,7 +354,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+<script src="board.js"></script>
 <script>
 "use strict";
 /* ===================== config ===================== */
@@ -666,6 +668,7 @@ function render(){
   renderHighlights();
   updatePill();
   updateControls();
+  if(window.NB) NB.fit();
 }
 /* Reachable destinations for the selected checker — including combined-dice landings. */
 function computeDests(){

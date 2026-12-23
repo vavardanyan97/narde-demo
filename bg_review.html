@@ -137,7 +137,11 @@
   var game = null; try{ game = JSON.parse(localStorage.getItem('bg_last_game')||'null'); }catch(e){}
   if(!game || !game.log || !game.log.length){
     $('resultLine').textContent = 'No game yet';
-    $('mlist').innerHTML = '<div style="padding:18px;text-align:center;color:var(--muted);font-size:13px;font-weight:600">Play a backgammon game against the engine, then tap Review to see every move graded.</div>';
+    document.querySelectorAll('.acc,.callout,.moves-h,.mlist,.actions').forEach(function(e){ e.style.display='none'; });
+    var em=document.createElement('div');
+    em.innerHTML='<div style="width:46px;height:46px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 38% 30%,#f5edda,#d7c8a6 82%);box-shadow:0 6px 16px rgba(0,0,0,.45)"></div><div style="font-size:18px;font-weight:800;margin-top:10px">No game to review yet</div><div style="color:var(--muted);font-size:14px;font-weight:600;margin:8px 20px 22px;line-height:1.45">Finish a backgammon game against the computer and every move you made gets a grade here.</div><a href="play.html?game=bg" style="display:flex;height:48px;border-radius:12px;align-items:center;justify-content:center;background:linear-gradient(180deg,#54bd87,#3f9d6e);color:#0e1411;font-weight:800;text-decoration:none">Play a game</a>';
+    em.style.cssText='text-align:center;margin:auto 0;padding:40px 6px';
+    document.querySelector('.app').appendChild(em);
     return;
   }
   var kind = game.points === 3 ? ' · Backgammon' : (game.points === 2 ? ' · Gammon' : '');

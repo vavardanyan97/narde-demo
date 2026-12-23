@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>Narde — Play</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css">
+<style>
+  .ph{padding:12px 0 10px}
+  .gseg{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:3px;gap:3px;margin-bottom:12px}
+  .gseg button{flex:1;height:36px;border:none;border-radius:10px;background:none;color:var(--muted);font-size:13.5px;font-weight:800;cursor:pointer}
+  .gseg button.on{background:var(--surface2);color:var(--text)}
+  .cont{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;border-radius:16px;padding:12px 14px;margin-bottom:10px;
+    background:linear-gradient(160deg,#234436,#16241e);border:1px solid rgba(70,172,121,.35)}
+  .cont .go{height:38px;padding:0 14px;border-radius:11px;background:var(--accent);color:var(--on-accent);font-weight:800;font-size:14px;display:flex;align-items:center;flex:none}
+  .sl{margin:10px 2px 8px}
+  /* every tile starts a game in one tap */
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:74px;padding:10px 4px;border-radius:14px;
+    text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--border);text-align:center}
+  .t:active{transform:scale(.98)}
+  .t .n{font-size:15px;font-weight:800}.t .d{font-size:11.5px;font-weight:700;color:var(--muted)}
+  .t .dot{width:8px;height:8px;border-radius:50%;margin-bottom:2px}
+  .t.easy .dot{background:#7fdca8}.t.medium .dot{background:#f0c86a}.t.hard .dot{background:#f08a8a}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .pt2{display:flex;align-items:center;gap:9px;padding:12px 10px;border-radius:14px;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--border);min-height:62px}
+  .pt2 .ic{width:36px;height:36px;border-radius:11px}.pt2 .ic svg{width:20px;height:20px}
+  .pt2>div{min-width:0}.pt2 .n,.pt2 .d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pt2 .n{font-size:14px;font-weight:800;line-height:1.25}.pt2 .d{font-size:11.5px;font-weight:700;color:var(--muted)}
+  .join{display:flex;gap:8px;margin-top:8px}
+  .join input{flex:1;min-width:0;height:44px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);
+    font-size:16px;padding:0 14px;letter-spacing:3px;text-transform:uppercase}
+  .join input::placeholder{letter-spacing:0;text-transform:none;color:var(--muted)}
+  .join button{width:84px;height:44px;border-radius:12px;background:var(--surface2);color:var(--text);font-weight:800;font-size:15px;cursor:pointer;border:1px solid var(--border)}
+  .note{font-size:12.5px;font-weight:600;color:var(--muted);margin:2px 2px 0;line-height:1.45}
+</style>
+</head>
+<body>
+<div class="tab-app">
+  <div class="ph"><h1>Play</h1></div>
+  <div class="gseg" role="tablist" aria-label="Game">
+    <button data-g="narde" role="tab">Long Narde</button>
+    <button data-g="bg" role="tab">Backgammon</button>
+  </div>
+
+  <a class="cont hidden" id="contCard" href="#"><div class="grow"><div class="rt">Your game is waiting</div><div class="rs" id="contSub" style="color:var(--text2)"></div></div><span class="go">Continue</span></a>
+
+  <div class="sl">The computer</div>
+  <div class="grid" id="cpu"></div>
+  <div class="note">Games against the computer are practice. Your rating moves only in ranked games against people.</div>
+
+  <div class="sl">People</div>
+  <div id="peopleOn">
+    <div class="two">
+      <a class="pt2" id="ranked" href="online.html?go=quick"><span class="ic g" data-i="globe"></span><div><div class="n">Ranked game</div><div class="d" id="rankedD">counts for rating</div></div></a>
+      <a class="pt2" id="friend" href="online.html?go=friend"><span class="ic" data-i="friend"></span><div><div class="n">With a friend</div><div class="d" id="friendD">send a code</div></div></a>
+    </div>
+    <div class="join" id="joinRow"><input id="code" placeholder="Friend's code" maxlength="6" autocomplete="off" aria-label="Friend's code" /><button id="joinBtn">Join</button></div>
+  </div>
+  <div class="note hidden" id="peopleOff">Backgammon against people is coming. For now, play the computer.</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+<script src="ui.js"></script>
+<script>
+"use strict";
+var SB_URL="https://seisnfpeyptawraxagvb.supabase.co", SB_KEY="sb_publishable_WAmKFRa_cGn-Jl-5dHed5w_b_7ll990";
+var sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
+function $(id){ return document.getElementById(id); }
+function ls(k,d){ try{ var v=localStorage.getItem(k); return v===null?d:v; }catch(e){ return d; } }
+document.querySelectorAll('[data-i]').forEach(function(e){ e.innerHTML=UI.icon(e.dataset.i); });
+var GAME=(function(){ var q=new URLSearchParams(location.search).get('game'); if(q==='bg'||q==='narde') return q; return ls('home_game','narde')==='bg'?'bg':'narde'; })();
+var SIGNED=false;
+var TILES=[['easy',1],['medium',1],['hard',1],['easy',3],['medium',5],['hard',5]];
+function draw(){
+  document.querySelectorAll('.gseg button').forEach(function(b){ var on=b.dataset.g===GAME; b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); });
+  var page=GAME==='bg'?'bg_game.html':'game.html';
+  $('cpu').innerHTML=TILES.map(function(t){ return '<a class="t '+t[0]+'" href="'+page+'?lvl='+t[0]+'&to='+t[1]+'"><span class="dot"></span><span class="n">'+UI.lvlName(t[0])+'</span><span class="d">'+(t[1]===1?'1 game':'first to '+t[1])+'</span></a>'; }).join('');
+  var s=UI.saved(GAME); $('contCard').classList.toggle('hidden',!s); if(s){ $('contCard').href=UI.resumeUrl(GAME,s); $('contSub').textContent=UI.describe(s); }
+  var bg=GAME==='bg'; $('peopleOn').classList.toggle('hidden',bg); $('peopleOff').classList.toggle('hidden',!bg);
+  $('ranked').href=SIGNED?'online.html?go=quick':'auth.html?mode=signin'; $('friend').href=SIGNED?'online.html?go=friend':'auth.html?mode=signin';
+  $('rankedD').textContent=SIGNED?'counts for rating':'sign in first'; $('friendD').textContent=SIGNED?'send a code':'sign in first';
+}
+document.querySelectorAll('.gseg button').forEach(function(b){ b.addEventListener('click',function(){ GAME=b.dataset.g; try{ localStorage.setItem('home_game',GAME); }catch(e){} draw(); }); });
+$('joinBtn').addEventListener('click',function(){ var c=($('code').value||'').trim().toUpperCase(); if(c.length<4){ $('code').focus(); return; } location.href=SIGNED?'online.html?join='+encodeURIComponent(c):'auth.html?mode=signin'; });
+$('code').addEventListener('keydown',function(e){ if(e.key==='Enter') $('joinBtn').click(); });
+UI.nav('play'); draw();
+if(sb) sb.auth.getSession().then(function(r){ SIGNED=!!(r.data&&r.data.session); draw(); }).catch(function(){});
+</script>
+</body>
+</html>

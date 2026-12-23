@@ -1,0 +1,63 @@
+/* Shared look for the tab pages (Home, Play, Learn list, Profile). */
+:root{
+  --bg:#15161a; --surface:#1a1c21; --surface2:#23252b; --surface3:#1f2127;
+  --border:rgba(255,255,255,.08); --text:#f1efe9; --text2:#cfd0d6; --muted:#8a8c95;
+  --accent:#46ac79; --accent-soft:#1c3a2d; --accent-text:#7fdca8; --on-accent:#0e1411; --bad:#e08079;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:Manrope,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font-family:inherit}
+.tab-app{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;padding:0 16px calc(84px + env(safe-area-inset-bottom))}
+.tnum{font-variant-numeric:tabular-nums}
+.ov{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.hidden{display:none!important}
+
+/* page header */
+.ph{display:flex;align-items:center;gap:10px;padding:16px 0 14px}
+.ph h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em;flex:1}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(150deg,#54bd87,#2f8a5e);flex:none;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(70,172,121,.3)}
+.logo i{width:14px;height:14px;background:var(--on-accent);transform:rotate(45deg);border-radius:3px}
+.avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;text-decoration:none;
+  font-size:15px;font-weight:800;background:radial-gradient(circle at 38% 30%,#f5edda,#d7c8a6 82%);color:#2a251d}
+.pill-btn{height:36px;padding:0 14px;border-radius:11px;border:1px solid rgba(70,172,121,.5);background:rgba(70,172,121,.12);
+  color:var(--accent-text);font-weight:800;font-size:13.5px;display:inline-flex;align-items:center;text-decoration:none}
+
+/* cards and rows: a row that goes somewhere always has a chevron */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:12px}
+a.card,button.card{display:block;width:100%;text-align:left;color:inherit;text-decoration:none;cursor:pointer;font:inherit}
+a.card:active,button.card:active{transform:scale(.99)}
+.row{display:flex;align-items:center;gap:12px}
+.ic{width:42px;height:42px;border-radius:13px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--surface2);color:var(--text2)}
+.ic svg{width:22px;height:22px}
+.ic.g{background:var(--accent-soft);color:var(--accent-text)}
+.rt{font-size:15.5px;font-weight:700;line-height:1.25}
+.rs{font-size:13px;font-weight:600;color:var(--muted);margin-top:2px;line-height:1.35}
+.rs.g{color:var(--accent-text)}
+.chev{color:var(--muted);flex:none;width:18px;height:18px}
+.grow{flex:1;min-width:0}
+.prog{height:6px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-top:10px}
+.prog i{display:block;height:100%;background:var(--accent);border-radius:99px}
+
+/* buttons */
+.btn{width:100%;height:54px;border-radius:16px;border:none;font-size:16px;font-weight:800;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;transition:transform .12s}
+.btn:active{transform:scale(.985)}
+.btn.primary{background:linear-gradient(180deg,#54bd87,#3f9d6e);color:var(--on-accent);box-shadow:0 10px 24px rgba(70,172,121,.28)}
+.btn.alt{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn[disabled]{opacity:.45;cursor:default;box-shadow:none}
+.btn svg{width:20px;height:20px}
+:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
+
+/* section label */
+.sl{font-size:13px;font-weight:800;color:var(--text2);margin:18px 2px 10px}
+
+/* bottom tab bar */
+.nav{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;display:flex;z-index:50;
+  background:rgba(22,23,28,.96);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--border);
+  padding:8px 0 calc(10px + env(safe-area-inset-bottom))}
+.nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:var(--muted);font-size:11px;font-weight:700;padding:2px 0}
+.nav a.on{color:var(--accent-text)}
+.nav svg{width:23px;height:23px}
+@media (min-width:900px){ .tab-app{max-width:720px} .nav{max-width:720px} }

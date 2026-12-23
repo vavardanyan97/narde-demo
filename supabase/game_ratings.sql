@@ -24,8 +24,11 @@ create table if not exists public.game_ratings (
 );
 alter table public.game_ratings enable row level security;
 drop policy if exists "game ratings are public" on public.game_ratings;
-create policy "game ratings are public" on public.game_ratings for select using (true);
+drop policy if exists "signed-in players read game ratings" on public.game_ratings;
+create policy "signed-in players read game ratings" on public.game_ratings for select to authenticated using (true);
 -- no insert/update/delete policy: only submit_bg_result (security definer) writes
+revoke insert, update, delete, truncate on public.game_ratings from anon, authenticated;
+revoke select on public.game_ratings from anon;
 
 alter table public.games     add column if not exists game_type text not null default 'narde';
 alter table public.game_logs add column if not exists game_type text not null default 'narde';

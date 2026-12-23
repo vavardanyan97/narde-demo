@@ -202,23 +202,33 @@
   .rbtns .btn.primary{height:54px}
   .btn.ghost{flex:1;height:52px;border-radius:15px;background:var(--surface2);color:var(--text);border:1px solid var(--line);
     font-size:15px;text-decoration:none;display:flex;align-items:center;justify-content:center}
+  /* pip count in place of the empty clocks (engine games have no clock) */
+  .clock{display:flex;flex-direction:column;align-items:center;line-height:1.05}
+  .clock small{font-size:8.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.7;margin-top:2px}
+  /* the engine's last move stays marked until you start yours */
+  .pt.lastto::before,.pt.lastfrom::before{content:"";position:absolute;left:22%;right:22%;height:3px;border-radius:2px;z-index:5;pointer-events:none}
+  .pt.lastto::before{background:#d9b77a;box-shadow:0 0 6px rgba(217,183,122,.7)}
+  .pt.lastfrom::before{background:rgba(217,183,122,.45)}
+  .pt.top.lastto::before,.pt.top.lastfrom::before{top:-6px}
+  .pt.bot.lastto::before,.pt.bot.lastfrom::before{bottom:-6px}
 </style>
+<link rel="stylesheet" href="board.css">
 </head>
-<body>
+<body data-nums>
 <div class="app">
   <div class="topbar">
-    <a class="icbtn" href="home.html" aria-label="Back">‹</a>
-    <div class="tbtitle"><div class="ov" id="matchlbl">Match to 5 · vs Engine</div><div class="sc tnum" id="score">0 — 0</div></div>
-    <button class="icbtn" id="restartBtn" aria-label="New game">⟳</button>
+    <a class="icbtn" id="backBtn" href="home.html" aria-label="Back">‹</a>
+    <div class="tbtitle"><div class="ov" id="matchlbl">&nbsp;</div><div class="sc tnum" id="score">0 — 0</div></div>
+    <button class="icbtn nbmore" id="menuBtn" aria-label="Game menu">⋯</button>
   </div>
 
   <div class="strip" id="oppbar">
     <div class="av b" id="oppAv">AI</div>
     <div class="stripmid">
       <div class="striptop"><span class="nm">Narde Engine</span></div>
-      <div class="stripbot"><span class="rating" id="oppSub">Engine v15</span><span class="thinklab" id="oppThink" style="display:none">thinking…</span></div>
+      <div class="stripbot"><span class="rating" id="oppSub">Engine</span><span class="thinklab" id="oppThink" style="display:none">thinking…</span></div>
     </div>
-    <div class="clock">—</div>
+    <div class="clock" id="oppPip" title="Pip count: total points left to travel">—</div>
   </div>
 
   <div class="turnpill" id="turnpill"><span class="tdot"></span><span class="tlabel" id="tlabel">Your turn</span></div>
@@ -246,17 +256,14 @@
   </div>
 
   <div class="strip" id="youbar">
-    <div class="av w">R</div>
+    <div class="av w" id="youAv">G</div>
     <div class="stripmid">
-      <div class="striptop"><span class="nm">You</span><span class="flagchip">AM</span></div>
-      <div class="stripbot"><span class="rating">1610</span></div>
+      <div class="striptop"><span class="nm">You</span><span class="flagchip" id="youFlag" style="display:none"></span></div>
+      <div class="stripbot"><span class="rating">Guest</span></div>
     </div>
-    <div class="clock">—</div>
+    <div class="clock" id="youPip" title="Pip count: total points left to travel">—</div>
   </div>
 
-  <div class="bottomlinks">
-    <span id="resignBtn">Resign</span><span class="dsep">·</span><span id="flagBtn" title="Tell us the engine just played a bad move">⚑ Bad bot move</span>
-  </div>
 </div>
 
 <div class="overlay" id="overlay">
@@ -265,7 +272,7 @@
     <h2 class="rhead" id="winTitle">Mars!</h2>
     <p class="rsub" id="winText"></p>
     <div class="rscore">
-      <div class="rava w" id="rAvaW">R</div>
+      <div class="rava w" id="rAvaW">You</div>
       <div><div class="rscoreval tnum" id="rScore">1 — 0</div><div class="rlabel" id="rLabel">GAME WON</div></div>
       <div class="rava b" id="rAvaB">AI</div>
     </div>
@@ -293,7 +300,8 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+<script src="board.js"></script>
 <script src="engine_v3.js"></script>
 <script>
 "use strict";
@@ -305,9 +313,11 @@ var SB_UID=null;
 var ENGINE_RATING=1600;
 if(sb){ sb.auth.getSession().then(function(r){
   if(r.data && r.data.session){ SB_UID=r.data.session.user.id;
-    sb.from('profiles').select('username,rating').eq('id',SB_UID).single().then(function(p){
-      if(p.data){ var e=document.querySelector('#youbar .rating'); if(e && p.data.rating!=null) e.textContent=p.data.rating;
-        var nm=document.querySelector('#youbar .nm'); if(nm && p.data.username) nm.textContent=p.data.username; }
+    sb.from('profiles').select('username,rating,country').eq('id',SB_UID).single().then(function(p){
+      var e=document.querySelector('#youbar .rating'); if(e) e.textContent=((p.data && p.data.rating!=null)?p.data.rating:1500)+' · practice, not rated';
+      if(p.data){ var nm=document.querySelector('#youbar .nm'); if(nm && p.data.username) nm.textContent=p.data.username;
+        var av=document.getElementById('youAv'); if(av && p.data.username) av.textContent=p.data.username.charAt(0).toUpperCase();
+        var fl=document.getElementById('youFlag'); if(fl && p.data.country){ fl.textContent=p.data.country; fl.style.display=''; } }
     });
   }
 }); }
@@ -366,7 +376,7 @@ async function saveResult(youWon, mars){
     });
     if(res && res.data){
       var e=document.querySelector('#youbar .rating');
-      if(e && res.data.new_rating!=null) e.textContent=res.data.new_rating;
+      if(e && res.data.new_rating!=null) e.textContent=res.data.new_rating+(res.data.rated===false?' · practice, not rated':'');
     }
   }catch(e){}
 }
@@ -410,9 +420,12 @@ function headLimitFor(hasMoved,pl,dice){ if(!hasMoved[pl]&&dice[0]===dice[1]&&(d
 /* ================= ENGINE (brain: evaluator + MCTS) ================= */
 var MODEL_WEIGHTS=[-0.24037205350150523,1.544692363123919,0.9309269893343096,1.1549581257152013,0.14337060460457576,-0.2413430836535432], ENGINE_VERSION=17;
 var BOT_ITERATIONS=200, UCT_C=1.4;
-var BOT_LEVEL=(function(){ try{ var u=new URLSearchParams(location.search).get('lvl'); if(u) return u;
-  var s=localStorage.getItem('narde_level'); return s||'medium'; }catch(e){ return 'medium'; } })();
+function okLevel(l){ return l==='easy'||l==='medium'||l==='hard'; }
+var BOT_LEVEL=(function(){ try{ var u=new URLSearchParams(location.search).get('lvl'); if(okLevel(u)) return u;
+  var s=localStorage.getItem('narde_level'); return okLevel(s)?s:'medium'; }catch(e){ return 'medium'; } })();
 function levelName(l){ return l==='easy'?'Easy':(l==='hard'?'Hard':'Medium'); }
+/* players see the level, not the engine's internal version number */
+function setOppSub(){ var e=document.getElementById('oppSub'); if(e) e.textContent=BOT_LEVEL==='easy'?'Easy level · plays loosely':(BOT_LEVEL==='hard'?'Hard level · strongest':'Medium level · solid'); }
 /* Exact bear-off database (perfect endgame play). Loaded asynchronously; until
    it's available the bot simply uses its heuristic — no errors either way. */
 var BEAROFF=null;
@@ -423,7 +436,7 @@ var V3_READY=false, V3_FAILED=!(window.NardeV3 && BOT_LEVEL==='hard');
 /* Hard waits for the v3 weights (up to ~12 s) instead of quietly playing the
    older engine while they load, and tries the download a second time. */
 function loadV3(tries){ NardeV3.load('engine_v3.json').then(function(){ V3_READY=true; ENGINE_VERSION=NardeV3.VERSION;
-  var e=document.getElementById('oppSub'); if(e) e.textContent="Engine v"+ENGINE_VERSION+" · "+levelName(BOT_LEVEL); })
+  setOppSub(); })
   .catch(function(){ if(tries>1) setTimeout(function(){ loadV3(tries-1); },1500); else V3_FAILED=true; }); }
 if(!V3_FAILED) loadV3(2);
 function whenEngineReady(f){ var t0=Date.now(); (function w(){ if(V3_READY||V3_FAILED||Date.now()-t0>12000) return f(); setTimeout(w,150); })(); }
@@ -598,11 +611,17 @@ function render(){
       }
     }
   }
+  var lt={}, lf={}; if(G.lastBot && G.turn===WHITE && !G.prefix.length) G.lastBot.forEach(function(m){ var fp=physIndex(BLACK,m.fromRel);
+    if(lt[fp]) lt[fp]--; else lf[fp]=1;   // a checker moved twice: mark where it started and where it ended, not the stop between
+    if(m.kind!=='off'){ var tp=physIndex(BLACK,m.toRel); lt[tp]=(lt[tp]||0)+1; } });
+  for(var q2=0;q2<24;q2++){ cellEls[q2].el.classList.toggle('lastto',!!lt[q2]); cellEls[q2].el.classList.toggle('lastfrom',!!lf[q2]&&!lt[q2]); }
+  setPip('youPip',pip(G.board,WHITE)); setPip('oppPip',pip(G.board,BLACK));
   document.getElementById('whiteOff').textContent=G.board.off[WHITE]+'/15';
   document.getElementById('blackOff').textContent=G.board.off[BLACK]+'/15';
   renderHighlights();
   updatePill();
   updateBoardControls();
+  if(window.NB) NB.fit();
 }
 /* Reachable destinations for the selected checker — including combined-dice
    landings (e.g. rolled 6-3: show the 3, the 6, AND the 9 spot). Each entry
@@ -639,6 +658,7 @@ function renderHighlights(){
     m.style[info.top?'top':'bottom']=off+'px'; info.el.appendChild(m);
   });
 }
+function setPip(id,v){ var e=document.getElementById(id); if(e) e.innerHTML=v+'<small>pips</small>'; }
 function updatePill(){
   var p=document.getElementById('turnpill'), l=document.getElementById('tlabel');
   if(G.turn===BLACK){ p.classList.add('engine'); l.textContent="Engine’s turn"; }
@@ -665,7 +685,7 @@ function renderDice(){ var el=document.getElementById('dicebox'); if(!el) return
 function animateRoll(done){ G.animating=true;
   var dl=document.getElementById('dicelayer'); if(dl) dl.style.display='block';
   var ub=document.getElementById('undoBtn'); if(ub) ub.style.display='none';
-  var i=0,ticks=10; var iv=setInterval(function(){ renderDiceValues([rnd6(),rnd6()],0,true);
+  var i=0,ticks=10; liveInterval(function(iv){ renderDiceValues([rnd6(),rnd6()],0,true);
   if(++i>=ticks){ clearInterval(iv); G.animating=false; renderDice(); done(); } }, 60); }
 
 /* ================= CONTROLS ================= */
@@ -743,10 +763,16 @@ document.addEventListener('pointerup', onPointerUp);
 document.addEventListener('pointercancel', function(){ if(drag&&drag.ghost) drag.ghost.remove(); drag=null; });
 
 /* ================= FLOW ================= */
+/* Every timer in the game flow runs through later(): restarting or ending a
+   game bumps GEN, so a roll animation or engine move that was still pending
+   can't write into the next game. */
+var GEN=0;
+function later(f,ms){ var g=GEN; return setTimeout(function(){ if(g===GEN) f(); },ms); }
+function liveInterval(f,ms){ var g=GEN, iv=setInterval(function(){ if(g!==GEN){ clearInterval(iv); return; } f(iv); },ms); return iv; }
 var G;
 function roll(){ return [rnd6(),rnd6()]; }
-function newGame(){ G={board:initialBoard(),turn:WHITE,dice:null,hasMoved:{},seqs:[],prefix:[],selected:null,turnStart:null,maxLen:0,animating:false,log:[],flags:[]};
-  G.hasMoved[WHITE]=false; G.hasMoved[BLACK]=false; gameOver=false; document.getElementById('overlay').classList.remove('show'); showThinking(false); render(); setTimeout(doOpeningRoll,450); }
+function newGame(){ clearProgress(); G={board:initialBoard(),turn:WHITE,dice:null,hasMoved:{},seqs:[],prefix:[],selected:null,turnStart:null,maxLen:0,animating:false,log:[],flags:[]};
+  GEN++; G.hasMoved[WHITE]=false; G.hasMoved[BLACK]=false; gameOver=false; document.getElementById('overlay').classList.remove('show'); showThinking(false); render(); later(doOpeningRoll,450); }
 /* Opening roll: you + engine each roll one die, higher starts (ties re-roll), then the winner rolls fresh. */
 function doOpeningRoll(){
   var w,b; do{ w=rnd6(); b=rnd6(); }while(w===b);
@@ -761,7 +787,7 @@ function showOpening(youDie,engDie,starter,done){
   sy.classList.remove('win'); se.classList.remove('win');
   ov.classList.add('show');
   var i=0,ticks=9;
-  var iv=setInterval(function(){
+  liveInterval(function(iv){
     dy.innerHTML=''; dy.appendChild(buildDie(rnd6(),false,true));
     de.innerHTML=''; de.appendChild(buildDie(rnd6(),false,true));
     if(++i>=ticks){ clearInterval(iv);
@@ -770,7 +796,7 @@ function showOpening(youDie,engDie,starter,done){
       sy.classList.toggle('win',starter===WHITE);
       se.classList.toggle('win',starter===BLACK);
       document.getElementById('openResult').textContent=(starter===WHITE)?'You go first!':'Engine goes first';
-      setTimeout(function(){ ov.classList.remove('show'); if(done) done(); }, 1600);
+      later(function(){ ov.classList.remove('show'); if(done) done(); }, 1600);
     }
   },70);
 }
@@ -780,31 +806,48 @@ function onRoll(){
   animateRoll(function(){
     G.seqs=generate(G.board,WHITE,G.dice,headLimitFor(G.hasMoved,WHITE,G.dice));
     G.maxLen=G.seqs.length?G.seqs[0].moves.length:0;
-    if(G.seqs.length===0){ logTurn(WHITE,G.dice,[]); G.hasMoved[WHITE]=true; G.turn=BLACK; G.dice=null; render(); setTimeout(startBotTurn,700); return; }
+    if(G.seqs.length===0){ logTurn(WHITE,G.dice,[]); G.hasMoved[WHITE]=true; G.turn=BLACK; G.dice=null; render(); later(startBotTurn,700); return; }
     render();
   });
 }
 function onUndo(){ if(!G.turnStart) return; G.board=cloneBoard(G.turnStart); G.prefix=[]; G.selected=null; render(); }
-function finishHumanTurn(){ G.hasMoved[WHITE]=true; if(allOff(G.board,WHITE)) return endGame(WHITE); G.turn=BLACK; G.dice=null; G.seqs=[]; G.prefix=[]; render(); setTimeout(startBotTurn,450); }
+function finishHumanTurn(){ G.hasMoved[WHITE]=true; if(allOff(G.board,WHITE)) return endGame(WHITE); G.turn=BLACK; G.dice=null; G.seqs=[]; G.prefix=[]; render(); later(startBotTurn,450); }
 function startBotTurn(){
-  var dice=roll(); G.dice=dice; showThinking(true);
+  var dice=roll(); G.dice=dice; G.lastBot=null; showThinking(true);
   animateRoll(function(){
     var hl=headLimitFor(G.hasMoved,BLACK,dice); G.hasMoved[BLACK]=true;
-    setTimeout(function(){ whenEngineReady(function(){
+    var g0=GEN; later(function(){ whenEngineReady(function(){ if(g0!==GEN) return;
       var chosen=chooseBotMove(G.board,BLACK,dice,hl);
       showThinking(false);
       if(!chosen){ logTurn(BLACK,dice,[]); afterBot(); return; }
       logTurn(BLACK,dice,chosen.moves);
+      G.lastBot=chosen.moves;
       playBotSequence(chosen.moves, afterBot);
     }); }, 60);
   });
 }
 function playBotSequence(moves,done){ G.animating=true; var i=0;
   function step(){ if(i>=moves.length){ G.animating=false; done(); return; } var s=moves[i]; G.board=applySub(G.board,BLACK,s); render(); flashMove(BLACK,s);
-    if(allOff(G.board,BLACK)){ G.animating=false; return endGame(BLACK); } i++; setTimeout(step,600); }
-  setTimeout(step,300); }
+    if(allOff(G.board,BLACK)){ G.animating=false; return endGame(BLACK); } i++; later(step,600); }
+  later(step,300); }
 function flashMove(pl,s){ if(s.kind==='off') return; var cell=cellEls[physIndex(pl,s.toRel)].el; cell.classList.add('flash'); setTimeout(function(){ cell.classList.remove('flash'); },520); }
-function afterBot(){ if(allOff(G.board,BLACK)) return endGame(BLACK); G.turn=WHITE; G.dice=null; G.seqs=[]; G.prefix=[]; render(); setTimeout(maybeAutoRoll,600); }
+function afterBot(){ if(allOff(G.board,BLACK)) return endGame(BLACK); G.turn=WHITE; G.dice=null; G.seqs=[]; G.prefix=[]; saveProgress(); render(); later(maybeAutoRoll,600); }
+/* A game in progress is kept on this device at the start of each of your turns,
+   so leaving the page doesn't lose it: Home and Play offer to continue it. */
+var SAVE_KEY='narde_saved';
+function saveProgress(){ if(gameOver||!G||!G.log||!G.log.length) return;
+  try{ localStorage.setItem(SAVE_KEY,JSON.stringify({ pts:G.board.pts, offW:G.board.off[WHITE], offB:G.board.off[BLACK], hm:[!!G.hasMoved[WHITE],!!G.hasMoved[BLACK]],
+    log:G.log, flags:G.flags||[], lastBot:G.lastBot||null, sy:SCORE_YOU, se:SCORE_ENG, to:MATCH_TARGET, lvl:BOT_LEVEL, at:Date.now() })); }catch(e){} }
+function clearProgress(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
+function restoreGame(){ var s=null; try{ s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); }catch(e){}
+  if(!s||!s.pts||!s.log) return false;
+  GEN++; gameOver=false; document.getElementById('overlay').classList.remove('show');
+  G={board:mkBoard(s.pts,s.offW,s.offB),turn:WHITE,dice:null,hasMoved:{},seqs:[],prefix:[],selected:null,turnStart:null,maxLen:0,animating:false,log:s.log,flags:s.flags||[],lastBot:s.lastBot};
+  G.hasMoved[WHITE]=!!s.hm[0]; G.hasMoved[BLACK]=!!s.hm[1];
+  SCORE_YOU=s.sy||0; SCORE_ENG=s.se||0; var sc=document.getElementById('score'); if(sc) sc.textContent=SCORE_YOU+" — "+SCORE_ENG;
+  // grading picks up from here: earlier turns of a resumed game stay ungraded
+  GRADER_GAME=G; G.gid=Date.now()+Math.random(); G.an={}; G.anBoard=cloneBoard(G.board); G.anMoved={}; G.anMoved[WHITE]=G.hasMoved[WHITE]; G.anMoved[BLACK]=G.hasMoved[BLACK]; GRADE_Q=[];
+  showThinking(false); render(); later(maybeAutoRoll,500); return true; }
 function showThinking(on){ document.getElementById('oppThink').style.display=on?'inline':'none'; }
 
 /* ================= RESULT ================= */
@@ -812,13 +855,13 @@ var gameOver=false, SCORE_YOU=0, SCORE_ENG=0;
 var MATCH_TARGET=(function(){ try{ var u=new URLSearchParams(location.search).get('to'); if(u) return Math.max(1,parseInt(u,10)||5);
   var s=localStorage.getItem('narde_match'); return s?parseInt(s,10):5; }catch(e){ return 5; } })();
 function endGame(winner, opts){
-  if(gameOver) return; gameOver=true;
+  if(gameOver) return; gameOver=true; GEN++; clearProgress();
   G.animating=true; G.dice=null;
   document.getElementById('overlay').classList.add('show');   // show first — can't be blocked
   showThinking(false);
   try{
     var resign=!!(opts&&opts.resign);
-    var loser=-winner, mars = resign ? false : (G.board.off[loser]===0), youWon=winner===WHITE, pts=mars?2:1;
+    var loser=-winner, mars = resign ? (G.board.off[loser]===0 && G.board.off[winner]>0) : (G.board.off[loser]===0), youWon=winner===WHITE, pts=mars?2:1;
     if(youWon) SCORE_YOU+=pts; else SCORE_ENG+=pts;
     var matchOver = SCORE_YOU>=MATCH_TARGET || SCORE_ENG>=MATCH_TARGET, matchWon = SCORE_YOU>=MATCH_TARGET;
     var t=document.getElementById('winTitle');
@@ -826,7 +869,7 @@ function endGame(winner, opts){
       : youWon ? (mars?"Mars!":"Victory") : (resign?"Resigned":(mars?"Mars — you lost":"Defeat"));
     t.style.color = (matchOver?matchWon:youWon) ? "#7fdca8" : "#e08079";
     document.getElementById('ptsBadge').textContent="+"+pts;
-    var txt = resign && !youWon ? "You resigned — the engine takes 1 point."
+    var txt = resign && !youWon ? (mars ? "You resigned with no checkers off while the engine was already bearing off, so it counts as mars: the engine takes 2 points." : "You resigned — the engine takes 1 point.")
       : youWon ? (mars?"Double win — the engine bore off <b>0</b> checkers. Worth 2 points.":"You won this game. Worth 1 point.")
       : (mars?"Mars — you bore off <b>0</b> checkers. The engine scores 2 points.":"The engine won this game. Worth 1 point.");
     if(matchOver) txt += matchWon ? " You win the match to "+MATCH_TARGET+"!" : " The engine wins the match to "+MATCH_TARGET+".";
@@ -847,26 +890,39 @@ function nextGame(){
   if(SCORE_YOU>=MATCH_TARGET || SCORE_ENG>=MATCH_TARGET){ SCORE_YOU=0; SCORE_ENG=0; var sc=document.getElementById('score'); if(sc) sc.textContent="0 — 0"; }
   newGame();
 }
-function resignGame(){ if(gameOver) return; if(window.confirm("Resign this game? It counts as a loss.")) endGame(BLACK,{resign:true}); }
+function resignGame(){ if(gameOver) return; var marsNow=G.board.off[WHITE]===0 && G.board.off[BLACK]>0;
+  NB.confirm("Resign this game?", marsNow?"You have no checkers off and the engine is bearing off, so it counts as mars: 2 points to the engine.":"It counts as a loss.", "Resign", true)
+    .then(function(ok){ if(ok && !gameOver) endGame(BLACK,{resign:true}); }); }
+/* The new-game button: before the first move it simply re-deals; once moves are
+   on the board it counts as resigning, so it can't be used to skip a loss. */
+function restartGame(){ if(gameOver || !G || !G.log || !G.log.length){ newGame(); return; } resignGame(); }
 
 /* ================= WIRE UP ================= */
 buildBoard();
 document.getElementById('trayW').addEventListener('click', onTrayTap);
-document.getElementById('restartBtn').addEventListener('click', newGame);
 document.getElementById('againBtn').addEventListener('click', nextGame);
 document.getElementById('undoBtn').addEventListener('click', onUndo);
-document.getElementById('resignBtn').addEventListener('click', resignGame);
-document.getElementById('flagBtn').addEventListener('click', function(){
-  if(!G || !G.log) return;
-  var idx=-1; for(var i=G.log.length-1;i>=0;i--){ if(G.log[i].p==='engine'){ idx=i; break; } }
-  if(idx<0) return;
-  if(G.flags.indexOf(idx)<0) G.flags.push(idx);
-  var b=this; var old=b.textContent; b.textContent='✓ Flagged — thanks'; b.style.color='#7fdca8';
-  setTimeout(function(){ b.textContent=old; b.style.color=''; }, 1600);
-});
-newGame();
-(function(){ var e=document.getElementById('oppSub'); if(e) e.textContent="Engine v"+ENGINE_VERSION+" · "+levelName(BOT_LEVEL);
-  var m=document.getElementById('matchlbl'); if(m) m.textContent="Match to "+MATCH_TARGET+" · "+levelName(BOT_LEVEL); })();
+/* the ⋯ menu: new game, resign, report an engine move, how to play, board style */
+function flagLast(){ if(!G||!G.log) return; var idx=-1; for(var i=G.log.length-1;i>=0;i--){ if(G.log[i].p==='engine'){ idx=i; break; } }
+  var l=document.getElementById('tlabel'); if(idx<0){ if(l) l.textContent='The engine hasn’t moved yet'; return; }
+  if(G.flags.indexOf(idx)<0) G.flags.push(idx); if(l) l.textContent='Thanks, that engine move is flagged for review'; }
+NB.menu(document.getElementById('menuBtn'),[
+  {icon:'neu',label:'New game',onClick:restartGame},
+  {icon:'flag',label:'Resign',onClick:resignGame,danger:true},
+  '-',
+  {icon:'bug',label:'Report the engine’s last move',onClick:flagLast},
+  {icon:'book',label:'How to play',href:'learn.html'},
+  {icon:'home',label:'Home',href:'home.html'}
+]);
+if(!(new URLSearchParams(location.search).get('resume')==='1' && restoreGame())) newGame();
+/* back goes where you came from (Play or Home) */
+document.getElementById('backBtn').addEventListener('click',function(e){ try{ if(document.referrer && new URL(document.referrer).origin===location.origin && history.length>1){ e.preventDefault(); history.back(); } }catch(err){} });
+/* tap a pip count to see what it means */
+['youPip','oppPip'].forEach(function(id){ var el=document.getElementById(id); if(!el) return; el.setAttribute('role','button'); el.setAttribute('tabindex','0'); el.style.cursor='help';
+  el.addEventListener('click',function(){ var l=document.getElementById('tlabel'); if(l) l.textContent='Pips: how far a side still has to travel. Fewer is better.'; }); });
+(function(){ setOppSub();
+  var m=document.getElementById('matchlbl'); if(m) m.textContent=(MATCH_TARGET===1?"1 game":"First to "+MATCH_TARGET)+" · "+levelName(BOT_LEVEL);
+  var sc=document.getElementById("score"); if(sc && MATCH_TARGET===1) sc.textContent="vs the computer"; })();
 /* v16 uses the built-in board-aware evaluator + 2-ply search; no external weights fetch. */
 </script>
 </body>

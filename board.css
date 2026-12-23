@@ -1,0 +1,118 @@
+/* Shared board look for every page that draws a board (game, backgammon, online,
+   review, learn). Loaded after each page's own styles, so these rules win.
+   Three board styles, picked in Profile > Board or the in-game menu:
+   wood (default), felt (green) and night (slate with red checkers). */
+:root{
+  --b-frame:#21160d; --b-field:#3a2716; --b-pt-a:#c99a5e; --b-pt-b:#6e4124;
+  --b-bar-a:#1a110a; --b-bar-b:#5b4026; --b-tray:rgba(0,0,0,.3);
+  --c-w-a:#fbf4e4; --c-w-b:#d9c9a3; --c-w-rim:#b9a377; --c-w-ink:#2a251d;
+  --c-b-a:#4b4e57; --c-b-b:#17181c; --c-b-rim:#07080a; --c-b-ink:#ece8df;
+  --b-hl:#46ac79; --b-last:#ffd27a; --b-mark:#46ac79;
+}
+:root[data-board="felt"]{
+  --b-frame:#0f241b; --b-field:#1d4634; --b-pt-a:#d8c59c; --b-pt-b:#11301f;
+  --b-bar-a:#0b1b14; --b-bar-b:#2f5a45; --b-tray:rgba(0,0,0,.28);
+  --b-last:#ffe08a; --b-mark:#ffe08a;
+}
+:root[data-board="night"]{
+  --b-frame:#0f1116; --b-field:#1c2029; --b-pt-a:#5d6a80; --b-pt-b:#323a49;
+  --b-bar-a:#0b0d12; --b-bar-b:#3c4558; --b-tray:rgba(0,0,0,.35);
+  --c-b-a:#c4505a; --c-b-b:#7a1f2b; --c-b-rim:#4a0f17; --c-b-ink:#fde9ea;
+  --b-last:#9fd3ff;
+}
+
+/* the board */
+.board{background:var(--b-field)!important;border-color:var(--b-frame)!important;
+  box-shadow:inset 0 0 0 6px var(--b-frame), inset 0 3px 10px rgba(0,0,0,.45), 0 18px 40px rgba(0,0,0,.45)!important}
+.board .bar,.board .mid{background:linear-gradient(90deg,var(--b-bar-a) 0%,var(--b-bar-b) 50%,var(--b-bar-a) 100%)!important}
+.board .traycell{background:var(--b-tray)!important}
+/* points: same light/dark order as before, now from the board style */
+.board .pt.top:nth-child(odd) .tri,.board .pt.bot:nth-child(even) .tri{background:var(--b-pt-a)!important}
+.board .pt.top:nth-child(even) .tri,.board .pt.bot:nth-child(odd) .tri{background:var(--b-pt-b)!important}
+.board .tri{opacity:.96}
+
+/* checkers: size and stacking are set by board.js from the point's real size */
+.board .chk{max-width:none!important;height:auto;transition:none}
+.board .chk.w,.board .barchk.w,.dragchk.w{background:radial-gradient(circle at 36% 30%,var(--c-w-a),var(--c-w-b) 80%)!important;border:1px solid var(--c-w-rim)!important;
+  box-shadow:inset 0 -2px 0 rgba(0,0,0,.12),0 2px 3px rgba(0,0,0,.45)}
+.board .chk.b,.board .barchk.b,.dragchk.b{background:radial-gradient(circle at 36% 30%,var(--c-b-a),var(--c-b-b) 82%)!important;border:1px solid var(--c-b-rim)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 3px rgba(0,0,0,.5)}
+.board .chk.w .lab,.board .barchk.w{color:var(--c-w-ink)!important}
+.board .chk.b .lab,.board .barchk.b{color:var(--c-b-ink)!important}
+.board .chk .lab{font-size:calc(var(--chk,22px)*.46)}
+.disc.b{background:radial-gradient(circle at 36% 30%,var(--c-b-a),var(--c-b-b) 82%)!important}
+.disc.w{background:radial-gradient(circle at 36% 30%,var(--c-w-a),var(--c-w-b) 80%)!important}
+.board .chk.glow{box-shadow:0 0 0 2px rgba(70,172,121,.95),0 0 14px rgba(70,172,121,.6)!important}
+.board .marker,.board .pt.src::after,.board .pt.flash::after{width:var(--chk,22px)!important;max-width:none!important}
+
+/* the engine's last move: its checkers are ringed, and the points it left and reached are lit */
+.board .pt.lastto::before,.board .pt.lastfrom::before{display:none!important}
+.board .pt.lastto .tri,.board .pt.lastfrom .tri{filter:brightness(1.18)}
+.board .pt.lastto .chk.nbtip{box-shadow:0 0 0 2.5px var(--b-last),0 0 12px var(--b-last)!important}
+.board .pt.lastfrom::after{content:"";position:absolute;left:50%;transform:translateX(-50%);width:var(--chk,22px);aspect-ratio:1;border-radius:50%;
+  border:2px dashed var(--b-last);opacity:.7;pointer-events:none;z-index:0}
+.board .pt.top.lastfrom::after{top:0}.board .pt.bot.lastfrom::after{bottom:0}
+
+/* point numbers (Profile > Board > Point numbers) */
+.board .nbnum{position:absolute;left:0;right:0;text-align:center;font:800 9px/1 Manrope,system-ui,sans-serif;
+  color:rgba(255,255,255,.55);pointer-events:none;z-index:2}
+.board .pt.top .nbnum{top:-9px}.board .pt.bot .nbnum{bottom:-9px}
+body[data-nums] .board{padding-top:11px!important;padding-bottom:11px!important}
+
+/* game pages: a bit more board on phones, a wide board on computers */
+@media (max-width:480px){
+  body.nb-play .app{padding-left:10px!important;padding-right:10px!important}
+  body.nb-play .board{padding:7px!important;gap:6px!important}
+}
+@media (min-width:820px){
+  body.nb-play .app{max-width:min(1080px, calc((100vh - 200px) * 1.6 + 60px))!important}
+  body.nb-play .traycol{width:44px!important;flex-basis:44px!important}
+  body.nb-play .bar{width:26px!important;flex-basis:26px!important}
+}
+
+/* the in-game menu (⋯) */
+.nbmenu{position:fixed;inset:0;z-index:300;display:none;background:rgba(8,9,12,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.nbmenu.show{display:block}
+.nbmenu .sheet{position:absolute;right:max(12px, calc(50% - 520px));top:56px;width:min(300px, calc(100% - 24px));background:#1c1e23;border:1px solid rgba(255,255,255,.09);
+  border-radius:18px;padding:8px;box-shadow:0 24px 60px rgba(0,0,0,.6);font-family:Manrope,system-ui,sans-serif}
+.nbmenu .mi{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border:none;background:none;color:#f1efe9;
+  font:700 15px/1.2 Manrope,system-ui,sans-serif;text-align:left;border-radius:12px;cursor:pointer;text-decoration:none}
+.nbmenu .mi:hover,.nbmenu .mi:focus-visible{background:#26292f;outline:none}
+.nbmenu .mi svg{width:20px;height:20px;flex:none;color:#83858e}
+.nbmenu .mi.danger{color:#e08079}.nbmenu .mi.danger svg{color:#e08079}
+.nbmenu .sep{height:1px;background:rgba(255,255,255,.07);margin:6px 4px}
+.nbmenu .lbl{font:800 10.5px/1 Manrope,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:#83858e;padding:8px 12px 6px}
+.nbswatches{display:flex;gap:8px;padding:2px 10px 8px}
+.nbsw{flex:1;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:6px;background:#23252b;cursor:pointer;color:#cfd0d6;
+  font:700 11.5px/1 Manrope,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:6px}
+.nbsw.on{border-color:#46ac79;color:#7fdca8;background:rgba(70,172,121,.12)}
+.nbsw i{display:block;width:100%;height:26px;border-radius:7px}
+.nbtoggle{display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px;border:none;background:none;color:#f1efe9;
+  font:700 15px/1 Manrope,system-ui,sans-serif;border-radius:12px;cursor:pointer}
+.nbtoggle .sw{width:40px;height:24px;border-radius:99px;background:#3a3d45;position:relative;transition:background .15s}
+.nbtoggle .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#f1efe9;transition:left .15s}
+.nbtoggle.on .sw{background:#46ac79}.nbtoggle.on .sw::after{left:19px}
+@media (prefers-reduced-motion:reduce){.nbtoggle .sw,.nbtoggle .sw::after{transition:none}}
+
+/* confirm sheet */
+.nbconfirm .sheet{top:50%;left:50%;right:auto;transform:translate(-50%,-50%);width:min(340px, calc(100% - 32px));padding:20px 16px 12px}
+.nbconfirm .ct{font:800 18px/1.25 Manrope,system-ui,sans-serif;color:#f1efe9;margin:0 4px 6px}
+.nbconfirm .cx{font:600 14px/1.5 Manrope,system-ui,sans-serif;color:#cfd0d6;margin:0 4px 16px}
+.nbconfirm .cb{display:flex;gap:8px}
+.nbconfirm .cb .mi{flex:1;justify-content:center;background:#26292f;font-weight:800}
+.nbconfirm .cb .mi.ok{background:#46ac79;color:#0e1411}
+.nbconfirm .cb .mi.ok.danger{background:#b9473f;color:#fff}
+/* the menu button */
+.nbmore{font-size:22px!important;letter-spacing:1px;line-height:1}
+
+/* dice grow with the board */
+.board .die{width:clamp(34px,calc(var(--chk,22px)*1.2),62px)!important;height:clamp(34px,calc(var(--chk,22px)*1.2),62px)!important;
+  padding:clamp(5px,calc(var(--chk,22px)*.17),10px)!important;border-radius:clamp(9px,calc(var(--chk,22px)*.27),15px)!important}
+.board .die .pip{width:clamp(5.5px,calc(var(--chk,22px)*.18),11px)!important;height:clamp(5.5px,calc(var(--chk,22px)*.18),11px)!important}
+
+/* where the selected checker can go: colour follows the board style */
+.board .marker{border-color:var(--b-mark)!important;background:color-mix(in srgb,var(--b-mark) 26%,transparent)!important;
+  box-shadow:0 0 12px color-mix(in srgb,var(--b-mark) 70%,transparent)!important}
+/* selected checker and the review's moved checker keep their rings over the board style */
+.board .chk.sel{box-shadow:0 0 0 2.5px #7fdca8,0 6px 12px rgba(0,0,0,.55)!important}
+.board .chk.moved{box-shadow:0 0 0 2.5px var(--hl,#46ac79),0 0 12px var(--hl,#46ac79)!important}

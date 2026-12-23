@@ -1,0 +1,107 @@
+/* Shared board helpers for every page that draws a board.
+   - Board style (wood / felt / night) and point numbers, kept on this device.
+   - Checker size and stacking from the real size of each point, so checkers are
+     as big as the board allows on a phone and on a computer. Pages keep drawing
+     their checkers as before; this re-lays them out right after each change.
+   - NB.menu(...) builds the in-game ⋯ menu. */
+(function(){
+  'use strict';
+  var KEY_T='board_theme', KEY_N='board_numbers', THEMES=['wood','felt','night'];
+  function get(k,d){ try{ var v=localStorage.getItem(k); return v===null?d:v; }catch(e){ return d; } }
+  function set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  function theme(){ var t=get(KEY_T,'wood'); return THEMES.indexOf(t)>=0?t:'wood'; }
+  function applyTheme(){ var t=theme(); if(t==='wood') document.documentElement.removeAttribute('data-board'); else document.documentElement.setAttribute('data-board',t); }
+  applyTheme();
+
+  /* checker size and the gap between stacked checkers for a point w x h with n checkers */
+  function geom(w,h,n){
+    var size=Math.max(10,Math.floor(Math.min(w*0.9, h/4.6, 58)));
+    var step=n>1?Math.min(size*0.98, Math.max(2,(h-size-2)/(n-1))):0;
+    return {size:size, step:step};
+  }
+  var QUAD={ topLeft:[13,1], topRight:[19,1], botLeft:[12,-1], botRight:[6,-1] };
+  function fit(root){
+    var boards=(root||document).querySelectorAll('.board');
+    for(var b=0;b<boards.length;b++){ var board=boards[b], pts=board.querySelectorAll('.pt'), maxSize=0;
+      for(var i=0;i<pts.length;i++){ var pt=pts[i], w=pt.clientWidth, h=pt.clientHeight; if(!w||!h) continue;
+        var top=pt.classList.contains('top'), chks=[], kids=pt.children, marker=null;
+        for(var k=0;k<kids.length;k++){ var c=kids[k]; if(c.classList.contains('chk')) chks.push(c); else if(c.classList.contains('marker')) marker=c; }
+        var g=geom(w,h,chks.length); if(g.size>maxSize) maxSize=g.size;
+        for(var j=0;j<chks.length;j++){ var s=chks[j].style; s.width=g.size+'px'; s.height=g.size+'px'; s[top?'top':'bottom']=(j*g.step)+'px'; s[top?'bottom':'top']='';
+          chks[j].classList.toggle('nbtip', j===chks.length-1); }
+        if(marker){ var ms=marker.style; ms.width=g.size+'px'; ms[top?'top':'bottom']=(chks.length?(chks.length-1)*g.step+g.size+3:3)+'px'; }
+        if(document.body && document.body.hasAttribute('data-nums')) numbers(pt);
+      }
+      if(maxSize) board.style.setProperty('--chk',maxSize+'px');
+    }
+  }
+  function numbers(pt){ var on=get(KEY_N,'0')==='1', el=pt.querySelector('.nbnum');
+    if(!on){ if(el) el.remove(); return; }
+    if(!el){ var q=pt.parentNode, m=q&&QUAD[q.id]; if(!m) return; var idx=Array.prototype.indexOf.call(q.children,pt);
+      el=document.createElement('div'); el.className='nbnum'; el.textContent=m[0]+m[1]*idx; pt.appendChild(el); } }
+  var queued=false;
+  function schedule(){ if(queued) return; queued=true; (window.requestAnimationFrame||setTimeout)(function(){ queued=false; fit(); }); }
+  function watch(){ var boards=document.querySelectorAll('.board'); if(!boards.length) return;
+    if(document.body && !document.body.hasAttribute('data-noplay') && document.querySelector('.app .board')) document.body.classList.add('nb-play');
+    var mo=new MutationObserver(function(list){ for(var i=0;i<list.length;i++){ var t=list[i].target; if(t.classList&&t.classList.contains('nbnum')) continue; schedule(); return; } });
+    for(var b=0;b<boards.length;b++) mo.observe(boards[b],{childList:true,subtree:true});
+    window.addEventListener('resize',schedule); fit(); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',watch); else watch();
+
+  /* ---------- in-game menu ---------- */
+  var ICON={
+    neu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/></svg>',
+    flag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>',
+    bug:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v5M12 16h.01"/></svg>',
+    book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6.5c3-1.5 6-1.5 9 .5 3-2 6-2 9-.5V19c-3-1.5-6-1.5-9 .5-3-2-6-2-9-.5z"/><path d="M12 7v12.5"/></svg>',
+    home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>'
+  };
+  var SW={ wood:['Wood','linear-gradient(90deg,#c99a5e 0 33%,#6e4124 33% 66%,#3a2716 66%)'],
+           felt:['Felt','linear-gradient(90deg,#d8c59c 0 33%,#11301f 33% 66%,#1d4634 66%)'],
+           night:['Night','linear-gradient(90deg,#5d6a80 0 33%,#c4505a 33% 66%,#1c2029 66%)'] };
+  /* items: [{icon,label,onClick,danger,href}] ; adds board style and point numbers at the end */
+  function menu(button, items){
+    var wrap=document.createElement('div'); wrap.className='nbmenu'; wrap.setAttribute('role','dialog'); wrap.setAttribute('aria-label','Game menu');
+    var sheet=document.createElement('div'); sheet.className='sheet'; wrap.appendChild(sheet);
+    function close(){ wrap.classList.remove('show'); button.setAttribute('aria-expanded','false'); }
+    items.forEach(function(it){ if(it==='-'){ var s=document.createElement('div'); s.className='sep'; sheet.appendChild(s); return; }
+      var el=document.createElement(it.href?'a':'button'); el.className='mi'+(it.danger?' danger':''); if(it.href) el.href=it.href;
+      el.innerHTML=(ICON[it.icon]||'')+'<span></span>'; el.querySelector('span').textContent=it.label;
+      if(it.onClick) el.addEventListener('click',function(){ close(); it.onClick(); });
+      if(it.id) el.id=it.id; sheet.appendChild(el); });
+    var sep=document.createElement('div'); sep.className='sep'; sheet.appendChild(sep);
+    var lbl=document.createElement('div'); lbl.className='lbl'; lbl.textContent='Board'; sheet.appendChild(lbl);
+    sheet.appendChild(styleSwatches());
+    sheet.appendChild(numbersToggle());
+    wrap.addEventListener('click',function(e){ if(e.target===wrap) close(); });
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape') close(); });
+    document.body.appendChild(wrap);
+    button.setAttribute('aria-haspopup','dialog'); button.setAttribute('aria-expanded','false');
+    button.addEventListener('click',function(){ wrap.classList.add('show'); button.setAttribute('aria-expanded','true'); });
+    return { close:close, el:wrap };
+  }
+  function styleSwatches(){ var box=document.createElement('div'); box.className='nbswatches';
+    THEMES.forEach(function(t){ var b=document.createElement('button'); b.className='nbsw'+(theme()===t?' on':''); b.type='button';
+      b.innerHTML='<i style="background:'+SW[t][1]+'"></i><span></span>'; b.querySelector('span').textContent=SW[t][0];
+      b.addEventListener('click',function(){ set(KEY_T,t); applyTheme(); box.querySelectorAll('.nbsw').forEach(function(x){ x.classList.toggle('on',x===b); }); });
+      box.appendChild(b); }); return box; }
+  function numbersToggle(){ var b=document.createElement('button'); b.type='button'; b.className='nbtoggle'+(get(KEY_N,'0')==='1'?' on':'');
+    b.innerHTML='<span>Point numbers</span><span class="sw"></span>'; b.setAttribute('role','switch'); b.setAttribute('aria-checked',get(KEY_N,'0')==='1'?'true':'false');
+    b.addEventListener('click',function(){ var on=get(KEY_N,'0')!=='1'; set(KEY_N,on?'1':'0'); b.classList.toggle('on',on); b.setAttribute('aria-checked',on?'true':'false'); fit(); });
+    return b; }
+
+  /* a confirm sheet in the app's own style, in place of the browser's grey dialog */
+  function confirmBox(title, text, okLabel, danger){
+    return new Promise(function(resolve){
+      var w=document.createElement('div'); w.className='nbmenu show nbconfirm';
+      w.innerHTML='<div class="sheet" role="alertdialog" aria-modal="true"><div class="ct"></div><div class="cx"></div><div class="cb"><button class="mi cancel" type="button">Cancel</button><button class="mi ok" type="button"></button></div></div>';
+      w.querySelector('.ct').textContent=title; w.querySelector('.cx').textContent=text||''; var ok=w.querySelector('.ok'); ok.textContent=okLabel||'OK'; if(danger) ok.classList.add('danger');
+      function done(v){ w.remove(); document.removeEventListener('keydown',key); resolve(v); }
+      function key(e){ if(e.key==='Escape') done(false); }
+      w.addEventListener('click',function(e){ if(e.target===w) done(false); });
+      w.querySelector('.cancel').addEventListener('click',function(){ done(false); }); ok.addEventListener('click',function(){ done(true); });
+      document.addEventListener('keydown',key); document.body.appendChild(w); ok.focus();
+    });
+  }
+  window.NB={ confirm:confirmBox, geom:geom, fit:fit, menu:menu, styleSwatches:styleSwatches, numbersToggle:numbersToggle, theme:theme };
+})();
