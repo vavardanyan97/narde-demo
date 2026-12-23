@@ -8,7 +8,7 @@
    1..24 (index 0 = its 1-point), c[s][24] = its bar. Side 0 = White (moves
    first in the UI frame), side 1 = Black. Side s's index i is the opponent's
    index 23-i. A sub-move is {from, to, die, hit}: from 24 = bar, to -1 = off.
-   API: BG.initial(), BG.generate(bd,s,d1,d2) -> [{moves, board}], BG.result(bd,s),
+   API: BG.initial(), BG.generate(bd,s,d1,d2) -> [{moves, board}], BG.turns(bd,s,d1,d2) -> every move order, BG.result(bd,s),
         BG.load(url), BG.choose(bd,s,dice,opts), BG.analyzeTurn(...), BG.grade(loss). */
 (function (root) {
   'use strict';
@@ -49,6 +49,25 @@
     for (i = 0; i < raw.length; i++) { var t = raw[i]; if (t.moves.length !== mx) continue; if (hiRule && t.moves[0].die !== hi) continue;
       var kk = key(t.board); if (seen[kk]) continue; seen[kk] = 1; out.push(t); }
     return out; }
+
+  // Every legal way to play the turn, move by move, for a person tapping checkers. generate() keeps
+  // one move order per final position (and plays doubles from the back first), which is right for
+  // the engine but would hide moves halfway through a turn. Same rules as generate(): use as many
+  // dice as possible, and the higher die when only one can be played.
+  function turns(b, s, d1, d2) {
+    var dbl = d1 === d2, raw = [];
+    (function expand(bd, pool, acc) { var any = false, tried = {};
+      for (var k = 0; k < pool.length; k++) { var d = pool[k]; if (tried[d]) continue; tried[d] = 1;
+        var rest = pool.slice(0, k).concat(pool.slice(k + 1));
+        for (var from = 24; from >= 0; from--) { var m = canSub(bd, s, from, d); if (!m) continue; any = true;
+          expand(applySub(bd, s, m), rest, acc.concat([m])); } }
+      if (!any) raw.push({ moves: acc, board: bd });
+    })(b, dbl ? [d1, d1, d1, d1] : [d1, d2], []);
+    var mx = 0, i; for (i = 0; i < raw.length; i++) if (raw[i].moves.length > mx) mx = raw[i].moves.length;
+    if (!mx) return [];
+    var hi = Math.max(d1, d2), hiRule = false;
+    if (!dbl && mx === 1) for (i = 0; i < raw.length; i++) if (raw[i].moves.length === 1 && raw[i].moves[0].die === hi) hiRule = true;
+    return raw.filter(function (t) { return t.moves.length === mx && !(hiRule && t.moves[0].die !== hi); }); }
 
   // ---- features (same as C++ encode in cpp/bg/bgnet.hpp) ----
   var NF = 224, NOUT = 5, X = new Float32Array(NF);
@@ -166,7 +185,7 @@
   function nota(moves) { if (!moves || !moves.length) return '—';
     return moves.map(function (m) { return (m.from === 24 ? 'bar' : (m.from + 1)) + '/' + (m.to < 0 ? 'off' : (m.to + 1)) + (m.hit ? '*' : ''); }).join(' '); }
   function load(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error('weights ' + r.status); return r.json(); }).then(setWeights); }
-  root.BG = { initial: initial, clone: clone, off: off, pip: pip, result: result, key: key, generate: generate, applySub: applySub, canSub: canSub,
+  root.BG = { initial: initial, clone: clone, off: off, pip: pip, result: result, key: key, generate: generate, turns: turns, applySub: applySub, canSub: canSub,
     encode: encode, probs: probs, equity: equity, choose: choose, analyzeTurn: analyzeTurn, grade: grade, nota: nota,
     load: load, setWeights: setWeights, ready: function () { return !!NET; }, version: function () { return NET ? NET.version : 0; } };
 })(typeof window !== 'undefined' ? window : globalThis);
