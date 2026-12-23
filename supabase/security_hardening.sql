@@ -46,20 +46,29 @@ revoke insert, update, delete, truncate, references, trigger on public.games fro
 revoke select on public.games from anon;
 grant select on public.games to authenticated;
 
--- 3. game_logs: insert and read your own only, no edits, size cap
-alter table public.game_logs enable row level security;
-revoke all on public.game_logs from anon;
-revoke update, delete, truncate, references, trigger on public.game_logs from authenticated;
-grant select, insert on public.game_logs to authenticated;
-do $$ declare p record; begin
-  for p in select policyname from pg_policies where schemaname = 'public' and tablename = 'game_logs' loop
-    execute format('drop policy %I on public.game_logs', p.policyname);
-  end loop;
+-- 3. game_logs: insert and read your own only, no edits, size cap.
+--    Once game_logs_v2.sql has run, it owns these rules (logs are written only
+--    through log_engine_game and the "game" server function), so this part
+--    leaves them alone.
+do $$ begin
+  if to_regprocedure('public.log_engine_game(text,integer,text,boolean,integer,boolean,jsonb,jsonb,jsonb)') is not null then
+    raise notice 'game_logs: rules come from game_logs_v2.sql, left as they are';
+    return;
+  end if;
+  alter table public.game_logs enable row level security;
+  revoke all on public.game_logs from anon;
+  revoke update, delete, truncate, references, trigger on public.game_logs from authenticated;
+  grant select, insert on public.game_logs to authenticated;
+  declare p record; begin
+    for p in select policyname from pg_policies where schemaname = 'public' and tablename = 'game_logs' loop
+      execute format('drop policy %I on public.game_logs', p.policyname);
+    end loop;
+  end;
+  create policy "players add their own game logs" on public.game_logs for insert to authenticated
+    with check (user_id = auth.uid());
+  create policy "players read their own game logs" on public.game_logs for select to authenticated
+    using (user_id = auth.uid());
 end $$;
-create policy "players add their own game logs" on public.game_logs for insert to authenticated
-  with check (user_id = auth.uid());
-create policy "players read their own game logs" on public.game_logs for select to authenticated
-  using (user_id = auth.uid());
 do $$ begin
   alter table public.game_logs add constraint game_logs_size_cap
     check (pg_column_size(turns) + coalesce(pg_column_size(flags), 0) < 262144) not valid;

@@ -353,14 +353,19 @@ function pumpGrades(){
   GRADE_BUSY=true; w.postMessage(GRADE_Q.shift());
 }
 function saveReviewGame(g){ try{ localStorage.setItem('narde_last_game', JSON.stringify({ log:g.log, an:g.an, youWon:g.youWon, mars:g.mars, resign:g.resign, level:BOT_LEVEL, engine:ENGINE_VERSION, at:g.at })); }catch(e){} }
-async function saveLog(youWon, mars){
-  if(!sb || !SB_UID || !G || !G.log || !G.log.length) return;
+/* Move-by-move log of every finished game, for studying the engine (see
+   supabase/game_logs_v2.sql). One call when the game ends, guests included;
+   it never touches ratings, and a failure is ignored so play is never slowed. */
+function saveLog(youWon, mars, resign){
+  if(!sb || !G || !G.log || !G.log.length) return;
   try{
-    await sb.from('game_logs').insert({
-      user_id: SB_UID, engine_version: ENGINE_VERSION,
-      result: youWon?'win':'loss', is_mars: mars,
-      turns: G.log, flags: G.flags||[]
-    });
+    var pts=mars?2:1;
+    sb.rpc('log_engine_game', {
+      p_game_type:'narde', p_engine_version:ENGINE_VERSION, p_level:BOT_LEVEL,
+      p_won:!!youWon, p_points:pts, p_resigned:!!resign, p_turns:G.log, p_flags:G.flags||[],
+      p_meta:{ you:'white', engine:(BOT_LEVEL==='hard' && V3_READY)?'v3':'basic', log:1,
+        target:MATCH_TARGET, score_before:[SCORE_YOU-(youWon?pts:0), SCORE_ENG-(youWon?0:pts)] }
+    }).then(function(){}, function(){});
   }catch(e){}
 }
 async function saveResult(youWon, mars){
@@ -881,7 +886,7 @@ function endGame(winner, opts){
     var sc=document.getElementById('score'); if(sc) sc.textContent=SCORE_YOU+" — "+SCORE_ENG;
     var ab=document.getElementById('againBtn'); if(ab) ab.textContent = matchOver ? "New match" : "Next game";
     saveResult(youWon, mars);
-    saveLog(youWon, mars);
+    saveLog(youWon, mars, resign);
     /* keep this game for the Review page (analysed there by Engine v3) */
     G.done=true; G.youWon=youWon; G.mars=mars; G.resign=resign; G.at=Date.now(); saveReviewGame(G); pumpGrades();
   }catch(e){}
