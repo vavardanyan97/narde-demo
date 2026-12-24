@@ -7,12 +7,19 @@
 // accepts a move only if it's genuinely legal, decides win/mars, and updates
 // ELO. Nothing here trusts the browser — that's what makes 1v1 tamper-proof.
 //
+// Unfinished games (see clock.ts for the rules): every turn runs on a server
+// clock; a player who runs out of time loses, or the game is called off if they
+// never made a first move. Expired games, old invites and stale queue entries
+// are closed by a sweep that runs alongside every request, so a game whose two
+// players both left is still closed the next time anyone plays online.
+// Needs supabase/unfinished_games.sql applied first (the clock columns).
+//
 // It also logs every game move by move (Dec 23, 2026): each turn it rolls goes
 // into match_turns, and the finished game into game_logs (see log.ts and
 // supabase/game_logs_v2.sql). Logging runs after the reply is sent, and a
 // logging failure never changes the game.
 //
-// Deploy as a function named "game" with index.ts, rules.ts and log.ts.
+// Deploy as a function named "game" with index.ts, rules.ts, log.ts and clock.ts.
 // Env SUPABASE_URL / SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY are
 // injected by Supabase automatically.
 // ============================================================
@@ -22,6 +29,10 @@ import {
   terminalRewardWhite, WHITE,
 } from "./rules.ts";
 import { finishedLog, moveRows, startRows, type TurnRow } from "./log.ts";
+import {
+  CLOCKS, newClock, deadline, isExpired, charge, timeoutOutcome, resignOutcome,
+  INVITE_TTL_MS, QUEUE_TTL_MS, LEGACY_STALE_MS, type Outcome,
+} from "./clock.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -59,14 +70,23 @@ function eloDelta(rWin: number, rLose: number, gWin: number, gLose: number) {
 }
 
 // ---------------- helpers ------------------------------------------------
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+// every answer carries the server's time, so the page can show the clock without trusting the phone's
+const json = (body: Record<string, unknown>, status = 200) =>
+  new Response(JSON.stringify({ ...body, now: new Date().toISOString() }), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const code6 = () => {
   const A = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no confusable chars
   const b = new Uint8Array(6); crypto.getRandomValues(b);
   return Array.from(b, (x) => A[x % A.length]).join("");
 };
 const pickColor = () => (crypto.getRandomValues(new Uint8Array(1))[0] & 1) ? WHITE : BLACK;
+const iso = (t: number) => new Date(t).toISOString();
+// deno-lint-ignore no-explicit-any
+const rowBoard = (m: any) => ({ pts: m.board.pts.slice(), off: { [WHITE]: m.board.off["1"], [BLACK]: m.board.off["-1"] } } as Board);
+// A clock for a turn that starts now (a new match, or an old one getting its first clock).
+const startClock = (rated: boolean) => {
+  const c = newClock(rated);
+  return { move_ms: c.move_ms, bank: c.bank, turn_started_at: new Date().toISOString() };
+};
 
 // Run logging after the reply when the runtime allows it, so it adds no wait.
 // deno-lint-ignore no-explicit-any
@@ -95,27 +115,39 @@ Deno.serve(async (req) => {
       const { data } = await db.from("matches").select("*").eq("id", id).single();
       return data;
     };
+    const activeMatchOf = async (userId: string) => {
+      const { data } = await db.from("matches").select("*").eq("status", "active")
+        .or(`white_id.eq.${userId},black_id.eq.${userId}`).order("created_at", { ascending: false }).limit(1);
+      return data && data[0];
+    };
     // ---- game log (never allowed to break a game) ----
     const logTurns = (rows: TurnRow[]) => rows.length ? later((async () => {
       try { await db.from("match_turns").upsert(rows, { onConflict: "match_id,n", ignoreDuplicates: true }); }
       catch (e) { console.error("log turns", e); }
     })()) : undefined;
     // deno-lint-ignore no-explicit-any
-    const logFinished = (m: any, winner: number, mars: boolean, resignedBy: number | null, last?: TurnRow[]) => later((async () => {
+    const logFinished = (m: any, winner: number, mars: boolean, resignedBy: number | null, last?: TurnRow[], endReason?: string) => later((async () => {
       try {
         if (last && last.length) await db.from("match_turns").upsert(last, { onConflict: "match_id,n", ignoreDuplicates: true });
         const { data: rows } = await db.from("match_turns").select("n,player,dice,moves").eq("match_id", m.id).order("n");
-        const { error } = await db.from("game_logs").insert(finishedLog(m, rows || [], winner, mars, resignedBy));
+        const { error } = await db.from("game_logs").insert(finishedLog(m, rows || [], winner, mars, resignedBy, endReason));
         if (!error) await db.from("match_turns").delete().eq("match_id", m.id);
         else console.error("log game", error.message);
       } catch (e) { console.error("log game", e); }
     })());
 
-    // Finish a match: update the row, apply ELO (if rated), bump each player's
-    // profile stats, and write a row into `games` for BOTH players so the game
-    // shows up under Profile > Recent games. Returns the updated match row.
+    // Finish a match. The row is claimed first (only one request can move it out
+    // of "active"), so a game can never be scored or logged twice. Then ELO (if
+    // rated), each player's profile stats, a row in `games` for both players, and
+    // the move-by-move log. `reason`: bear_off | resign | timeout.
     // deno-lint-ignore no-explicit-any
-    const finishMatch = async (m: any, winner: number, mars: boolean, resultBoard?: Board) => {
+    const finishMatch = async (m: any, winner: number, mars: boolean, reason: string, resultBoard?: Board, last?: TurnRow[]) => {
+      // deno-lint-ignore no-explicit-any
+      const patch: any = { status: "finished", winner, mars, dice: null, end_reason: reason, updated_at: new Date().toISOString() };
+      if (resultBoard) patch.board = { pts: resultBoard.pts, off: resultBoard.off };
+      const { data: claimed } = await db.from("matches").update(patch).eq("id", m.id).eq("status", "active").select();
+      if (!claimed || !claimed.length) return await loadMatch(m.id); // someone else finished it first
+
       const winnerId = winner === WHITE ? m.white_id : m.black_id;
       const loserId  = winner === WHITE ? m.black_id : m.white_id;
       const { data: ps } = await db.from("profiles")
@@ -140,21 +172,49 @@ Deno.serve(async (req) => {
       }
 
       await db.from("games").insert([
-        { user_id: winnerId, opponent: pl?.username || "Opponent", result: "win",
+        { user_id: winnerId, opponent: pl?.username || "Opponent", result: "win", end_reason: reason,
           is_mars: mars, rating_delta: m.is_rated ? winDelta : 0,  new_rating: m.is_rated ? winNew : null },
-        { user_id: loserId,  opponent: pw?.username || "Opponent", result: "loss",
+        { user_id: loserId,  opponent: pw?.username || "Opponent", result: "loss", end_reason: reason,
           is_mars: mars, rating_delta: m.is_rated ? loseDelta : 0, new_rating: m.is_rated ? loseNew : null },
       ]);
-
-      // deno-lint-ignore no-explicit-any
-      const patch: any = { status: "finished", winner, mars, dice: null, updated_at: new Date().toISOString() };
-      if (resultBoard) patch.board = { pts: resultBoard.pts, off: resultBoard.off };
-      const { data } = await db.from("matches").update(patch).eq("id", m.id).select().single();
-      return data;
+      logFinished(m, winner, mars, reason === "resign" ? -winner : null, last, reason);
+      return claimed[0];
     };
+    // Call a game off: no winner, no rating change, nothing added to anyone's
+    // stats or history. Its few logged turns are dropped.
+    // deno-lint-ignore no-explicit-any
+    const abortMatch = async (m: any, reason: string) => {
+      const { data } = await db.from("matches").update({ status: "aborted", winner: null, dice: null, end_reason: reason,
+        updated_at: new Date().toISOString() }).eq("id", m.id).eq("status", "active").select();
+      if (data && data.length) later((async () => { try { await db.from("match_turns").delete().eq("match_id", m.id); } catch (_e) { /* ignore */ } })());
+      return (data && data[0]) || await loadMatch(m.id);
+    };
+    // deno-lint-ignore no-explicit-any
+    const applyOutcome = (m: any, o: Outcome) =>
+      o.kind === "abort" ? abortMatch(m, o.reason) : finishMatch(m, o.winner, o.mars, o.reason);
+
+    // Close what was left behind. Runs alongside every request and never blocks it.
+    const sweep = async () => {
+      const now = Date.now();
+      await db.from("matches").update({ status: "expired", end_reason: "expired", updated_at: iso(now) })
+        .eq("status", "waiting").lt("created_at", iso(now - INVITE_TTL_MS));
+      await db.from("matchmaking_queue").delete().lt("enqueued_at", iso(now - QUEUE_TTL_MS));
+      await db.from("matches").update({ status: "aborted", end_reason: "abandoned", dice: null, updated_at: iso(now) })
+        .eq("status", "active").is("turn_started_at", null).lt("updated_at", iso(now - LEGACY_STALE_MS));
+      // the shortest possible allowance is the ranked one; anything that started later can't be over yet
+      const { data: old } = await db.from("matches").select("*").eq("status", "active")
+        .not("turn_started_at", "is", null).lt("turn_started_at", iso(now - CLOCKS.ranked.move_ms)).limit(20);
+      for (const m of old || []) if (isExpired(m, Date.now())) await applyOutcome(m, timeoutOutcome(m));
+    };
+    later(sweep().catch((e) => console.error("sweep", e)));
 
     // ---- create an invite (friend, casual) ----
     if (action === "create_invite") {
+      const cur = await activeMatchOf(uid);
+      if (cur) return json({ ok: true, resumed: true, match: cur });
+      // one open invite at a time: an older one of yours is withdrawn
+      await db.from("matches").update({ status: "expired", end_reason: "cancelled", updated_at: new Date().toISOString() })
+        .eq("creator_id", uid).eq("status", "waiting");
       const color = pickColor();
       const invite = code6();
       const board = initialBoard();
@@ -170,12 +230,21 @@ Deno.serve(async (req) => {
       return json({ ok: true, match: data, code: invite });
     }
 
+    if (action === "cancel_invite") {
+      await db.from("matches").update({ status: "expired", end_reason: "cancelled", updated_at: new Date().toISOString() })
+        .eq("creator_id", uid).eq("status", "waiting");
+      return json({ ok: true });
+    }
+
     // ---- join an invite ----
     if (action === "join_invite") {
+      const cur = await activeMatchOf(uid);
+      if (cur) return json({ ok: true, resumed: true, match: cur });
       const invite = String(body.code || "").toUpperCase();
       const { data: m } = await db.from("matches").select("*").eq("invite_code", invite).eq("status", "waiting").single();
-      if (!m) return json({ error: "game not found" }, 404);
+      if (!m || Date.now() - Date.parse(m.created_at) > INVITE_TTL_MS) return json({ error: "game not found" }, 404);
       if (m.creator_id === uid) return json({ error: "that's your own game" }, 400);
+      if (await activeMatchOf(m.creator_id)) return json({ error: "your friend is already in another game" }, 409);
       // deno-lint-ignore no-explicit-any
       const patch: any = { status: "active" };
       if (!m.white_id) patch.white_id = uid; else patch.black_id = uid;
@@ -183,22 +252,34 @@ Deno.serve(async (req) => {
       const hm = { "1": false, "-1": false };
       const op = openingRoll();
       const nt = nextTurn(board, op.starter, hm);
+      Object.assign(patch, startClock(false));
       patch.turn = nt.turn; patch.dice = nt.dice; patch.has_moved = hm;
       patch.open_roll = { w: op.w, b: op.b }; patch.updated_at = new Date().toISOString();
-      const { data, error } = await db.from("matches").update(patch).eq("id", m.id).select().single();
-      if (error) return json({ error: error.message }, 400);
+      const { data, error } = await db.from("matches").update(patch).eq("id", m.id).eq("status", "waiting").select().single();
+      if (error || !data) return json({ error: error ? error.message : "game not found" }, 400);
       logTurns(startRows(m.id, nt.skipped));
       return json({ ok: true, match: data });
     }
 
     // ---- quick match (ranked): pair with a queued player, else queue ----
+    // The search page calls this again every 15 s while it is open: that keeps
+    // its place in the queue and retries the pairing.
     if (action === "quick_join") {
+      const cur = await activeMatchOf(uid);
+      if (cur) {
+        await db.from("matchmaking_queue").delete().eq("user_id", uid);
+        return json({ ok: true, matched: true, resumed: true, match: cur });
+      }
       const { data: me } = await db.from("profiles").select("rating,rating_games").eq("id", uid).single();
       const myRating = me?.rating ?? 1200;
-      const { data: q } = await db.from("matchmaking_queue").select("*").neq("user_id", uid).order("enqueued_at", { ascending: true }).limit(1);
-      const opp = q && q[0];
-      if (opp) {
-        await db.from("matchmaking_queue").delete().in("user_id", [uid, opp.user_id]);
+      const { data: q } = await db.from("matchmaking_queue").select("*").neq("user_id", uid)
+        .gt("enqueued_at", iso(Date.now() - QUEUE_TTL_MS)).order("enqueued_at", { ascending: true }).limit(5);
+      for (const opp of q || []) {
+        // take the opponent out of the queue; if someone else already took them, try the next one
+        const { data: took } = await db.from("matchmaking_queue").delete().eq("user_id", opp.user_id).select();
+        if (!took || !took.length) continue;
+        if (await activeMatchOf(opp.user_id)) continue;
+        await db.from("matchmaking_queue").delete().eq("user_id", uid);
         const meWhite = pickColor() === WHITE;
         const board = initialBoard();
         const hm = { "1": false, "-1": false };
@@ -209,7 +290,7 @@ Deno.serve(async (req) => {
           is_rated: true, status: "active", creator_id: opp.user_id,
           white_id: meWhite ? uid : opp.user_id, black_id: meWhite ? opp.user_id : uid,
           board: { pts: board.pts, off: board.off }, turn: nt.turn, dice: nt.dice, has_moved: hm,
-          open_roll: { w: op.w, b: op.b },
+          open_roll: { w: op.w, b: op.b }, ...startClock(true),
         };
         const { data, error } = await db.from("matches").insert(row).select().single();
         if (error) return json({ error: error.message }, 400);
@@ -228,12 +309,19 @@ Deno.serve(async (req) => {
     // ---- make a move ----
     if (action === "move") {
       const m = await loadMatch(body.match_id);
-      if (!m || m.status !== "active") return json({ error: "match not active" }, 400);
+      if (!m || m.status !== "active") return json({ error: "match not active", match: m || null }, 400);
       const color = m.white_id === uid ? WHITE : m.black_id === uid ? BLACK : 0;
       if (!color) return json({ error: "not your match" }, 403);
       if (m.turn !== color) return json({ error: "not your turn" }, 409);
 
-      const board = { pts: m.board.pts.slice(), off: { [WHITE]: m.board.off["1"], [BLACK]: m.board.off["-1"] } } as Board;
+      // the clock: a move that arrives after the time ran out loses on time instead
+      const clk = charge(m, Date.now());
+      if (clk.late) {
+        const data = await applyOutcome(m, timeoutOutcome(m));
+        return json({ ok: true, finished: true, match: data });
+      }
+
+      const board = rowBoard(m);
       const hm = { "1": !!m.has_moved["1"], "-1": !!m.has_moved["-1"] };
       const dice = m.dice as number[];
       const legal = generate(board, color, dice, headLimitFor(hm, color, dice));
@@ -256,30 +344,44 @@ Deno.serve(async (req) => {
       if (term !== null) {
         const winner = term > 0 ? WHITE : BLACK;
         const mars = Math.abs(term) === 2;
-        const data = await finishMatch(m, winner, mars, result);
-        logFinished(m, winner, mars, null, moveRows(m.id, m.roll_nonce, color, dice, played, []));
+        const data = await finishMatch(m, winner, mars, "bear_off", result, moveRows(m.id, m.roll_nonce, color, dice, played, []));
         return json({ ok: true, finished: true, match: data });
       }
       const nt = nextTurn(result, -color, hm);
       const { data, error } = await db.from("matches").update({
         board: { pts: result.pts, off: result.off }, turn: nt.turn, dice: nt.dice,
         has_moved: hm, roll_nonce: (m.roll_nonce || 0) + 1, updated_at: new Date().toISOString(),
-      }).eq("id", m.id).select().single();
+        // a game from before the clock gets one from its next move on
+        ...(m.move_ms == null ? (({ turn_started_at: _t, ...c }) => c)(startClock(!!m.is_rated)) : { bank: clk.bank }),
+        turn_started_at: new Date().toISOString(),
+        // only one write per turn: if the row changed underneath us (a timeout, a double tap), nothing is applied
+      }).eq("id", m.id).eq("status", "active").eq("roll_nonce", m.roll_nonce || 0).select();
       if (error) return json({ error: error.message }, 400);
+      if (!data || !data.length) return json({ error: "the game changed, please try again", match: await loadMatch(m.id) }, 409);
       logTurns(moveRows(m.id, m.roll_nonce, color, dice, played, nt.skipped));
-      return json({ ok: true, match: data });
+      return json({ ok: true, match: data[0] });
     }
 
-    // ---- resign ----
+    // ---- the side to move ran out of time: either player may report it, the server checks ----
+    if (action === "claim_timeout") {
+      const m = await loadMatch(body.match_id);
+      if (!m) return json({ error: "match not found" }, 404);
+      if (m.white_id !== uid && m.black_id !== uid) return json({ error: "not your match" }, 403);
+      if (m.status !== "active") return json({ ok: true, finished: true, match: m });
+      if (!isExpired(m, Date.now())) return json({ error: "time is not up yet", deadline: deadline(m), match: m }, 409);
+      const data = await applyOutcome(m, timeoutOutcome(m));
+      return json({ ok: true, finished: true, match: data });
+    }
+
+    // ---- resign (or leave before your first move, which calls the game off) ----
+    // Resigning with no checkers off while the opponent is bearing off counts as
+    // mars, as it does against the computer, so resigning can't dodge one.
     if (action === "resign") {
       const m = await loadMatch(body.match_id);
-      if (!m || m.status !== "active") return json({ error: "match not active" }, 400);
+      if (!m || m.status !== "active") return json({ error: "match not active", match: m || null }, 400);
       const color = m.white_id === uid ? WHITE : m.black_id === uid ? BLACK : 0;
       if (!color) return json({ error: "not your match" }, 403);
-      const winner = -color;
-      // A resignation is a normal 1-point loss for the resigner — never a mars.
-      const data = await finishMatch(m, winner, false);
-      logFinished(m, winner, false, color);
+      const data = await applyOutcome(m, resignOutcome(m, color));
       return json({ ok: true, finished: true, match: data });
     }
 

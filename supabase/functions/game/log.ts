@@ -29,7 +29,7 @@ export function moveRows(matchId: string, rollNonce: number, player: number, dic
 export type MatchRow = { id: string; white_id: string; black_id: string; is_rated?: boolean; open_roll?: unknown };
 
 export function finishedLog(m: MatchRow, rows: { n: number; player: number; dice: number[]; moves: unknown[] }[],
-  winner: number, mars: boolean, resignedBy: number | null) {
+  winner: number, mars: boolean, resignedBy: number | null, endReason?: string) {
   const sorted = rows.slice().sort((a, b) => a.n - b.n);
   const turns = sorted.map((r) => ({ p: r.player === WHITE ? "w" : "b", d: r.dice, m: r.moves || [] }));
   return {
@@ -41,6 +41,8 @@ export function finishedLog(m: MatchRow, rows: { n: number; player: number; dice
       log: 1, user: "white", winner: winner === WHITE ? "w" : "b",
       resigned_by: resignedBy === null ? null : (resignedBy === WHITE ? "w" : "b"),
       rated: !!m.is_rated, open_roll: m.open_roll || null,
+      // how it ended: bear_off | resign | timeout (games called off aren't logged)
+      end_reason: endReason || (resignedBy !== null ? "resign" : "bear_off"),
       // false when the match began before logging existed, so early turns are missing
       complete: sorted.length > 0 && sorted[0].n <= 10,
     },

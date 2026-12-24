@@ -28,7 +28,7 @@
   function guest(){ var q=new URLSearchParams(location.search).get('guest')==='1';
     try{ if(q) sessionStorage.setItem('narde_guest','1'); return q||sessionStorage.getItem('narde_guest')==='1'; }catch(e){ return q; } }
   function saved(kind){ try{ var s=JSON.parse(localStorage.getItem(kind==='bg'?'bg_saved':'narde_saved')||'null');
-      if(!s||!s.log||!s.log.length) return null; if(Date.now()-(s.at||0)>14*86400000) return null; return s; }catch(e){ return null; } }
+      if(!s||!s.log||!s.log.length) return null; return s; }catch(e){ return null; } }
   function lvlName(l){ return l==='easy'?'Easy':(l==='hard'?'Hard':'Medium'); }
   function ago(t){ var m=Math.round((Date.now()-t)/60000); if(m<1) return 'just now'; if(m<60) return m+' min ago'; var h=Math.round(m/60); if(h<24) return h+' h ago'; var d=Math.round(h/24); return d===1?'yesterday':d+' days ago'; }
   function describe(s){ return 'vs '+lvlName(s.lvl)+' engine · '+(s.to>1?('you '+s.sy+', engine '+s.se+' · first to '+s.to):'single game')+' · '+ago(s.at); }
