@@ -45,6 +45,8 @@
     font-variant-numeric:tabular-nums;letter-spacing:.01em;background:#23252b;color:#cfd0d6;
     border:1px solid rgba(255,255,255,.06);min-width:64px;text-align:center}
   .strip.active .clock{background:var(--accent);color:#0e1411;border-color:var(--accent);box-shadow:0 4px 14px rgba(70,172,121,.3)}
+  .clock .bank{display:block;font-size:10.5px;font-weight:700;opacity:.75;margin-top:1px}
+  .strip.active .clock.low{background:#d6584f;border-color:#d6584f;color:#fff;box-shadow:0 4px 14px rgba(214,88,79,.35)}
 
   .turnpill{align-self:center;display:flex;align-items:center;gap:7px;margin:4px 0 6px;padding:6px 14px;
     border-radius:999px;background:rgba(70,172,121,.14);border:1px solid rgba(70,172,121,.32)}
@@ -221,7 +223,7 @@
       <span class="icbtn" aria-hidden="true">⚙</span>
     </div>
     <div class="card center">
-      <div class="muted" style="margin-bottom:14px">Sign in to play a friend or a ranked match.</div>
+      <div class="muted" style="margin-bottom:14px">Sign in to play people online.</div>
       <a class="btn primary" href="auth.html">Sign in</a>
     </div>
   </div>
@@ -240,19 +242,19 @@
         <span class="ring"></span><span class="ring"></span><span class="ring"></span>
         <div class="radarAv" id="radarAv">R</div>
       </div>
-      <div class="searchTitle">Searching for an opponent…</div>
-      <div class="searchMeta" id="searchMeta">near your rating</div>
+      <div class="searchTitle">Looking for an opponent…</div>
+      <div class="searchMeta" id="searchMeta"></div>
       <div class="searchTimerWrap"><span class="searchDot"></span><span id="searchTimer" class="tnum">0:00</span></div>
       <div class="searchAction"><button class="wbtn" id="cancelSearch">Cancel</button></div>
     </div>
 
     <!-- friend invite (Play a friend) -->
     <div id="inviteWrap" class="hide card center">
-      <div style="font-weight:800;font-size:17px">Game created</div>
-      <div class="muted" style="margin-top:10px">Share this code or link with a friend</div>
+      <div style="font-weight:800;font-size:17px">Invite a friend</div>
+      <div class="muted" style="margin-top:10px">Send this code or link. It works for 24 hours.</div>
       <div class="codebox" id="inviteCode">——————</div>
       <button class="wbtn primary" id="copyLink">Copy invite link</button>
-      <div class="muted" style="margin-top:14px">Waiting for your friend to join…</div>
+      <div class="muted" style="margin-top:14px" id="waitLine">Waiting for your friend…</div>
       <div style="margin-top:16px"><button class="wbtn" id="cancelWait">Cancel</button></div>
     </div>
   </div>
@@ -271,11 +273,11 @@
         <div class="striptop"><span class="nm" id="oppName">Opponent</span><span class="flagchip hide" id="oppFlag"></span></div>
         <div class="stripbot"><span class="rating" id="oppRating">—</span></div>
       </div>
-      <div class="clock">—</div>
+      <div class="clock" id="oppClock" aria-label="Opponent's time">—</div>
     </div>
 
     <div class="turnpill" id="turnpill"><span class="tdot"></span><span class="tlabel" id="tlabel">…</span></div>
-    <div class="dcbanner hide" id="dcBanner"><span class="dcdot"></span><span id="dcText">Opponent disconnected — waiting for them to return…</span></div>
+    <div class="dcbanner hide" id="dcBanner"><span class="dcdot"></span><span id="dcText">Opponent offline</span></div>
 
     <div class="board" id="board">
       <div class="field">
@@ -305,7 +307,7 @@
         <div class="striptop"><span class="nm" id="meGameName">You</span><span class="flagchip hide" id="meFlag"></span></div>
         <div class="stripbot"><span class="rating" id="meGameRating">—</span></div>
       </div>
-      <div class="clock">—</div>
+      <div class="clock" id="myClock" aria-label="Your time">—</div>
     </div>
 
     <div class="bottomlinks">
@@ -403,14 +405,28 @@ function headLimitFor(hm,pl,dice){ if(!hm[pl]&&dice[0]===dice[1]&&(dice[0]===3||
 var $=function(id){return document.getElementById(id);};
 function show(id){ ['authGate','waiting','game'].forEach(function(x){ $(x).classList.toggle('hide', x!==id); }); }
 function toHome(){ location.href='home.html'; }
-function toast(m){ var t=$('toast'); t.textContent=m; t.classList.add('show'); setTimeout(function(){t.classList.remove('show');},1900); }
+var toastT=null; function toast(m){ var t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(function(){t.classList.remove('show');},2600); }
+/* the server's own error words, said plainly */
+var PLAIN={ 'not signed in':'Sign in to play online', 'game not found':'That code is wrong or has expired', "that's your own game":'That’s your own invite code',
+  'your friend is already in another game':'Your friend is in another game right now', 'match not active':'This game has ended', 'not your match':'This isn’t your game',
+  'not your turn':'Wait for your turn', 'no board submitted':'That move didn’t go through. Try again', 'illegal move':'That move didn’t go through. Try again',
+  'the game changed, please try again':'The game changed. Try again' };
+function plain(e){ return PLAIN[e]||'Something went wrong. Try again'; }
 function boardFromRow(row){ var o=row.board.off; return {pts:row.board.pts.slice(), off:{1:(o['1']!=null?o['1']:o[1]), '-1':(o['-1']!=null?o['-1']:o[-1])}}; }
 function offN(bd,pl){ return bd.off[pl]!=null?bd.off[pl]:bd.off[String(pl)]; }
 function initial(n){ n=(n||'').trim(); return n?n.charAt(0).toUpperCase():'?'; }
-async function call(action,extra){ var s=(await sb.auth.getSession()).data.session; if(!s){ toast('Please sign in'); return null; }
-  var res=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+s.access_token,'apikey':SB_KEY},
-    body:JSON.stringify(Object.assign({action:action},extra||{}))});
-  var j=await res.json().catch(function(){return {};}); if(!res.ok){ toast(j.error||('error '+res.status)); return null; } return j; }
+async function call(action,extra,opts){ var s=(await sb.auth.getSession()).data.session; if(!s){ toast('Sign in to play online'); return null; }
+  var res; try{ res=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+s.access_token,'apikey':SB_KEY},
+    body:JSON.stringify(Object.assign({action:action},extra||{}))}); }
+  catch(e){ if(!(opts&&opts.quiet)) toast('No connection. Try again'); return null; }
+  var j=await res.json().catch(function(){return {};}); noteServerTime(j);
+  if(!res.ok){ if(j.match && j.match.status && j.match.status!=='active' && MATCH && j.match.id===MATCH.id){ onMatchUpdate(j.match); return null; }
+    if(!(opts&&opts.quiet)) toast(plain(j.error)); return null; } return j; }
+/* The server keeps the clock. Its answers carry its time, so the clock shown here
+   doesn't depend on the phone's own clock being right. */
+var SKEW=0;
+function noteServerTime(j){ if(j && j.now){ var t=Date.parse(j.now); if(isFinite(t)) SKEW=t-Date.now(); } }
+function serverNow(){ return Date.now()+SKEW; }
 
 /* ===================== state ===================== */
 var ME=null, MATCH=null, MYCOLOR=0, OPP=0, chan=null, qchan=null;
@@ -424,7 +440,7 @@ var oppEverPresent=false;         // have we seen the opponent online this game?
 function myClass(){ return MYCOLOR===WHITE?'w':'b'; }
 function oppClass(){ return OPP===WHITE?'w':'b'; }
 function isMyTurn(){ return !!(MATCH && MATCH.status==='active' && MATCH.turn===MYCOLOR); }
-function isFinished(){ return !!(MATCH && MATCH.status==='finished'); }
+function isFinished(){ return !!(MATCH && MATCH.status!=='active' && MATCH.status!=='waiting'); }
 
 /* ===================== auth / boot ===================== */
 async function boot(){
@@ -440,35 +456,36 @@ async function boot(){
   // Home is the lobby — this page only ever runs an action or resumes a game.
   var params=new URLSearchParams(location.search);
   var code=params.get('join'), goParam=params.get('go');
+  // a game already going comes first: one online game at a time, and its clock is running
+  var act=(await sb.from('matches').select('*').or('white_id.eq.'+u.id+',black_id.eq.'+u.id).eq('status','active').order('created_at',{ascending:false}).limit(1)).data;
+  if(act&&act[0]){ if(goParam||code) toast('You have a game going. Back to it'); enterMatch(act[0]); return; }
   if(goParam==='quick'){ startQuick(); return; }
   if(goParam==='friend'){ startFriend(); return; }
   if(code){ doJoin(code); return; }
-  // reconnect: resume an active match I'm already in
-  var act=(await sb.from('matches').select('*').or('white_id.eq.'+u.id+',black_id.eq.'+u.id).eq('status','active').limit(1)).data;
-  if(act&&act[0]){ enterMatch(act[0]); return; }
   toHome();
 }
 
 /* ===================== radar searching UI ===================== */
 function startSearchUI(){
   $('radarAv').textContent=initial(MY_NAME);
-  $('searchMeta').textContent='near your rating · '+MY_RATING;
+  $('searchMeta').textContent='Your rating: '+MY_RATING;
   searchT0=Date.now(); $('searchTimer').textContent='0:00';
   clearInterval(searchTimer);
   searchTimer=setInterval(function(){
     var s=Math.floor((Date.now()-searchT0)/1000), mm=Math.floor(s/60), ss=s%60;
     $('searchTimer').textContent=mm+':'+(ss<10?'0':'')+ss;
-    if(s===12) $('searchMeta').textContent='Still searching for a good match…';
-    if(s===30) $('searchMeta').textContent='Hang tight — widening the field…';
+    if(s===12) $('searchMeta').textContent='Still looking…';
+    if(s===30) $('searchMeta').textContent='Few players online now. Keep this page open';
   },1000);
 }
 function stopSearchUI(){ clearInterval(searchTimer); searchTimer=null; $('searchWrap').classList.add('hide'); }
 
 /* ===================== online actions (entered from Home) ===================== */
 async function startFriend(){
-  show('waiting'); $('waitOv').textContent='Casual game';
+  show('waiting'); $('waitOv').textContent='Friend game';
   $('searchWrap').classList.add('hide'); $('inviteWrap').classList.remove('hide'); $('inviteCode').textContent='——————';
-  var j=await call('create_invite'); if(!j){ toHome(); return; }
+  var j=await call('create_invite'); if(!j){ homeSoon(); return; }
+  if(j.resumed){ enterMatch(j.match); return; }
   MATCH=j.match; MYCOLOR=(j.match.white_id===ME.id)?WHITE:BLACK; OPP=-MYCOLOR;
   $('inviteCode').textContent=j.code;
   subscribeMatch(j.match.id, true);
@@ -476,18 +493,30 @@ async function startFriend(){
 $('copyLink').onclick=function(){ var url=location.origin+location.pathname+'?join='+$('inviteCode').textContent;
   if(navigator.clipboard){ navigator.clipboard.writeText(url).then(function(){toast('Link copied');},function(){toast(url);}); }
   else toast(url); };
-async function doJoin(code){ code=(code||'').trim().toUpperCase(); if(code.length<4){ toast('Enter a code'); toHome(); return; }
-  var j=await call('join_invite',{code:code}); if(!j){ toHome(); return; } enterMatch(j.match); }
+async function doJoin(code){ code=(code||'').trim().toUpperCase(); if(code.length<4){ toast('Enter your friend’s code'); homeSoon(); return; }
+  var j=await call('join_invite',{code:code}); if(!j){ homeSoon(); return; } enterMatch(j.match); }
+/* after a failed start, leave the message up long enough to read before going Home */
+function homeSoon(){ setTimeout(toHome, 2400); }
 async function startQuick(){
-  show('waiting'); $('waitOv').textContent='Ranked match';
+  show('waiting'); $('waitOv').textContent='Ranked game';
   $('inviteWrap').classList.add('hide'); $('searchWrap').classList.remove('hide');
   startSearchUI();
-  var j=await call('quick_join'); if(!j){ stopSearchUI(); toHome(); return; }
-  if(j.matched){ stopSearchUI(); enterMatch(j.match); }
-  else { subscribeQueue(); }
+  var j=await call('quick_join'); if(!j){ stopSearchUI(); homeSoon(); return; }
+  if(j.matched){ stopSearchUI(); found(j.match); }
+  else { subscribeQueue(); startQueueBeat(); }
 }
-function cancelWaiting(){ stopSearchUI();
-  (async function(){ await call('cancel_queue'); })();
+/* While the search page is open it keeps its place in the queue every 15 s and
+   retries the pairing. Closing the page lets the place lapse, so nobody is later
+   paired with someone who left. */
+var queueBeat=null;
+function startQueueBeat(){ stopQueueBeat(); queueBeat=setInterval(async function(){
+  if(MATCH && MATCH.status==='active'){ stopQueueBeat(); return; }
+  var j=await call('quick_join',null,{quiet:true}); if(j && j.matched){ stopQueueBeat(); stopSearchUI(); found(j.match); } },15000); }
+function found(m){ toast('Opponent found'); enterMatch(m); }
+function stopQueueBeat(){ if(queueBeat){ clearInterval(queueBeat); queueBeat=null; } }
+function cancelWaiting(){ stopSearchUI(); stopQueueBeat();
+  var wasInvite=!!(MATCH && MATCH.status==='waiting');
+  (async function(){ await call(wasInvite?'cancel_invite':'cancel_queue',null,{quiet:true}); })();
   if(qchan){ sb.removeChannel(qchan); qchan=null; }
   if(chan){ sb.removeChannel(chan); chan=null; } MATCH=null; toHome(); }
 $('cancelWait').onclick=cancelWaiting;
@@ -496,31 +525,55 @@ $('waitBack').onclick=cancelWaiting;
 $('gameBack').onclick=function(){ if(chan){ sb.removeChannel(chan); chan=null; } toHome(); };
 
 /* ===================== realtime ===================== */
-function subscribeMatch(id, waitingForJoin){ if(chan) sb.removeChannel(chan);
+function subscribeMatch(id, waitingForJoin){ if(chan){ var old=chan; chan=null; sb.removeChannel(old); }
   oppEverPresent=false;
-  chan=sb.channel('m'+id,{config:{presence:{key:ME.id}}})
+  var ch; ch=chan=sb.channel('m'+id,{config:{presence:{key:ME.id}}})
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'matches',filter:'id=eq.'+id},
-      function(p){ var row=p.new; if(waitingForJoin && row.status==='active'){ enterMatch(row); } else if(MATCH){ onMatchUpdate(row); } })
+      function(p){ var row=p.new; if(waitingForJoin && row.status==='active'){ toast('Your friend joined'); enterMatch(row); }
+        else if(waitingForJoin && MATCH && MATCH.status==='waiting' && row.status!=='waiting'){ inviteGone(row); }
+        else if(MATCH){ onMatchUpdate(row); } })
     .on('presence',{event:'sync'},updatePresence)
     .on('presence',{event:'join'},updatePresence)
     .on('presence',{event:'leave'},updatePresence)
-    .subscribe(function(status){ if(status==='SUBSCRIBED'){ try{ chan.track({online:true}); }catch(e){} } }); }
-/* Show a banner while the opponent is away; clears when they return (no auto-forfeit). */
+    .subscribe(function(status){ if(ch!==chan) return;   // an old channel we removed on purpose
+      if(status==='SUBSCRIBED'){ try{ chan.track({online:true}); }catch(e){} if(!waitingForJoin) refetchMatch(); setNet(true); }
+      // a dropped connection: join again and catch up on whatever happened meanwhile
+      else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){ if(MATCH && MATCH.id===id && MATCH.status==='active'){ setNet(false); setTimeout(function(){ if(MATCH && MATCH.id===id && MATCH.status==='active') subscribeMatch(id,false); },2000); } } }); }
+/* read the match again from the database: after a reconnect, or when the phone comes back from the background */
+async function refetchMatch(){ if(!MATCH || !MATCH.id) return; var id=MATCH.id;
+  try{ var r=(await sb.from('matches').select('*').eq('id',id).single()).data; if(r && MATCH && MATCH.id===id && (r.updated_at!==MATCH.updated_at || r.status!==MATCH.status)) onMatchUpdate(r); }catch(e){} }
+document.addEventListener('visibilitychange',function(){ if(MATCH && G.board) updatePill(); if(document.visibilityState==='visible' && MATCH && MATCH.status==='active') refetchMatch(); });
+/* An invite that nobody joined ran out (or was cancelled in another tab). */
+function inviteGone(row){ MATCH=row; if(chan){ sb.removeChannel(chan); chan=null; }
+  $('waitLine').textContent=row.end_reason==='cancelled'?'This invite was cancelled.':'This invite expired. Make a new one from Play.';
+  $('inviteCode').textContent='——————'; $('copyLink').classList.add('hide'); $('cancelWait').textContent='Back'; }
+/* Our own connection: a banner while it is down, a short note when it is back. */
+var NET_DOWN=false;
+function setNet(ok){ if(ok && NET_DOWN){ NET_DOWN=false; toast('Back online'); updatePresence(); }
+  else if(!ok && !NET_DOWN){ NET_DOWN=true; updatePresence(); } }
+window.addEventListener('offline',function(){ if(MATCH && MATCH.status==='active') setNet(false); });
+window.addEventListener('online',function(){ if(NET_DOWN && MATCH && MATCH.id) subscribeMatch(MATCH.id,false); });
+/* Show a banner while the opponent is away; clears when they return. Their clock keeps running. */
 function updatePresence(){
   var b=$('dcBanner'); if(!b) return;
-  if(!chan || !chan.presenceState || !MATCH || MATCH.status!=='active'){ b.classList.add('hide'); return; }
+  if(!MATCH || MATCH.status!=='active'){ b.classList.add('hide'); return; }
+  if(NET_DOWN){ b.classList.remove('hide'); $('dcText').textContent='No connection. Reconnecting…'; return; }
+  if(!chan || !chan.presenceState){ b.classList.add('hide'); return; }
   var oppId=(MYCOLOR===WHITE)?MATCH.black_id:MATCH.white_id;
   var st=chan.presenceState(); var online=!!(oppId && st[oppId]);
   if(online) oppEverPresent=true;
-  b.classList.toggle('hide', !(oppEverPresent && !online));
+  var away=oppEverPresent && !online; b.classList.toggle('hide', !away);
+  if(away){ var c=sideClock(OPP), t=$('dcText');
+    if(t) t.textContent = (c && MATCH.turn===OPP) ? ('Opponent offline · their clock '+fmt(c.left)) : 'Opponent offline'; }
 }
 function subscribeQueue(){ if(qchan) sb.removeChannel(qchan);
   qchan=sb.channel('q'+ME.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'matches'},
-    function(p){ var row=p.new; if(row.status==='active'&&(row.white_id===ME.id||row.black_id===ME.id)){ sb.removeChannel(qchan); qchan=null; enterMatch(row); } }).subscribe(); }
+    function(p){ var row=p.new; if(row.status==='active'&&(row.white_id===ME.id||row.black_id===ME.id)){ sb.removeChannel(qchan); qchan=null; stopQueueBeat(); enterMatch(row); } }).subscribe(); }
 
 /* ===================== enter / update match ===================== */
+var RATING0=0;
 function enterMatch(row){
-  stopSearchUI();
+  stopSearchUI(); RATING0=MY_RATING;
   MATCH=row; MYCOLOR=(row.white_id===ME.id)?WHITE:BLACK; OPP=-MYCOLOR;
   lastRollKey='';   // let the first roll of this match animate
   if(qchan){ sb.removeChannel(qchan); qchan=null; }
@@ -534,7 +587,42 @@ function enterMatch(row){
   fetchOpp();
   syncFromMatch();
   maybeShowOpening(row);
+  startClockTimer();
 }
+/* ===================== the clock ===================== */
+/* Each move has its own allowance; time beyond it comes out of a bank for the
+   whole game. Out of time after your first move is a loss; before it, the game
+   is called off. The server decides; this page shows it and, when a clock runs
+   out, asks the server to check. */
+var clockTimer=null, claimAt=0;
+function fmt(ms){ var t=Math.max(0,Math.ceil(ms/1000)), m=Math.floor(t/60), s=t%60; return m+':'+(s<10?'0':'')+s; }
+function sideClock(color){
+  if(!MATCH || MATCH.move_ms==null || !MATCH.bank) return null;
+  var bank=Math.max(0,MATCH.bank[String(color)]||0);
+  if(MATCH.status!=='active' || MATCH.turn!==color || !MATCH.turn_started_at) return {move:null, bank:bank, left:bank};
+  var used=serverNow()-Date.parse(MATCH.turn_started_at), moveLeft=MATCH.move_ms-used;
+  if(moveLeft>0) return {move:moveLeft, bank:bank, left:moveLeft+bank};
+  return {move:0, bank:Math.max(0,bank+moveLeft), left:Math.max(0,bank+moveLeft)};
+}
+function drawClock(el,c,active){ if(!el) return;
+  if(!c){ el.textContent='—'; el.classList.remove('low'); return; }
+  if(active && c.move>0){ el.innerHTML=fmt(c.move)+'<span class="bank">+'+fmt(c.bank)+'</span>'; el.classList.toggle('low', c.left<15000); }
+  else { el.textContent=fmt(c.bank); el.classList.toggle('low', active && c.left<15000); }
+}
+function tickClock(){
+  if(!MATCH){ return; }
+  var active=MATCH.status==='active';
+  drawClock($('myClock'), sideClock(MYCOLOR), active && MATCH.turn===MYCOLOR);
+  drawClock($('oppClock'), sideClock(OPP), active && MATCH.turn===OPP);
+  updatePresence();
+  // a clock ran out (the server adds a few seconds of grace): ask the server to check, at most every 5 s
+  var c=active?sideClock(MATCH.turn):null;
+  if(c && c.left<=0 && serverNow()-Date.parse(MATCH.turn_started_at)>MATCH.move_ms+(MATCH.bank[String(MATCH.turn)]||0)+6000 && Date.now()>claimAt){
+    claimAt=Date.now()+5000;
+    call('claim_timeout',{match_id:MATCH.id},{quiet:true}).then(function(j){ if(j && j.match && MATCH && j.match.id===MATCH.id) onMatchUpdate(j.match); });
+  }
+}
+function startClockTimer(){ if(clockTimer) clearInterval(clockTimer); claimAt=0; tickClock(); clockTimer=setInterval(tickClock,500); }
 /* ===================== opening roll reveal ===================== */
 function oppNameOr(fb){ var n=$('oppName')?$('oppName').textContent:''; return (n && n!=='Opponent')?n:fb; }
 function maybeShowOpening(row){
@@ -556,18 +644,18 @@ function maybeShowOpening(row){
       db.innerHTML=''; db.appendChild(buildDie(ob,false,false));
       $('openSideW').classList.toggle('win',starter===WHITE);
       $('openSideB').classList.toggle('win',starter===BLACK);
-      $('openResult').textContent=(starter===MYCOLOR)?'You go first!':'Opponent goes first';
+      $('openResult').textContent=(starter===MYCOLOR)?'You start':'Opponent starts';
       setTimeout(function(){ $('openOverlay').classList.remove('show'); }, 1800);
     }
   },70);
 }
 function onMatchUpdate(row){
   MATCH=row;
-  if(row.status==='finished'){ syncFromMatch(); showResult(row); return; }
-  syncFromMatch();
+  if(isFinished()){ syncFromMatch(); tickClock(); showResult(row); return; }
+  syncFromMatch(); tickClock();
 }
 function setupStrips(){
-  $('matchlbl').textContent = MATCH.is_rated ? 'Ranked match' : 'Casual game';
+  $('matchlbl').textContent = MATCH.is_rated ? 'Ranked game' : 'Friend game';
   // me (bottom strip)
   $('meGameAv').className='av '+myClass(); $('meGameAv').textContent=initial(MY_NAME);
   $('meGameName').textContent=MY_NAME; $('meGameRating').textContent=MY_RATING;
@@ -703,18 +791,23 @@ function renderHighlights(){
     m.style[info.top?'top':'bottom']=off+'px'; info.el.appendChild(m);
   });
 }
+var BASE_TITLE=document.title;
 function updatePill(){
-  var pill=$('turnpill'), l=$('tlabel');
+  var pill=$('turnpill'), l=$('tlabel'), h=NB.held();
   if(isFinished()){ pill.classList.add('engine'); l.textContent='Game over'; }
-  else if(!isMyTurn()){ pill.classList.add('engine'); l.textContent="Opponent's turn"; }
+  else if(!isMyTurn()){ pill.classList.add('engine'); l.textContent=h||'Opponent’s turn'; }
   else {
     pill.classList.remove('engine');
-    if(G.submitting){ l.textContent='Sending move…'; }
+    if(h){ l.textContent=h; }
+    else if(G.submitting){ l.textContent='Sending…'; }
     else if(!G.dice){ l.textContent='Your turn'; }
-    else if(G.seqs.length===0){ l.textContent='No legal moves — passing…'; }
+    else if(G.seqs.length===0){ l.textContent='No moves. Turn passes'; }
     else { var left=G.maxLen-G.prefix.length;
-      l.textContent=(G.selected===null?'Tap a glowing checker to move':'Tap a highlighted point')+' · '+left+' left'; }
+      l.textContent=(G.selected===null?'Tap a glowing checker':'Tap where it goes')+' · '+left+' left'; }
   }
+  /* a player on another tab sees it's their move in the tab's title */
+  document.title=(isMyTurn() && document.visibilityState==='hidden')?'● Your move · Long Narde':BASE_TITLE;
+  var rb=$('resignBtn'); if(rb) rb.textContent = (MATCH && MATCH.status==='active' && !haveMoved()) ? 'Leave game' : 'Resign';
   $('oppbar').classList.toggle('active', !!(MATCH && MATCH.status==='active' && MATCH.turn===OPP));
   $('youbar').classList.toggle('active', isMyTurn());
 }
@@ -826,25 +919,33 @@ async function submitTurn(){
 }
 $('undoBtn').onclick=function(){ if(!isMyTurn() || G.submitting || !G.turnStart) return; G.board=cloneBoard(G.turnStart); G.prefix=[]; G.selected=null; render(); };
 $('trayMe').addEventListener('click', onTrayTap);
-$('resignBtn').onclick=async function(){ if(isFinished()) return; if(!confirm('Resign this game? It counts as a loss.')) return;
-  var j=await call('resign',{match_id:MATCH.id}); if(j&&j.match){ MATCH=j.match; syncFromMatch(); showResult(j.match); } };
+function haveMoved(){ return !!(MATCH && MATCH.has_moved && MATCH.has_moved[String(MYCOLOR)]); }
+function concedeText(){ if(!haveMoved()) return ['Leave this game?','You haven’t moved yet, so it won’t count.','Leave'];
+  var off=MATCH.board&&MATCH.board.off||{}, mine=off[String(MYCOLOR)]||0, theirs=off[String(OPP)]||0;
+  return ['Resign this game?', (mine===0 && theirs>0) ? 'You have none off, so it counts as mars: 2 points to your opponent.' : 'It counts as a loss.', 'Resign']; }
+$('resignBtn').onclick=async function(){ if(isFinished()||!MATCH) return; var c=concedeText(); if(!(await NB.confirm(c[0],c[1],c[2],true))) return; if(isFinished()) return;
+  var j=await call('resign',{match_id:MATCH.id}); if(j&&j.match){ onMatchUpdate(j.match); } };
 
 /* ===================== result ===================== */
 function showResult(row){
-  $('dcBanner').classList.add('hide');
+  $('dcBanner').classList.add('hide'); if(clockTimer){ clearInterval(clockTimer); clockTimer=null; }
+  if(row.status==='aborted' || row.status==='expired'){ showCalledOff(row); return; }
   var iWon=(row.winner===MYCOLOR), mars=!!row.mars, pts=mars?2:1;
   var wt=$('winTitle');
-  wt.textContent = iWon ? (mars?'Mars!':'Victory') : (mars?'Mars — you lost':'Defeat');
+  wt.textContent = iWon ? (mars?'Mars!':'You won') : (mars?'Mars. You lost':'You lost');
   wt.style.color = iWon ? '#7fdca8' : '#e08079';
   var badge=$('ptsBadge');
   badge.textContent=(iWon?'+':'−')+pts;                       // winner gains, loser loses — not +2 for both
   badge.style.borderColor=iWon?'var(--accent)':'#d6584f';
   badge.style.color=iWon?'var(--accent-text)':'#e08079';
   var txt;
-  if(iWon) txt = mars ? 'Double win — your opponent bore off <b>0</b> checkers. Worth 2 points.' : 'You won this game. Worth 1 point.';
-  else txt = mars ? 'Mars — you bore off <b>0</b> checkers. Your opponent scores 2 points.' : 'Your opponent won this game. Worth 1 point.';
-  txt += row.is_rated ? ' Ranked game · rating updated.' : ' Casual game.';
-  $('winText').innerHTML=txt;
+  if(iWon) txt = mars ? 'Mars: 2 points to you.' : '1 point to you.';
+  else txt = mars ? 'Mars: 2 points to your opponent.' : '1 point to your opponent.';
+  var why = row.end_reason==='timeout' ? (iWon?'Your opponent ran out of time. ':'You ran out of time. ')
+    : row.end_reason==='resign' ? (iWon?'Your opponent resigned. ':'You resigned. ') : '';
+  txt = why + txt;
+  txt += row.is_rated ? '' : ' Friend game, not rated.';
+  $('winText').textContent=txt;
   $('rLabel').textContent = iWon ? 'GAME WON' : 'GAME LOST';
   var am=$('rAvaMe'), ao=$('rAvaOpp');
   am.className='rava '+myClass()+(iWon?' win':''); am.textContent=initial(MY_NAME); am.style.opacity=iWon?'1':'.6';
@@ -852,7 +953,20 @@ function showResult(row){
   $('overlay').classList.add('show');
   // for a ranked game the server just changed our rating — refresh our strip
   if(row.is_rated){ sb.from('profiles').select('rating').eq('id',ME.id).single().then(function(p){
-    if(p&&p.data&&p.data.rating!=null){ MY_RATING=p.data.rating; $('meGameRating').textContent=MY_RATING; } }); }
+    if(p&&p.data&&p.data.rating!=null){ MY_RATING=p.data.rating; $('meGameRating').textContent=MY_RATING;
+      var d=MY_RATING-RATING0; $('winText').textContent=txt+' Rating '+MY_RATING+' ('+(d>=0?'+':'')+d+').'; } }); }
+}
+function showCalledOff(row){
+  var wt=$('winTitle'); wt.textContent='Game called off'; wt.style.color='#cfd0d6';
+  var badge=$('ptsBadge'); badge.textContent='0'; badge.style.borderColor='var(--line)'; badge.style.color='#cfd0d6';
+  var mine=!!(row.has_moved && row.has_moved[String(MYCOLOR)]), txt;
+  if(row.end_reason==='no_first_move') txt = !mine ? 'Called off before your first move.' : 'Your opponent didn’t make a first move.';
+  else txt='Left unfinished too long, so it was closed.';
+  $('winText').textContent = txt+' No rating change.';
+  $('rLabel').textContent='NO RESULT';
+  var am=$('rAvaMe'), ao=$('rAvaOpp'); am.className='rava '+myClass(); am.textContent=initial(MY_NAME); am.style.opacity='1';
+  ao.className='rava '+oppClass(); ao.textContent=initial($('oppName').textContent); ao.style.opacity='1';
+  $('overlay').classList.add('show');
 }
 $('resHome').onclick=function(){ $('overlay').classList.remove('show'); if(chan){ sb.removeChannel(chan); chan=null; } MATCH=null; toHome(); };
 

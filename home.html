@@ -58,8 +58,12 @@
     <button data-g="bg" role="tab">Backgammon</button>
   </div>
 
+  <a class="cont hidden" id="liveCard" href="online.html">
+    <div class="grow"><div class="rt">Online game in progress</div><div class="rs" id="liveSub" style="color:var(--text2)"></div></div>
+    <span class="go">Back to it</span>
+  </a>
   <a class="cont hidden" id="contCard" href="#">
-    <div class="grow"><div class="rt">Your game is waiting</div><div class="rs" id="contSub" style="color:var(--text2)"></div></div>
+    <div class="grow"><div class="rt">Unfinished game</div><div class="rs" id="contSub" style="color:var(--text2)"></div></div>
     <span class="go">Continue</span>
   </a>
 
@@ -116,7 +120,7 @@ function draw(){
   // people: Long Narde only for now
   $('peopleBox').classList.toggle('hidden',GAME==='bg');
   ['rankedTile','friendTile'].forEach(function(id){ $(id).href=SIGNED?(id==='rankedTile'?'online.html?go=quick':'online.html?go=friend'):'auth.html?mode=signin'; });
-  $('rankedD').textContent=SIGNED?'by rating':'sign in first'; $('friendD').textContent=SIGNED?'send a code':'sign in first';
+  $('rankedD').textContent=SIGNED?'rated · 12 s a move':'sign in first'; $('friendD').textContent=SIGNED?'send a code':'sign in first';
   // learning, for people who haven't played yet
   var done=UI.learnDone(GAME), mine=GAMES.filter(function(g){ return (g.game_type==='backgammon')===(GAME==='bg'); });
   var showLearn=done<5 && (done>0 || (!mine.length && !UI.saved(GAME) && !ls(GAME==='bg'?'bg_last_game':'narde_last_game',null)));
@@ -142,11 +146,20 @@ document.querySelectorAll('.gseg button').forEach(function(b){ b.addEventListene
 var PUZ=null;
 fetch('puzzles.json').then(function(r){ return r.json(); }).then(function(j){ PUZ=j.puzzles; draw(); }).catch(function(){});
 
+/* an online game in progress has a clock running, so it comes before everything else */
+function liveText(m,uid){ var me=m.white_id===uid?1:-1, mine=m.turn===me;
+  if(!mine||!m.turn_started_at||m.move_ms==null||!m.bank) return mine?'Your move':'Their move · '+(m.is_rated?'ranked':'friend game');
+  var left=m.move_ms+(m.bank[String(me)]||0)-(Date.now()-Date.parse(m.turn_started_at)), t=Math.max(0,Math.round(left/1000));
+  return 'Your move · '+Math.floor(t/60)+':'+(t%60<10?'0':'')+(t%60)+' left'; }
+async function showLive(uid){ try{ var r=await sb.from('matches').select('id,white_id,black_id,turn,is_rated,turn_started_at,move_ms,bank,status').eq('status','active')
+    .or('white_id.eq.'+uid+',black_id.eq.'+uid).order('created_at',{ascending:false}).limit(1);
+  var m=r&&r.data&&r.data[0], c=document.getElementById('liveCard'); if(!c) return; c.classList.toggle('hidden',!m); if(m) document.getElementById('liveSub').textContent=liveText(m,uid); }catch(e){} }
 async function init(){
   var session=null; try{ var s=sb?await sb.auth.getSession():null; session=s&&s.data&&s.data.session; }catch(e){}
   if(!session && !isGuest){ location.replace('auth.html'); return; }
   if(!session){ $('signinBtn').classList.remove('hidden'); draw(); return; }
   SIGNED=true; var uid=session.user.id, av=$('avatar'); av.classList.remove('hidden'); $('rateChip').classList.remove('hidden');
+  showLive(uid);
   try{ var p=await sb.from('profiles').select('username,rating').eq('id',uid).single(); var prof=p.data||{};
     av.textContent=(prof.username||(session.user.email||'P')).charAt(0).toUpperCase(); RATE.narde=prof.rating!=null?prof.rating:1500; }catch(e){}
   try{ var br=await sb.from('game_ratings').select('rating').eq('user_id',uid).eq('game_type','backgammon').maybeSingle(); RATE.bg=(br&&br.data&&br.data.rating!=null)?br.data.rating:1500; }catch(e){ RATE.bg=1500; }
