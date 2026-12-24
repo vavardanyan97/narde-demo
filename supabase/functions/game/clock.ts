@@ -3,11 +3,16 @@
 // Pure functions (no database), shared by the "game" edge function and the tests.
 //
 // The rules, in plain words:
-// - Each move has its own allowance (45 s ranked, 2 min with a friend). Time
-//   beyond it comes out of a time bank for the whole game (3 min ranked,
-//   10 min with a friend). The clock is kept by the server, so it keeps
+// - Each move has its own allowance (12 s ranked, 30 s with a friend). Time
+//   beyond it comes out of a time bank for the whole game (2 min ranked,
+//   5 min with a friend). The clock is kept by the server, so it keeps
 //   running while a player is offline; a few seconds of grace cover a slow
 //   connection.
+//   Ranked follows the Russian sport rules for long narde (Minsport 2024,
+//   art. 42: 8-12 s a move plus 2 min for each point of the match; one online
+//   game is one point) and the usual backgammon servers (10-12 s a move).
+//   One ranked clock only: with few players online, two ranked speeds would
+//   split the search queue.
 // - Run out of time after you have moved at least once: you lose, scored like
 //   a resignation (mars if you have no checkers off and your opponent has
 //   started bearing off). Ranked ratings move as for any loss.
@@ -21,8 +26,8 @@ export const WHITE = 1, BLACK = -1;
 export type Clock = { move_ms: number; bank: Record<string, number> };
 
 export const CLOCKS = {
-  ranked: { move_ms: 45_000, bank_ms: 180_000 },
-  casual: { move_ms: 120_000, bank_ms: 600_000 },
+  ranked: { move_ms: 12_000, bank_ms: 120_000 },
+  casual: { move_ms: 30_000, bank_ms: 300_000 },
 };
 export const GRACE_MS = 5_000;                 // network and animation slack, never shown
 export const INVITE_TTL_MS = 24 * 3600_000;    // an invite nobody joins expires after a day

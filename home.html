@@ -120,7 +120,7 @@ function draw(){
   // people: Long Narde only for now
   $('peopleBox').classList.toggle('hidden',GAME==='bg');
   ['rankedTile','friendTile'].forEach(function(id){ $(id).href=SIGNED?(id==='rankedTile'?'online.html?go=quick':'online.html?go=friend'):'auth.html?mode=signin'; });
-  $('rankedD').textContent=SIGNED?'by rating':'sign in first'; $('friendD').textContent=SIGNED?'send a code':'sign in first';
+  $('rankedD').textContent=SIGNED?'rated · 12 s a move':'sign in first'; $('friendD').textContent=SIGNED?'send a code':'sign in first';
   // learning, for people who haven't played yet
   var done=UI.learnDone(GAME), mine=GAMES.filter(function(g){ return (g.game_type==='backgammon')===(GAME==='bg'); });
   var showLearn=done<5 && (done>0 || (!mine.length && !UI.saved(GAME) && !ls(GAME==='bg'?'bg_last_game':'narde_last_game',null)));

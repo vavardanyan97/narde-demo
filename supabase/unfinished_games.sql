@@ -3,8 +3,8 @@
 -- which writes these columns.
 --
 -- Rules (the code is supabase/functions/game/clock.ts):
---  * each move has an allowance (45 s ranked, 2 min with a friend); time over it
---    comes out of a time bank for the whole game (3 min ranked, 10 min with a friend)
+--  * each move has an allowance (12 s ranked, 30 s with a friend); time over it
+--    comes out of a time bank for the whole game (2 min ranked, 5 min with a friend)
 --  * out of time after your first move: a loss, scored like a resignation
 --  * out of time, or leaving, before your first move: the game is called off (status 'aborted')
 --  * invites nobody joined expire after a day (status 'expired')

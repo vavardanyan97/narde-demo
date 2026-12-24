@@ -30,7 +30,7 @@ import {
 } from "./rules.ts";
 import { finishedLog, moveRows, startRows, type TurnRow } from "./log.ts";
 import {
-  newClock, deadline, isExpired, charge, timeoutOutcome, resignOutcome,
+  CLOCKS, newClock, deadline, isExpired, charge, timeoutOutcome, resignOutcome,
   INVITE_TTL_MS, QUEUE_TTL_MS, LEGACY_STALE_MS, type Outcome,
 } from "./clock.ts";
 
@@ -203,7 +203,7 @@ Deno.serve(async (req) => {
         .eq("status", "active").is("turn_started_at", null).lt("updated_at", iso(now - LEGACY_STALE_MS));
       // the shortest possible allowance is the ranked one; anything that started later can't be over yet
       const { data: old } = await db.from("matches").select("*").eq("status", "active")
-        .not("turn_started_at", "is", null).lt("turn_started_at", iso(now - 45_000)).limit(20);
+        .not("turn_started_at", "is", null).lt("turn_started_at", iso(now - CLOCKS.ranked.move_ms)).limit(20);
       for (const m of old || []) if (isExpired(m, Date.now())) await applyOutcome(m, timeoutOutcome(m));
     };
     later(sweep().catch((e) => console.error("sweep", e)));

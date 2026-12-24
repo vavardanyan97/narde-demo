@@ -51,14 +51,14 @@ async function playTurn(m) {
   assert.equal(j.ok, true, JSON.stringify(j)); return j.match;
 }
 
-test('a ranked game starts with 45 s a move and a 3 minute bank each; a friend game with 2 min and 10 min', async () => {
+test('a ranked game starts with 12 s a move and a 2 minute bank each; a friend game with 30 s and 5 min', async () => {
   fresh();
   const m = await ranked();
-  assert.equal(m.move_ms, 45000); assert.deepEqual(m.bank, { '1': 180000, '-1': 180000 });
+  assert.equal(m.move_ms, 12000); assert.deepEqual(m.bank, { '1': 120000, '-1': 120000 });
   assert.equal(m.turn_started_at, new RealDate(T).toISOString());
   fresh();
   const i2 = await call(C, 'create_invite'); const j = await call(A, 'join_invite', { code: i2.code });
-  assert.equal(j.match.move_ms, 120000); assert.deepEqual(j.match.bank, { '1': 600000, '-1': 600000 });
+  assert.equal(j.match.move_ms, 30000); assert.deepEqual(j.match.bank, { '1': 300000, '-1': 300000 });
   assert.ok(j.now, 'answers carry the server time');
 });
 
@@ -66,20 +66,20 @@ test('time over the move allowance comes out of the bank', async () => {
   fresh();
   let m = await ranked();
   const mover = String(m.turn);
-  tick(60_000);                                   // 15 s over the 45 s allowance
+  tick(20_000);                                   // 8 s over the 12 s allowance
   m = await playTurn(m);
-  assert.equal(m.bank[mover], 165000);
+  assert.equal(m.bank[mover], 112000);
   tick(10_000);                                   // inside the allowance: the bank is untouched
   const other = String(m.turn);
   m = await playTurn(m);
-  assert.equal(m.bank[other], 180000);
+  assert.equal(m.bank[other], 120000);
 });
 
 test('running out of time before your first move calls the game off: no winner, no rating change', async () => {
   fresh();
   const m = await ranked();
   const waiter = m.turn === 1 ? m.black_id : m.white_id;
-  tick(45_000 + 180_000);                         // allowance + bank, still inside the grace
+  tick(12_000 + 120_000);                         // allowance + bank, still inside the grace
   let j = await call(waiter, 'claim_timeout', { match_id: m.id });
   assert.equal(j.status, 409);
   tick(6_000);
@@ -94,7 +94,7 @@ test('running out of time after moving loses on time, and ranked ratings move', 
   let m = await ranked();
   m = await playTurn(m); m = await playTurn(m);    // both have moved
   const loserColor = m.turn, loser = loserColor === 1 ? m.white_id : m.black_id, winner = loser === A ? B : A;
-  tick(45_000 + 180_000 + 5_001);
+  tick(12_000 + 120_000 + 5_001);
   const j = await call(winner, 'claim_timeout', { match_id: m.id });
   assert.equal(j.match.status, 'finished'); assert.equal(j.match.end_reason, 'timeout'); assert.equal(j.match.winner, -loserColor);
   assert.ok(prof(winner).rating > 1500); assert.ok(prof(loser).rating < 1500);
@@ -105,7 +105,7 @@ test('a move sent after the time ran out loses on time instead of being played',
   fresh();
   let m = await ranked();
   m = await playTurn(m); m = await playTurn(m);
-  tick(45_000 + 180_000 + 6_000);
+  tick(12_000 + 120_000 + 6_000);
   const uid = m.turn === 1 ? m.white_id : m.black_id;
   const j = await call(uid, 'move', { match_id: m.id, board: m.board });
   assert.equal(j.finished, true); assert.equal(j.match.end_reason, 'timeout'); assert.equal(j.match.winner, -m.turn);
@@ -202,7 +202,7 @@ test('a game from before the clock that is still being played gets a clock from 
   fresh({ matches: [{ id: 'mid', status: 'active', is_rated: false, white_id: A, black_id: B, turn: 1, dice: [3, 1], roll_nonce: 0,
     board: { pts, off: { '1': 0, '-1': 0 } }, has_moved: { '1': false, '-1': false }, updated_at: new RealDate(T - 60_000).toISOString() }] });
   const m = await playTurn(match('mid'));
-  assert.equal(m.move_ms, 120000); assert.ok(m.turn_started_at);
+  assert.equal(m.move_ms, 30000); assert.ok(m.turn_started_at);
 });
 
 test('clock rules on their own', () => {

@@ -8,8 +8,8 @@ const START = [0,0,0,0,0,0,0,0,0,0,0,-15,0,0,0,0,0,0,0,0,0,0,0,15];
 function match(extra = {}) {
   return Object.assign({ id: 'm1', invite_code: null, is_rated: true, status: 'active', creator_id: 'u2', white_id: 'u1', black_id: 'u2',
     board: { off: { '1': 0, '-1': 0 }, pts: START.slice() }, turn: 1, dice: [5, 3], has_moved: { '1': false, '-1': false },
-    winner: null, mars: false, open_roll: null, move_ms: 45000, bank: { '1': 180000, '-1': 180000 },
-    turn_started_at: new Date(Date.now() - 10000).toISOString(), updated_at: new Date().toISOString() }, extra);
+    winner: null, mars: false, open_roll: null, move_ms: 12000, bank: { '1': 120000, '-1': 120000 },
+    turn_started_at: new Date(Date.now() - 5000).toISOString(), updated_at: new Date().toISOString() }, extra);
 }
 const fnCalls = (sb, action) => sb.calls.filter(c => c.path === '/functions/v1/game' && c.body && c.body.action === action);
 
@@ -18,9 +18,9 @@ test('your clock counts down the move allowance and shows the bank; the waiting 
   await page.signIn();
   await page.goto('/online.html');
   await expect(page.locator('#game')).toBeVisible();
-  await expect(page.locator('#myClock')).toContainText(/0:3[3-5]/);
-  await expect(page.locator('#myClock .bank')).toHaveText('+3:00');
-  await expect(page.locator('#oppClock')).toHaveText('3:00');
+  await expect(page.locator('#myClock')).toContainText(/0:0[4-7]/);
+  await expect(page.locator('#myClock .bank')).toHaveText('+2:00');
+  await expect(page.locator('#oppClock')).toHaveText('2:00');
   expect(errors).toEqual([]);
 });
 
@@ -122,7 +122,7 @@ for (const page_ of ['home.html', 'play.html']) {
     await page.signIn();
     await page.goto('/' + page_);
     await expect(page.locator('#liveCard')).toBeVisible();
-    await expect(page.locator('#liveSub')).toContainText(/Your move · 3:[23]\d left on your clock/);
+    await expect(page.locator('#liveSub')).toContainText(/Your move · 2:0\d left on your clock/);
     await expect(page.locator('#liveCard')).toHaveAttribute('href', 'online.html');
   });
 }

@@ -58,7 +58,7 @@
   <div class="sl">People</div>
   <div id="peopleOn">
     <div class="two">
-      <a class="pt2" id="ranked" href="online.html?go=quick"><span class="ic g" data-i="globe"></span><div><div class="n">Ranked game</div><div class="d" id="rankedD">counts for rating</div></div></a>
+      <a class="pt2" id="ranked" href="online.html?go=quick"><span class="ic g" data-i="globe"></span><div><div class="n">Ranked game</div><div class="d" id="rankedD">rated · 12 s a move</div></div></a>
       <a class="pt2" id="friend" href="online.html?go=friend"><span class="ic" data-i="friend"></span><div><div class="n">With a friend</div><div class="d" id="friendD">send a code</div></div></a>
     </div>
     <div class="join" id="joinRow"><input id="code" placeholder="Friend's code" maxlength="6" autocomplete="off" aria-label="Friend's code" /><button id="joinBtn">Join</button></div>
@@ -85,7 +85,7 @@ function draw(){
   var s=UI.saved(GAME); $('contCard').classList.toggle('hidden',!s); if(s){ $('contCard').href=UI.resumeUrl(GAME,s); $('contSub').textContent=UI.describe(s); }
   var bg=GAME==='bg'; $('peopleOn').classList.toggle('hidden',bg); $('peopleOff').classList.toggle('hidden',!bg);
   $('ranked').href=SIGNED?'online.html?go=quick':'auth.html?mode=signin'; $('friend').href=SIGNED?'online.html?go=friend':'auth.html?mode=signin';
-  $('rankedD').textContent=SIGNED?'counts for rating':'sign in first'; $('friendD').textContent=SIGNED?'send a code':'sign in first';
+  $('rankedD').textContent=SIGNED?'rated · 12 s a move':'sign in first'; $('friendD').textContent=SIGNED?'send a code · 30 s a move':'sign in first';
 }
 document.querySelectorAll('.gseg button').forEach(function(b){ b.addEventListener('click',function(){ GAME=b.dataset.g; try{ localStorage.setItem('home_game',GAME); }catch(e){} draw(); }); });
 $('joinBtn').addEventListener('click',function(){ var c=($('code').value||'').trim().toUpperCase(); if(c.length<4){ $('code').focus(); return; } location.href=SIGNED?'online.html?join='+encodeURIComponent(c):'auth.html?mode=signin'; });
