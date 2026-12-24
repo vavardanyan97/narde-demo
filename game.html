@@ -261,6 +261,7 @@
       <div class="striptop"><span class="nm">You</span><span class="flagchip" id="youFlag" style="display:none"></span></div>
       <div class="stripbot"><span class="rating">Guest</span></div>
     </div>
+    <div class="clock eclock" id="youClock" hidden title="Your time: this move, then spare time">—</div>
     <div class="clock" id="youPip" title="Pip count: total points left to travel">—</div>
   </div>
 
@@ -363,7 +364,7 @@ function saveLog(youWon, mars, resign){
     sb.rpc('log_engine_game', {
       p_game_type:'narde', p_engine_version:ENGINE_VERSION, p_level:BOT_LEVEL,
       p_won:!!youWon, p_points:pts, p_resigned:!!resign, p_turns:G.log, p_flags:G.flags||[],
-      p_meta:{ you:'white', engine:(BOT_LEVEL==='hard' && V3_READY)?'v3':'basic', log:1,
+      p_meta:{ you:'white', engine:(BOT_LEVEL==='hard' && V3_READY)?'v3':'basic', log:1, clock:CLK, end_reason:G.endReason||(resign?'resign':'bear_off'),
         target:MATCH_TARGET, score_before:[SCORE_YOU-(youWon?pts:0), SCORE_ENG-(youWon?0:pts)] }
     }).then(function(){}, function(){});
   }catch(e){}
@@ -776,7 +777,7 @@ function later(f,ms){ var g=GEN; return setTimeout(function(){ if(g===GEN) f(); 
 function liveInterval(f,ms){ var g=GEN, iv=setInterval(function(){ if(g!==GEN){ clearInterval(iv); return; } f(iv); },ms); return iv; }
 var G;
 function roll(){ return [rnd6(),rnd6()]; }
-function newGame(){ clearProgress(); G={board:initialBoard(),turn:WHITE,dice:null,hasMoved:{},seqs:[],prefix:[],selected:null,turnStart:null,maxLen:0,animating:false,log:[],flags:[]};
+function newGame(){ clearProgress(); if(window.ECLK){ CLK=NB.clockMode(); ECLK.set(CLK); setMatchLabel(); } G={board:initialBoard(),turn:WHITE,dice:null,hasMoved:{},seqs:[],prefix:[],selected:null,turnStart:null,maxLen:0,animating:false,log:[],flags:[]};
   GEN++; G.hasMoved[WHITE]=false; G.hasMoved[BLACK]=false; gameOver=false; document.getElementById('overlay').classList.remove('show'); showThinking(false); render(); later(doOpeningRoll,450); }
 /* Opening roll: you + engine each roll one die, higher starts (ties re-roll), then the winner rolls fresh. */
 function doOpeningRoll(){
@@ -814,12 +815,12 @@ function onRoll(preset){
     G.seqs=generate(G.board,WHITE,G.dice,headLimitFor(G.hasMoved,WHITE,G.dice));
     G.maxLen=G.seqs.length?G.seqs[0].moves.length:0;
     if(G.seqs.length===0){ logTurn(WHITE,G.dice,[]); G.hasMoved[WHITE]=true; G.turn=BLACK; G.dice=null; saveProgress(); render(); later(startBotTurn,700); return; }
-    render();
+    render(); ECLK.start();
   });
 }
 function onUndo(){ if(!G.turnStart) return; G.board=cloneBoard(G.turnStart); G.prefix=[]; G.selected=null; render(); }
 /* your finished move is saved before the engine answers, so it can't be taken back by reloading */
-function finishHumanTurn(){ G.hasMoved[WHITE]=true; if(allOff(G.board,WHITE)) return endGame(WHITE); G.turn=BLACK; G.dice=null; G.seqs=[]; G.prefix=[]; saveProgress(); render(); later(startBotTurn,450); }
+function finishHumanTurn(){ ECLK.finishTurn(); G.hasMoved[WHITE]=true; if(allOff(G.board,WHITE)) return endGame(WHITE); G.turn=BLACK; G.dice=null; G.seqs=[]; G.prefix=[]; saveProgress(); render(); later(startBotTurn,450); }
 function startBotTurn(preset){
   var dice=preset||roll(); G.dice=dice; G.lastBot=null; saveProgress(); showThinking(true);
   animateRoll(function(){
@@ -847,7 +848,7 @@ function afterBot(){ if(allOff(G.board,BLACK)) return endGame(BLACK); G.turn=WHI
 var SAVE_KEY='narde_saved';
 function saveProgress(){ if(gameOver||!G||!G.log||!G.log.length) return;
   try{ localStorage.setItem(SAVE_KEY,JSON.stringify({ pts:G.board.pts, offW:G.board.off[WHITE], offB:G.board.off[BLACK], hm:[!!G.hasMoved[WHITE],!!G.hasMoved[BLACK]],
-    turn:G.turn, dice:G.dice?G.dice.slice():null,
+    turn:G.turn, dice:G.dice?G.dice.slice():null, clk:CLK, bank:ECLK.bank(),
     log:G.log, flags:G.flags||[], lastBot:G.lastBot||null, sy:SCORE_YOU, se:SCORE_ENG, to:MATCH_TARGET, lvl:BOT_LEVEL, at:Date.now() })); }catch(e){} }
 function readSaved(){ try{ var s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); return (s&&s.pts&&s.log&&s.log.length)?s:null; }catch(e){ return null; } }
 function clearProgress(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
@@ -856,6 +857,7 @@ function restoreGame(){ var s=readSaved();
   GEN++; gameOver=false; document.getElementById('overlay').classList.remove('show');
   G={board:mkBoard(s.pts,s.offW,s.offB),turn:WHITE,dice:null,hasMoved:{},seqs:[],prefix:[],selected:null,turnStart:null,maxLen:0,animating:false,log:s.log,flags:s.flags||[],lastBot:s.lastBot};
   G.hasMoved[WHITE]=!!s.hm[0]; G.hasMoved[BLACK]=!!s.hm[1];
+  CLK=s.clk||'none'; ECLK.set(CLK, s.bank); setMatchLabel();
   SCORE_YOU=s.sy||0; SCORE_ENG=s.se||0; var sc=document.getElementById('score'); if(sc) sc.textContent=SCORE_YOU+" — "+SCORE_ENG;
   // grading picks up from here: earlier turns of a resumed game stay ungraded
   GRADER_GAME=G; G.gid=Date.now()+Math.random(); G.an={}; G.anBoard=cloneBoard(G.board); G.anMoved={}; G.anMoved[WHITE]=G.hasMoved[WHITE]; G.anMoved[BLACK]=G.hasMoved[BLACK]; GRADE_Q=[];
@@ -872,21 +874,22 @@ var gameOver=false, SCORE_YOU=0, SCORE_ENG=0;
 var MATCH_TARGET=(function(){ try{ var u=new URLSearchParams(location.search).get('to'); if(u) return Math.max(1,parseInt(u,10)||5);
   var s=localStorage.getItem('narde_match'); return s?parseInt(s,10):5; }catch(e){ return 5; } })();
 function endGame(winner, opts){
-  if(gameOver) return; gameOver=true; GEN++; clearProgress();
+  if(gameOver) return; gameOver=true; GEN++; clearProgress(); ECLK.stop();
   G.animating=true; G.dice=null;
   document.getElementById('overlay').classList.add('show');   // show first — can't be blocked
   showThinking(false);
   try{
-    var resign=!!(opts&&opts.resign);
+    var resign=!!(opts&&opts.resign), timeout=!!(opts&&opts.timeout); G.endReason=timeout?'timeout':(resign?'resign':'bear_off');
     var loser=-winner, mars = resign ? (G.board.off[loser]===0 && G.board.off[winner]>0) : (G.board.off[loser]===0), youWon=winner===WHITE, pts=mars?2:1;
     if(youWon) SCORE_YOU+=pts; else SCORE_ENG+=pts;
     var matchOver = SCORE_YOU>=MATCH_TARGET || SCORE_ENG>=MATCH_TARGET, matchWon = SCORE_YOU>=MATCH_TARGET;
     var t=document.getElementById('winTitle');
     t.textContent = matchOver ? (matchWon?"Match won!":"Match lost")
-      : youWon ? (mars?"Mars!":"Victory") : (resign?"Resigned":(mars?"Mars — you lost":"Defeat"));
+      : youWon ? (mars?"Mars!":"Victory") : (timeout?"Out of time":(resign?"Resigned":(mars?"Mars — you lost":"Defeat")));
     t.style.color = (matchOver?matchWon:youWon) ? "#7fdca8" : "#e08079";
     document.getElementById('ptsBadge').textContent="+"+pts;
-    var txt = resign && !youWon ? (mars ? "You resigned with no checkers off while the engine was already bearing off, so it counts as mars: the engine takes 2 points." : "You resigned — the engine takes 1 point.")
+    var txt = timeout && !youWon ? (mars ? "You ran out of time with no checkers off while the engine was bearing off, so it counts as mars: the engine takes 2 points." : "You ran out of time, so the engine takes 1 point.")
+      : resign && !youWon ? (mars ? "You resigned with no checkers off while the engine was already bearing off, so it counts as mars: the engine takes 2 points." : "You resigned — the engine takes 1 point.")
       : youWon ? (mars?"Double win — the engine bore off <b>0</b> checkers. Worth 2 points.":"You won this game. Worth 1 point.")
       : (mars?"Mars — you bore off <b>0</b> checkers. The engine scores 2 points.":"The engine won this game. Worth 1 point.");
     if(matchOver) txt += matchWon ? " You win the match to "+MATCH_TARGET+"!" : " The engine wins the match to "+MATCH_TARGET+".";
@@ -916,6 +919,11 @@ function restartGame(){ if(gameOver || !G || !G.log || !G.log.length){ newGame()
 
 /* ================= WIRE UP ================= */
 buildBoard();
+/* the clock picked on Play (or kept with a saved game) */
+var CLK=NB.clockMode(), ECLK=NB.engineClock(document.getElementById('youClock'), function(){ if(!gameOver) endGame(BLACK,{resign:true,timeout:true}); });
+ECLK.set(CLK);
+function setMatchLabel(){ var m=document.getElementById('matchlbl'); var c=NB.clocks[CLK];
+  if(m) m.textContent=(MATCH_TARGET===1?"1 game":"First to "+MATCH_TARGET)+" · "+levelName(BOT_LEVEL)+(c?" · "+c.label:""); }
 document.getElementById('trayW').addEventListener('click', onTrayTap);
 document.getElementById('againBtn').addEventListener('click', nextGame);
 document.getElementById('undoBtn').addEventListener('click', onUndo);
@@ -953,7 +961,7 @@ document.getElementById('backBtn').addEventListener('click',function(e){ try{ if
 ['youPip','oppPip'].forEach(function(id){ var el=document.getElementById(id); if(!el) return; el.setAttribute('role','button'); el.setAttribute('tabindex','0'); el.style.cursor='help';
   el.addEventListener('click',function(){ var l=document.getElementById('tlabel'); if(l) l.textContent='Pips: how far a side still has to travel. Fewer is better.'; }); });
 (function(){ setOppSub();
-  var m=document.getElementById('matchlbl'); if(m) m.textContent=(MATCH_TARGET===1?"1 game":"First to "+MATCH_TARGET)+" · "+levelName(BOT_LEVEL);
+  setMatchLabel();
   var sc=document.getElementById("score"); if(sc && MATCH_TARGET===1) sc.textContent="vs the computer"; })();
 /* v16 uses the built-in board-aware evaluator + 2-ply search; no external weights fetch. */
 </script>

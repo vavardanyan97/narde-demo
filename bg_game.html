@@ -267,6 +267,7 @@
       <div class="striptop"><span class="nm">You</span><span class="flagchip" id="youFlag" style="display:none"></span></div>
       <div class="stripbot"><span class="rating" id="youRating">Guest</span></div>
     </div>
+    <div class="clock eclock" id="youClock" hidden title="Your time: this move, then spare time">—</div>
     <div class="clock" id="youPip" title="Pip count: total points left to travel">—</div>
   </div>
 
@@ -345,7 +346,7 @@ function saveLog(youWon, points, resign){
   if(!sb || !G || !G.log || !G.log.length) return;
   try{ sb.rpc('log_engine_game',{ p_game_type:GAME_TYPE, p_engine_version:ENGINE_VERSION, p_level:BOT_LEVEL,
       p_won:!!youWon, p_points:Math.max(1,Math.min(3,points|0)), p_resigned:!!resign, p_turns:G.log, p_flags:G.flags||[],
-      p_meta:{ you:'side0', engine:NET_READY?'net':'basic', log:1, target:MATCH_TARGET,
+      p_meta:{ you:'side0', engine:NET_READY?'net':'basic', log:1, target:MATCH_TARGET, clock:CLK, end_reason:G.endReason||(resign?'resign':'bear_off'),
         score_before:[SCORE_YOU-(youWon?points:0), SCORE_ENG-(youWon?0:points)] } }).then(function(){}, function(){}); }catch(e){}
 }
 
@@ -495,7 +496,7 @@ function later(f,ms){ var g=GEN; return setTimeout(function(){ if(g===GEN) f(); 
 function liveInterval(f,ms){ var g=GEN, iv=setInterval(function(){ if(g!==GEN){ clearInterval(iv); return; } f(iv); },ms); return iv; }
 var G;
 function logTurn(s,dice,moves){ if(!G||!G.log) return; G.log.push({ p:s===YOU?'you':'engine', d:dice?dice.slice():[], m:(moves||[]).map(function(m){ return {f:m.from,t:m.to,d:m.die,h:m.hit?1:0}; }) }); }
-function newGame(){ clearProgress(); G={board:BG.initial(),turn:YOU,dice:null,seqs:[],prefix:[],selected:null,turnStart:null,maxLen:0,animating:false,log:[],flags:[]};
+function newGame(){ clearProgress(); if(window.ECLK){ CLK=NB.clockMode(); ECLK.set(CLK); setMatchLabel(); } G={board:BG.initial(),turn:YOU,dice:null,seqs:[],prefix:[],selected:null,turnStart:null,maxLen:0,animating:false,log:[],flags:[]};
   GEN++; gameOver=false; document.getElementById('overlay').classList.remove('show'); showThinking(false); render(); later(doOpeningRoll,450); }
 /* Opening roll: each side rolls one die, ties re-roll; the higher side starts and plays those two dice. */
 function doOpeningRoll(){ var w,b; do{ w=rnd6(); b=rnd6(); }while(w===b); var starter=w>b?YOU:ENG;
@@ -518,10 +519,10 @@ function beginHumanMoves(dice){ G.prefix=[]; G.selected=null; G.turnStart=BG.clo
   if(!G.seqs.length){ logTurn(YOU,dice,[]); toast('No legal move: you lose this turn'); G.turn=ENG; G.dice=null; saveProgress(); G.dice=dice; render(); later(function(){ G.dice=null; startBotTurn(); },1300); return; }
   // the bar checker is the only one that can move: select it for you
   if(G.board.c[YOU][24]) G.selected=24;
-  render(); }
+  render(); ECLK.start(); }
 function onUndo(){ if(!G.turnStart) return; G.board=BG.clone(G.turnStart); G.prefix=[]; G.selected=G.board.c[YOU][24]?24:null; render(); }
 /* your finished move is saved before the engine answers, so reloading can't take it back */
-function finishHumanTurn(){ G.turn=ENG; G.dice=null; G.seqs=[]; G.prefix=[]; saveProgress(); render(); later(startBotTurn,450); }
+function finishHumanTurn(){ ECLK.finishTurn(); G.turn=ENG; G.dice=null; G.seqs=[]; G.prefix=[]; saveProgress(); render(); later(startBotTurn,450); }
 function startBotTurn(given){ var dice=given||[rnd6(),rnd6()]; G.dice=dice; G.lastBot=null; saveProgress(); showThinking(true);
   var go=function(){ later(function(){ var chosen=chooseBotMove(G.board,ENG,dice); showThinking(false);
       if(!chosen){ logTurn(ENG,dice,[]); afterBot(); return; } logTurn(ENG,dice,chosen.moves); G.lastBot=chosen.moves; playBotSequence(chosen.moves,afterBot); },60); };
@@ -538,7 +539,7 @@ function afterBot(){ if(BG.result(G.board,ENG)) return endGame(ENG); G.turn=YOU;
    finished or resigned; a game with no moves yet isn't kept and can be dropped freely */
 var SAVE_KEY='bg_saved';
 function saveProgress(){ if(gameOver||!G||!G.log||!G.log.length) return;
-  try{ localStorage.setItem(SAVE_KEY,JSON.stringify({ c:G.board.c, turn:G.turn, dice:G.dice?G.dice.slice():null,
+  try{ localStorage.setItem(SAVE_KEY,JSON.stringify({ c:G.board.c, turn:G.turn, dice:G.dice?G.dice.slice():null, clk:CLK, bank:ECLK.bank(),
     log:G.log, flags:G.flags||[], lastBot:G.lastBot||null, sy:SCORE_YOU, se:SCORE_ENG, to:MATCH_TARGET, lvl:BOT_LEVEL, at:Date.now() })); }catch(e){} }
 function clearProgress(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
 function readSaved(){ try{ var s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); return (s&&s.c&&s.log&&s.log.length)?s:null; }catch(e){ return null; } }
@@ -547,6 +548,7 @@ function restoreGame(){ var s=readSaved();
   GEN++; gameOver=false; document.getElementById('overlay').classList.remove('show');
   G={board:{c:[s.c[0].slice(),s.c[1].slice()]},turn:YOU,dice:null,seqs:[],prefix:[],selected:null,turnStart:null,maxLen:0,animating:false,log:s.log,flags:s.flags||[],lastBot:s.lastBot};
   SCORE_YOU=s.sy||0; SCORE_ENG=s.se||0; var sc=document.getElementById('score'); if(sc) sc.textContent=SCORE_YOU+' — '+SCORE_ENG;
+  CLK=s.clk||'none'; ECLK.set(CLK, s.bank); setMatchLabel();
   showThinking(false); render();
   /* carry on exactly where it stopped: the engine's turn with its saved dice, or your saved roll */
   var savedDice=(s.dice&&s.dice.length===2)?s.dice.slice():null;
@@ -560,18 +562,19 @@ var toastT=null; function toast(m){ var l=document.getElementById('tlabel'); if(
 var gameOver=false, SCORE_YOU=0, SCORE_ENG=0;
 var MATCH_TARGET=(function(){ try{ var u=new URLSearchParams(location.search).get('to'); if(u) return Math.max(1,parseInt(u,10)||5);
   var s=localStorage.getItem('bg_match')||localStorage.getItem('narde_match'); return s?parseInt(s,10):5; }catch(e){ return 5; } })();
-function endGame(winner,opts){ if(gameOver) return; gameOver=true; GEN++; clearProgress(); G.animating=true; G.dice=null;
+function endGame(winner,opts){ if(gameOver) return; gameOver=true; GEN++; clearProgress(); ECLK.stop(); G.animating=true; G.dice=null;
   document.getElementById('overlay').classList.add('show'); showThinking(false);
-  try{ var resign=!!(opts&&opts.resign), youWon=winner===YOU;
+  try{ var resign=!!(opts&&opts.resign), timeout=!!(opts&&opts.timeout), youWon=winner===YOU; G.endReason=timeout?'timeout':(resign?'resign':'bear_off');
     var pts=resign?resignPoints(G.board,1-winner):Math.abs(BG.result(G.board,winner));
     if(youWon) SCORE_YOU+=pts; else SCORE_ENG+=pts;
     var matchOver=SCORE_YOU>=MATCH_TARGET||SCORE_ENG>=MATCH_TARGET, matchWon=SCORE_YOU>=MATCH_TARGET;
     var kind=pts===3?'Backgammon':(pts===2?'Gammon':'');
     var t=document.getElementById('winTitle');
-    t.textContent=matchOver?(matchWon?'Match won!':'Match lost'):youWon?(kind?kind+'!':'Victory'):(resign?'Resigned':(kind?kind+' — you lost':'Defeat'));
+    t.textContent=matchOver?(matchWon?'Match won!':'Match lost'):youWon?(kind?kind+'!':'Victory'):(timeout?'Out of time':resign?'Resigned':(kind?kind+' — you lost':'Defeat'));
     t.style.color=(matchOver?matchWon:youWon)?'#7fdca8':'#e08079';
     document.getElementById('ptsBadge').textContent='+'+pts;
-    var txt=resign&&!youWon?(pts===3?'You resigned with no checkers off and a checker still back while the engine was bearing off, so it counts as a backgammon: 3 points.':pts===2?'You resigned with no checkers off while the engine was bearing off, so it counts as a gammon: 2 points.':'You resigned — the engine takes 1 point.')
+    var txt=timeout&&!youWon?('You ran out of time, so it counts as a loss'+(pts===3?' and a backgammon: 3 points.':pts===2?' and a gammon: 2 points.':': the engine takes 1 point.'))
+      :resign&&!youWon?(pts===3?'You resigned with no checkers off and a checker still back while the engine was bearing off, so it counts as a backgammon: 3 points.':pts===2?'You resigned with no checkers off while the engine was bearing off, so it counts as a gammon: 2 points.':'You resigned — the engine takes 1 point.')
       :youWon?(pts===3?'Backgammon — the engine bore off <b>0</b> and still had a checker in your home board or on the bar. Worth 3 points.':pts===2?'Gammon — the engine bore off <b>0</b> checkers. Worth 2 points.':'You won this game. Worth 1 point.')
       :(pts===3?'Backgammon — you bore off <b>0</b> with a checker still back. The engine scores 3 points.':pts===2?'Gammon — you bore off <b>0</b> checkers. The engine scores 2 points.':'The engine won this game. Worth 1 point.');
     if(matchOver) txt+=matchWon?' You win the match to '+MATCH_TARGET+'!':' The engine wins the match to '+MATCH_TARGET+'.';
@@ -596,6 +599,11 @@ function restartGame(){ if(gameOver || !G || !G.log || !G.log.length){ newGame()
 
 /* ================= WIRE UP ================= */
 buildBoard();
+/* the clock picked on Play (or kept with a saved game) */
+var CLK=NB.clockMode(), ECLK=NB.engineClock(document.getElementById('youClock'), function(){ if(!gameOver) endGame(ENG,{resign:true,timeout:true}); });
+ECLK.set(CLK);
+function setMatchLabel(){ var m=document.getElementById('matchlbl'); var c=NB.clocks[CLK];
+  if(m) m.textContent='Backgammon · '+(MATCH_TARGET===1?'1 game':'First to '+MATCH_TARGET)+' · '+levelName(BOT_LEVEL)+(c?' · '+c.label:''); }
 document.getElementById('trayW').addEventListener('click',onTrayTap);
 document.getElementById('againBtn').addEventListener('click',nextGame);
 document.getElementById('undoBtn').addEventListener('click',onUndo);
@@ -633,7 +641,7 @@ document.getElementById('backBtn').addEventListener('click',function(e){ try{ if
 ['youPip','oppPip'].forEach(function(id){ var el=document.getElementById(id); if(!el) return; el.setAttribute('role','button'); el.setAttribute('tabindex','0'); el.style.cursor='help';
   el.addEventListener('click',function(){ var l=document.getElementById('tlabel'); if(l) l.textContent='Pips: how far a side still has to travel. Fewer is better.'; }); });
 setOppSub();
-(function(){ var m=document.getElementById('matchlbl'); if(m) m.textContent='Backgammon · '+(MATCH_TARGET===1?'1 game':'First to '+MATCH_TARGET)+' · '+levelName(BOT_LEVEL);
+(function(){ setMatchLabel();
   var sc=document.getElementById('score'); if(sc && MATCH_TARGET===1) sc.textContent='vs the computer'; })();
 </script>
 </body>

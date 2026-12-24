@@ -13,6 +13,10 @@
   .gseg{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:3px;gap:3px;margin-bottom:12px}
   .gseg button{flex:1;height:36px;border:none;border-radius:10px;background:none;color:var(--muted);font-size:13.5px;font-weight:800;cursor:pointer}
   .gseg button.on{background:var(--surface2);color:var(--text)}
+  .clkrow{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .clkl{font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .gseg.clk{flex:1;margin-bottom:0}
+  .gseg.clk button{height:30px;font-size:12.5px}
   .cont{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;border-radius:16px;padding:12px 14px;margin-bottom:10px;
     background:linear-gradient(160deg,#234436,#16241e);border:1px solid rgba(70,172,121,.35)}
   .cont .go{height:38px;padding:0 14px;border-radius:11px;background:var(--accent);color:var(--on-accent);font-weight:800;font-size:14px;display:flex;align-items:center;flex:none}
@@ -52,6 +56,10 @@
   <a class="cont hidden" id="contCard" href="#"><div class="grow"><div class="rt">Your game is waiting</div><div class="rs" id="contSub" style="color:var(--text2)"></div></div><span class="go">Continue</span></a>
 
   <div class="sl">The computer</div>
+  <div class="clkrow"><span class="clkl">Time per move</span>
+    <div class="gseg clk" id="clk" role="radiogroup" aria-label="Time per move against the computer">
+      <button data-c="none" role="radio">No limit</button><button data-c="relaxed" role="radio">30 s</button><button data-c="standard" role="radio">12 s</button>
+    </div></div>
   <div class="grid" id="cpu"></div>
   <div class="note">Games against the computer are practice. Your rating moves only in ranked games against people.</div>
 
@@ -79,15 +87,20 @@ var GAME=(function(){ var q=new URLSearchParams(location.search).get('game'); if
 var SIGNED=false;
 var TILES=[['easy',1],['medium',1],['hard',1],['easy',3],['medium',5],['hard',5]];
 function draw(){
-  document.querySelectorAll('.gseg button').forEach(function(b){ var on=b.dataset.g===GAME; b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); });
+  drawClk();
+  document.querySelectorAll('.gseg:not(.clk) button').forEach(function(b){ var on=b.dataset.g===GAME; b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); });
   var page=GAME==='bg'?'bg_game.html':'game.html';
-  $('cpu').innerHTML=TILES.map(function(t){ return '<a class="t '+t[0]+'" href="'+page+'?lvl='+t[0]+'&to='+t[1]+'"><span class="dot"></span><span class="n">'+UI.lvlName(t[0])+'</span><span class="d">'+(t[1]===1?'1 game':'first to '+t[1])+'</span></a>'; }).join('');
+  $('cpu').innerHTML=TILES.map(function(t){ return '<a class="t '+t[0]+'" href="'+page+'?lvl='+t[0]+'&to='+t[1]+'&clk='+CLK+'"><span class="dot"></span><span class="n">'+UI.lvlName(t[0])+'</span><span class="d">'+(t[1]===1?'1 game':'first to '+t[1])+'</span></a>'; }).join('');
   var s=UI.saved(GAME); $('contCard').classList.toggle('hidden',!s); if(s){ $('contCard').href=UI.resumeUrl(GAME,s); $('contSub').textContent=UI.describe(s); }
   var bg=GAME==='bg'; $('peopleOn').classList.toggle('hidden',bg); $('peopleOff').classList.toggle('hidden',!bg);
   $('ranked').href=SIGNED?'online.html?go=quick':'auth.html?mode=signin'; $('friend').href=SIGNED?'online.html?go=friend':'auth.html?mode=signin';
-  $('rankedD').textContent=SIGNED?'rated · 12 s a move':'sign in first'; $('friendD').textContent=SIGNED?'send a code · 30 s a move':'sign in first';
+  $('rankedD').textContent=SIGNED?'rated · 12 s a move':'sign in first'; $('friendD').textContent=SIGNED?'30 s a move':'sign in first';
 }
-document.querySelectorAll('.gseg button').forEach(function(b){ b.addEventListener('click',function(){ GAME=b.dataset.g; try{ localStorage.setItem('home_game',GAME); }catch(e){} draw(); }); });
+/* the clock against the computer: no limit by default, remembered on this device */
+var CLK=(function(){ try{ var v=localStorage.getItem('engine_clock'); return (v==='relaxed'||v==='standard')?v:'none'; }catch(e){ return 'none'; } })();
+function drawClk(){ document.querySelectorAll('#clk button').forEach(function(b){ var on=b.dataset.c===CLK; b.classList.toggle('on',on); b.setAttribute('aria-checked',on?'true':'false'); }); }
+document.querySelectorAll('#clk button').forEach(function(b){ b.addEventListener('click',function(){ CLK=b.dataset.c; try{ localStorage.setItem('engine_clock',CLK); }catch(e){} drawClk(); draw(); }); });
+document.querySelectorAll('.gseg:not(.clk) button').forEach(function(b){ b.addEventListener('click',function(){ GAME=b.dataset.g; try{ localStorage.setItem('home_game',GAME); }catch(e){} draw(); }); });
 $('joinBtn').addEventListener('click',function(){ var c=($('code').value||'').trim().toUpperCase(); if(c.length<4){ $('code').focus(); return; } location.href=SIGNED?'online.html?join='+encodeURIComponent(c):'auth.html?mode=signin'; });
 $('code').addEventListener('keydown',function(e){ if(e.key==='Enter') $('joinBtn').click(); });
 UI.nav('play'); draw();

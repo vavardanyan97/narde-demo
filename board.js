@@ -118,5 +118,35 @@
       document.addEventListener('keydown',key); document.body.appendChild(w); if(first) first.focus();
     });
   }
-  window.NB={ confirm:confirmBox, choose:choose, geom:geom, fit:fit, menu:menu, styleSwatches:styleSwatches, numbersToggle:numbersToggle, theme:theme };
+  /* The clock for games against the computer, picked on Play: no limit (the default),
+     relaxed (30 s a move + 5 min spare, like friend games) or standard (12 s a move +
+     2 min spare, like ranked games and the sport rules). Only your clock runs, only on
+     your turn and only while the page is in view; time over the move allowance comes
+     out of the spare time. Running out counts as a practice loss, scored like resigning. */
+  var CLOCKS={ none:null, relaxed:{move:30000,bank:300000,label:'30 s a move'}, standard:{move:12000,bank:120000,label:'12 s a move'} };
+  function clockMode(){ try{ var u=new URLSearchParams(location.search).get('clk'); if(u && u in CLOCKS) return u;
+      var s=localStorage.getItem('engine_clock'); return (s && s in CLOCKS)?s:'none'; }catch(e){ return 'none'; } }
+  function fmtClock(ms){ var t=Math.max(0,Math.ceil(ms/1000)), m=Math.floor(t/60), x=t%60; return m+':'+(x<10?'0':'')+x; }
+  function engineClock(el, onTimeout){
+    var cfg=null, bank=0, used=0, t0=null, active=false, iv=null;
+    function spent(){ return used+(t0!==null?Date.now()-t0:0); }
+    function left(){ var ml=cfg.move-spent(); return ml>0?{move:ml,bank:bank,total:ml+bank}:{move:0,bank:Math.max(0,bank+ml),total:Math.max(0,bank+ml)}; }
+    function draw(){ if(!el) return; if(!cfg){ el.hidden=true; return; } el.hidden=false;
+      if(active){ var l=left(); el.innerHTML=l.move>0?fmtClock(l.move)+'<small>+'+fmtClock(l.bank)+'</small>':fmtClock(l.bank)+'<small>spare</small>'; el.classList.toggle('low',l.total<15000); }
+      else { el.innerHTML=fmtClock(bank)+'<small>spare</small>'; el.classList.remove('low'); }
+      el.classList.toggle('on',active); }
+    function tick(){ draw(); if(cfg && active && t0!==null && left().total<=0){ stop(); if(onTimeout) onTimeout(); } }
+    function stop(){ active=false; t0=null; used=0; if(iv){ clearInterval(iv); iv=null; } draw(); }
+    document.addEventListener('visibilitychange',function(){ if(!active) return;
+      if(document.visibilityState==='hidden'){ if(t0!==null){ used+=Date.now()-t0; t0=null; } } else if(t0===null) t0=Date.now(); });
+    return {
+      mode:function(){ return cfg?Object.keys(CLOCKS).filter(function(k){ return CLOCKS[k]===cfg; })[0]:'none'; },
+      set:function(m,savedBank){ stop(); cfg=CLOCKS[m]||null; bank=cfg?(savedBank!=null?Math.max(0,savedBank):cfg.bank):0; draw(); },
+      start:function(){ if(!cfg) return; stop(); active=true; t0=document.visibilityState==='hidden'?null:Date.now(); iv=setInterval(tick,250); draw(); },
+      finishTurn:function(){ if(!cfg||!active) return; bank=left().bank; stop(); },
+      stop:stop,
+      bank:function(){ return cfg?(active?left().bank:bank):null; },
+    };
+  }
+  window.NB={ clockMode:clockMode, clocks:CLOCKS, engineClock:engineClock, confirm:confirmBox, choose:choose, geom:geom, fit:fit, menu:menu, styleSwatches:styleSwatches, numbersToggle:numbersToggle, theme:theme };
 })();
