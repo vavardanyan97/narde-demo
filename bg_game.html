@@ -337,7 +337,16 @@ async function saveResult(youWon, points, resign){
   // the server computes the backgammon rating (see supabase/game_ratings.sql); the client only reports the outcome
   try{ var res=await sb.rpc('submit_bg_result',{ p_won:!!youWon, p_points:points, p_level:BOT_LEVEL, p_engine_version:ENGINE_VERSION, p_resigned:!!resign });
     if(res && res.data && res.data.new_rating!=null && res.data.rated!==false){ var e=document.getElementById('youRating'); if(e) e.textContent=res.data.new_rating; } }catch(e){}
-  try{ await sb.from('game_logs').insert({ user_id:SB_UID, game_type:GAME_TYPE, engine_version:ENGINE_VERSION, result:youWon?'win':'loss', is_mars:points>=2, turns:G.log, flags:G.flags||[] }); }catch(e){}
+}
+/* Move-by-move log of every finished game, for studying the engine (see
+   supabase/game_logs_v2.sql). One call when the game ends, guests included;
+   it never touches ratings, and a failure is ignored so play is never slowed. */
+function saveLog(youWon, points, resign){
+  if(!sb || !G || !G.log || !G.log.length) return;
+  try{ sb.rpc('log_engine_game',{ p_game_type:GAME_TYPE, p_engine_version:ENGINE_VERSION, p_level:BOT_LEVEL,
+      p_won:!!youWon, p_points:Math.max(1,Math.min(3,points|0)), p_resigned:!!resign, p_turns:G.log, p_flags:G.flags||[],
+      p_meta:{ you:'side0', engine:NET_READY?'net':'basic', log:1, target:MATCH_TARGET,
+        score_before:[SCORE_YOU-(youWon?points:0), SCORE_ENG-(youWon?0:points)] } }).then(function(){}, function(){}); }catch(e){}
 }
 
 /* ================= ENGINE ================= */
@@ -563,6 +572,7 @@ function endGame(winner,opts){ if(gameOver) return; gameOver=true; GEN++; clearP
     var sc=document.getElementById('score'); if(sc) sc.textContent=SCORE_YOU+' — '+SCORE_ENG;
     var ab=document.getElementById('againBtn'); if(ab) ab.textContent=matchOver?'New match':'Next game';
     saveResult(youWon,pts,resign);
+    saveLog(youWon,pts,resign);
     try{ localStorage.setItem('bg_last_game',JSON.stringify({ log:G.log, youWon:youWon, points:pts, resign:resign, level:BOT_LEVEL, at:Date.now() })); }catch(e){}
   }catch(e){} }
 function nextGame(){ if(SCORE_YOU>=MATCH_TARGET||SCORE_ENG>=MATCH_TARGET){ SCORE_YOU=0; SCORE_ENG=0; var sc=document.getElementById('score'); if(sc) sc.textContent='0 — 0'; } newGame(); }
