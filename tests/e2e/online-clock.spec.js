@@ -35,7 +35,7 @@ test('when the opponent runs out of time the page asks the server, and shows the
   await page.goto('/online.html');
   await expect.poll(() => fnCalls(sb, 'claim_timeout').length).toBeGreaterThan(0);
   await expect(page.locator('#overlay')).toHaveClass(/show/);
-  await expect(page.locator('#winTitle')).toHaveText('Victory');
+  await expect(page.locator('#winTitle')).toHaveText('You won');
   await expect(page.locator('#winText')).toContainText('Your opponent ran out of time.');
 });
 
@@ -62,11 +62,11 @@ test('before your first move the button reads "Leave game" and leaving calls the
   await page.signIn();
   await page.goto('/online.html');
   await expect(page.locator('#resignBtn')).toHaveText('Leave game');
-  let text = '';
-  page.once('dialog', d => { text = d.message(); d.accept(); });
   await page.locator('#resignBtn').click();
+  await expect(page.locator('.nbconfirm .ct')).toHaveText('Leave this game?');
+  await expect(page.locator('.nbconfirm .cx')).toContainText('won’t count');
+  await page.locator('.nbconfirm .ok').click();
   await expect(page.locator('#winTitle')).toHaveText('Game called off');
-  expect(text).toContain('called off');
   await expect(page.locator('#winText')).toContainText('before your first move');
 });
 
@@ -76,10 +76,9 @@ test('after your first move, resigning with none off while they bear off warns i
   await page.signIn();
   await page.goto('/online.html');
   await expect(page.locator('#resignBtn')).toHaveText('Resign');
-  let text = '';
-  page.once('dialog', d => { text = d.message(); d.dismiss(); });
   await page.locator('#resignBtn').click();
-  await expect.poll(() => text).toContain('mars');
+  await expect(page.locator('.nbconfirm .cx')).toContainText('mars');
+  await page.locator('.nbconfirm .cancel').click();
   expect(fnCalls(sb, 'resign').length).toBe(0);
 });
 
@@ -122,7 +121,7 @@ for (const page_ of ['home.html', 'play.html']) {
     await page.signIn();
     await page.goto('/' + page_);
     await expect(page.locator('#liveCard')).toBeVisible();
-    await expect(page.locator('#liveSub')).toContainText(/Your move · 2:0\d left on your clock/);
+    await expect(page.locator('#liveSub')).toContainText(/Your move · 2:0\d left$/);
     await expect(page.locator('#liveCard')).toHaveAttribute('href', 'online.html');
   });
 }

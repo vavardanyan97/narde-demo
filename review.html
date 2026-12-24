@@ -267,7 +267,7 @@
     lastPl = pl;
     turns.push({ pl:pl, dice:d, hl:hl, before:bd, after:after, moves:(e.m||[]).map(function(m){ return {fromRel:m.f, toRel:m.t, die:m.die, kind:m.k}; }), no:num });
     bd = after; });
-  if(!ok){ $('progress').textContent = 'This game could not be replayed.'; return; }
+  if(!ok){ $('progress').textContent = 'This game can’t be replayed.'; return; }
   var res = Array.from({ length: turns.length }); var have = game.an || {};   // {turn index: grade or null}
   turns.forEach(function(t, i){ if(!t.moves.length) res[i] = null; else if(Object.prototype.hasOwnProperty.call(have, i)) res[i] = have[i]; });
 
@@ -387,7 +387,7 @@
       if(i === null) return; var t = turns[i], a = null;
       try{ a = NardeV3.analyzeTurn(t.before, t.pl, t.dice, t.hl, t.after, 4); }catch(e){}
       got(i, a ? { loss:a.loss, g:a.isBest?'best':NardeV3.grade(a.loss), best:{moves:a.best.moves}, winDrop:a.winDrop } : null); setTimeout(step, 0); })(); })
-    .catch(function(){ $('progress').textContent = 'The engine could not load.'; }); }
+    .catch(function(){ $('progress').textContent = 'Grading didn’t load. Check your connection and reload.'; }); }
 })();
 </script>
 </body>

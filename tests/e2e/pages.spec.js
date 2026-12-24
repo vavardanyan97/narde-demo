@@ -20,7 +20,7 @@ test.describe('sign-in page', () => {
     await page.locator('#email').fill('player@example.com');
     await page.locator('#pass').fill('wrong-password');
     await page.locator('#submit').click();
-    await expect(page.locator('#toast')).toContainText(/Invalid login/i);
+    await expect(page.locator('#toast')).toHaveText('Wrong email or password');
     await expect(page).toHaveURL(/auth\.html/);
   });
   test('right password goes home and shows the rating', async ({ page, sb }) => {
@@ -38,7 +38,7 @@ test.describe('sign-in page', () => {
     await page.locator('#email').fill('not-an-email');
     await page.locator('#pass').fill('x');
     await page.locator('#submit').click();
-    await expect(page.locator('#toast')).toContainText(/valid email/i);
+    await expect(page.locator('#toast')).toContainText('doesn’t look right');
     expect(sb.calls.filter(c => c.path.includes('/token')).length).toBe(0);
   });
   test('password reset links back to this site only', async ({ page, sb }) => {

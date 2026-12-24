@@ -31,7 +31,7 @@
       if(!s||!s.log||!s.log.length) return null; return s; }catch(e){ return null; } }
   function lvlName(l){ return l==='easy'?'Easy':(l==='hard'?'Hard':'Medium'); }
   function ago(t){ var m=Math.round((Date.now()-t)/60000); if(m<1) return 'just now'; if(m<60) return m+' min ago'; var h=Math.round(m/60); if(h<24) return h+' h ago'; var d=Math.round(h/24); return d===1?'yesterday':d+' days ago'; }
-  function describe(s){ return 'vs '+lvlName(s.lvl)+' engine · '+(s.to>1?('you '+s.sy+', engine '+s.se+' · first to '+s.to):'single game')+' · '+ago(s.at); }
+  function describe(s){ return lvlName(s.lvl)+' computer · '+(s.to>1?('you '+(s.sy||0)+', computer '+(s.se||0)+' · first to '+s.to):'1 game')+' · '+ago(s.at); }
   function resumeUrl(kind,s){ return (kind==='bg'?'bg_game.html':'game.html')+'?resume=1&lvl='+encodeURIComponent(s.lvl)+'&to='+encodeURIComponent(s.to); }
   function learnDone(kind){ try{ return JSON.parse(localStorage.getItem('learn_done_'+kind)||'[]').length; }catch(e){ return 0; } }
   /* a small picture of a Long Narde position (same orientation as the game: your head top right) */

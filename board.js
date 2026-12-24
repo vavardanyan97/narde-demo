@@ -148,5 +148,12 @@
       bank:function(){ return cfg?(active?left().bank:bank):null; },
     };
   }
-  window.NB={ clockMode:clockMode, clocks:CLOCKS, engineClock:engineClock, confirm:confirmBox, choose:choose, geom:geom, fit:fit, menu:menu, styleSwatches:styleSwatches, numbersToggle:numbersToggle, theme:theme };
+  /* A short message in the turn line that stays put through re-renders for a few
+     seconds (a pass, a resumed game, a report), then the normal turn text comes back.
+     Pages call NB.held() at the top of their updatePill(). */
+  var SAY={t:'',until:0}, sayT=null;
+  function say(text, ms){ SAY={t:text, until:Date.now()+(ms||2600)}; var l=document.getElementById('tlabel'); if(l) l.textContent=text;
+    if(sayT) clearTimeout(sayT); sayT=setTimeout(function(){ SAY.until=0; if(typeof window.updatePill==='function') window.updatePill(); }, (ms||2600)+30); }
+  function held(){ return Date.now()<SAY.until?SAY.t:''; }
+  window.NB={ say:say, held:held, clockMode:clockMode, clocks:CLOCKS, engineClock:engineClock, confirm:confirmBox, choose:choose, geom:geom, fit:fit, menu:menu, styleSwatches:styleSwatches, numbersToggle:numbersToggle, theme:theme };
 })();

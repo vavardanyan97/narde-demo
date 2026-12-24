@@ -28,7 +28,7 @@ async function lastChecker(page, engine) {
 }
 
 for (const [name, engine, title, pts] of [
-  ['single game (engine has borne some off)', { 5: 10 }, 'Victory', 1],
+  ['single game (engine has borne some off)', { 5: 10 }, 'You won', 1],
   ['gammon (engine has none off)', { 6: 15 }, 'Gammon!', 2],
   ['backgammon (engine still has a checker in my home board)', { 6: 14, 20: 1 }, 'Backgammon!', 3],
 ]) {
