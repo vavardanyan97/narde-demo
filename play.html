@@ -50,10 +50,10 @@
   </div>
 
   <a class="cont hidden" id="liveCard" href="online.html">
-    <div class="grow"><div class="rt">Your online game is on</div><div class="rs" id="liveSub" style="color:var(--text2)"></div></div>
+    <div class="grow"><div class="rt">Online game in progress</div><div class="rs" id="liveSub" style="color:var(--text2)"></div></div>
     <span class="go">Back to it</span>
   </a>
-  <a class="cont hidden" id="contCard" href="#"><div class="grow"><div class="rt">Your game is waiting</div><div class="rs" id="contSub" style="color:var(--text2)"></div></div><span class="go">Continue</span></a>
+  <a class="cont hidden" id="contCard" href="#"><div class="grow"><div class="rt">Unfinished game</div><div class="rs" id="contSub" style="color:var(--text2)"></div></div><span class="go">Continue</span></a>
 
   <div class="sl">The computer</div>
   <div class="clkrow"><span class="clkl">Time per move</span>
@@ -70,8 +70,9 @@
       <a class="pt2" id="friend" href="online.html?go=friend"><span class="ic" data-i="friend"></span><div><div class="n">With a friend</div><div class="d" id="friendD">send a code</div></div></a>
     </div>
     <div class="join" id="joinRow"><input id="code" placeholder="Friend's code" maxlength="6" autocomplete="off" aria-label="Friend's code" /><button id="joinBtn">Join</button></div>
+    <div class="note hidden" id="joinNote">Type the code your friend sent you.</div>
   </div>
-  <div class="note hidden" id="peopleOff">Backgammon against people is coming. For now, play the computer.</div>
+  <div class="note hidden" id="peopleOff">Online backgammon is coming soon. Play the computer for now.</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
@@ -101,14 +102,15 @@ var CLK=(function(){ try{ var v=localStorage.getItem('engine_clock'); return (v=
 function drawClk(){ document.querySelectorAll('#clk button').forEach(function(b){ var on=b.dataset.c===CLK; b.classList.toggle('on',on); b.setAttribute('aria-checked',on?'true':'false'); }); }
 document.querySelectorAll('#clk button').forEach(function(b){ b.addEventListener('click',function(){ CLK=b.dataset.c; try{ localStorage.setItem('engine_clock',CLK); }catch(e){} drawClk(); draw(); }); });
 document.querySelectorAll('.gseg:not(.clk) button').forEach(function(b){ b.addEventListener('click',function(){ GAME=b.dataset.g; try{ localStorage.setItem('home_game',GAME); }catch(e){} draw(); }); });
-$('joinBtn').addEventListener('click',function(){ var c=($('code').value||'').trim().toUpperCase(); if(c.length<4){ $('code').focus(); return; } location.href=SIGNED?'online.html?join='+encodeURIComponent(c):'auth.html?mode=signin'; });
+$('joinBtn').addEventListener('click',function(){ var c=($('code').value||'').trim().toUpperCase(); if(c.length<4){ $('joinNote').classList.remove('hidden'); $('code').focus(); return; } location.href=SIGNED?'online.html?join='+encodeURIComponent(c):'auth.html?mode=signin'; });
 $('code').addEventListener('keydown',function(e){ if(e.key==='Enter') $('joinBtn').click(); });
+$('code').addEventListener('input',function(){ $('joinNote').classList.add('hidden'); });
 UI.nav('play'); draw();
 /* an online game in progress has a clock running, so it comes before everything else */
 function liveText(m,uid){ var me=m.white_id===uid?1:-1, mine=m.turn===me;
-  if(!mine||!m.turn_started_at||m.move_ms==null||!m.bank) return mine?'Your move':'Your opponent\u2019s move · '+(m.is_rated?'ranked':'with a friend');
+  if(!mine||!m.turn_started_at||m.move_ms==null||!m.bank) return mine?'Your move':'Their move · '+(m.is_rated?'ranked':'friend game');
   var left=m.move_ms+(m.bank[String(me)]||0)-(Date.now()-Date.parse(m.turn_started_at)), t=Math.max(0,Math.round(left/1000));
-  return 'Your move · '+Math.floor(t/60)+':'+(t%60<10?'0':'')+(t%60)+' left on your clock'; }
+  return 'Your move · '+Math.floor(t/60)+':'+(t%60<10?'0':'')+(t%60)+' left'; }
 async function showLive(uid){ try{ var r=await sb.from('matches').select('id,white_id,black_id,turn,is_rated,turn_started_at,move_ms,bank,status').eq('status','active')
     .or('white_id.eq.'+uid+',black_id.eq.'+uid).order('created_at',{ascending:false}).limit(1);
   var m=r&&r.data&&r.data[0], c=document.getElementById('liveCard'); if(!c) return; c.classList.toggle('hidden',!m); if(m) document.getElementById('liveSub').textContent=liveText(m,uid); }catch(e){} }

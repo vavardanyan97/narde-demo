@@ -203,7 +203,6 @@
   document.getElementById("goSignin").addEventListener("click", function(){ showForm("signin"); });
   document.getElementById("goSignup").addEventListener("click", function(){ showForm("signup"); });
   document.getElementById("backWelcome").addEventListener("click", showWelcome);
-  (function(){ var q = new URLSearchParams(location.search).get("mode"); if (q === "signin" || q === "signup") showForm(q); })();
 
   var pass = document.getElementById("pass");
   document.getElementById("reveal").addEventListener("click", function(){
@@ -227,20 +226,29 @@
   var PW_WORDS  = ["Too weak","Weak","Fair","Good","Strong"];
   var PW_PCT    = [8,28,52,78,100];
   function updatePwMeter(){
-    var p = pass.value, sc = pwStrength(p);
+    var p = document.getElementById("pass").value, sc = pwStrength(p);
     var fill = document.getElementById("pwfill"), lab = document.getElementById("pwlabel");
     fill.style.width = (p ? PW_PCT[sc] : 0) + "%";
     fill.style.background = PW_COLORS[sc];
     lab.textContent = p ? PW_WORDS[sc] : "—";
     lab.style.color = p ? PW_COLORS[sc] : "var(--muted)";
   }
-  pass.addEventListener("input", function(){ if (mode === "signup") updatePwMeter(); });
+  pass.addEventListener("input", function(){ if (mode === "signup" || mode === "reset") updatePwMeter(); });
 
   var toast = document.getElementById("toast"), tT;
-  function showToast(msg){
+  function showToast(msg, long){
     toast.textContent = msg; toast.classList.add("show");
-    clearTimeout(tT); tT = setTimeout(function(){ toast.classList.remove("show"); }, 3200);
+    clearTimeout(tT); tT = setTimeout(function(){ toast.classList.remove("show"); }, long ? 8000 : 3200);
   }
+  /* Supabase's own error words, said plainly */
+  function plainAuth(err){ var m = String(err && err.message || "").toLowerCase();
+    if (m.indexOf("invalid login") >= 0) return "Wrong email or password";
+    if (m.indexOf("not confirmed") >= 0) return "Confirm your email first. Check your inbox";
+    if (m.indexOf("already registered") >= 0 || m.indexOf("already been registered") >= 0) return "This email already has an account. Sign in instead";
+    if (m.indexOf("rate limit") >= 0 || m.indexOf("too many") >= 0 || (err && err.status === 429)) return "Too many tries. Wait a minute and try again";
+    if (m.indexOf("password") >= 0) return "Choose a stronger password";
+    if (m.indexOf("fetch") >= 0 || m.indexOf("network") >= 0) return "No connection. Try again";
+    return "Something went wrong. Try again"; }
 
   function go(){ window.location.href = "home.html"; }
   function busy(on){
@@ -248,18 +256,40 @@
     submit.textContent = on ? "Please wait…" : (mode === "signup" ? "Create account" : "Sign in");
   }
 
+  /* a link can open the form straight away (run after everything above is set up) */
+  (function(){ var q = new URLSearchParams(location.search).get("mode"); if (q === "signin" || q === "signup") showForm(q); })();
+  /* Back from a password reset email: ask for the new password here instead of going to Home. */
+  var RECOVERY = /type=recovery/.test(location.hash);
+  function showReset(){ showForm("signin"); mode = "reset";
+    document.querySelector(".tabs").classList.add("hide"); document.getElementById("email").closest(".field").classList.add("hide");
+    forgot.classList.add("hide"); fConfirm.classList.remove("hide"); fName.classList.add("hide");
+    document.getElementById("pwmeter").classList.remove("hide"); updatePwMeter(); submit.textContent = "Save new password";
+    setTimeout(function(){ pass.focus(); }, 60); }
+  sb.auth.onAuthStateChange(function(ev){ if (ev === "PASSWORD_RECOVERY" && mode !== "reset") { RECOVERY = true; showReset(); } });
+  if (RECOVERY) showReset();
   // Already signed in? Skip straight to Home.
-  sb.auth.getSession().then(function(r){ if (r.data && r.data.session) window.location.replace("home.html"); });
+  sb.auth.getSession().then(function(r){ if (r.data && r.data.session && !RECOVERY) window.location.replace("home.html"); });
 
   document.getElementById("form").addEventListener("submit", async function(e){
     e.preventDefault();
+    if (mode === "reset") {
+      var np = pass.value, nc = document.getElementById("confirm").value;
+      if (np.length < 8) { showToast("Use at least 8 characters"); return; }
+      if (pwStrength(np) < 2) { showToast("Add a number or a capital letter"); return; }
+      if (np !== nc) { showToast("Passwords don't match"); return; }
+      submit.disabled = true; submit.textContent = "Please wait…";
+      var u = await sb.auth.updateUser({ password: np }).catch(function(){ return { error: { message: "network" } }; });
+      submit.disabled = false; submit.textContent = "Save new password";
+      if (u.error) { showToast(/session|expired|jwt/i.test(u.error.message || "") ? "This link has expired. Ask for a new one" : plainAuth(u.error)); return; }
+      showToast("Password changed. You’re signed in"); setTimeout(go, 1200); return;
+    }
     var email = document.getElementById("email").value.trim();
     var password = document.getElementById("pass").value;
     if (!email) { showToast("Enter your email"); return; }
-    if (!EMAIL_RE.test(email)) { showToast("Enter a valid email address"); return; }
+    if (!EMAIL_RE.test(email)) { showToast("That email doesn’t look right"); return; }
     if (mode === "signup") {
-      if (password.length < 8) { showToast("Password must be at least 8 characters"); return; }
-      if (pwStrength(password) < 2) { showToast("Add a mix of upper/lowercase, numbers or symbols"); return; }
+      if (password.length < 8) { showToast("Use at least 8 characters"); return; }
+      if (pwStrength(password) < 2) { showToast("Add a number or a capital letter"); return; }
     } else {
       if (!password) { showToast("Enter your password"); return; }
     }
@@ -271,23 +301,27 @@
         if (password !== confirm) { showToast("Passwords don't match"); busy(false); return; }
         var r = await sb.auth.signUp({ email: email, password: password,
           options: { data: { username: name || email.split("@")[0] } } });
-        if (r.error) { showToast(r.error.message); busy(false); return; }
-        if (!r.data.session) { showToast("Account created — please sign in"); setMode("signin"); busy(false); return; }
+        if (r.error) { showToast(plainAuth(r.error)); busy(false); return; }
+        /* email confirmation is on: the account works once they tap the link we sent */
+        if (!r.data.session) { showToast("Check your email and tap the link to finish", true); setMode("signin"); busy(false); return; }
         go();
       } else {
         var r2 = await sb.auth.signInWithPassword({ email: email, password: password });
-        if (r2.error) { showToast(r2.error.message); busy(false); return; }
+        if (r2.error && /not confirmed/i.test(r2.error.message || "")) {
+          try { await sb.auth.resend({ type: "signup", email: email }); } catch (x) {}
+          showToast("Confirm your email first. We sent the link again", true); busy(false); return; }
+        if (r2.error) { showToast(plainAuth(r2.error)); busy(false); return; }
         go();
       }
-    } catch (err) { showToast("Something went wrong — please try again"); busy(false); }
+    } catch (err) { showToast("No connection. Try again"); busy(false); }
   });
 
   document.getElementById("google").addEventListener("click", async function(){
     try {
       var r = await sb.auth.signInWithOAuth({ provider: "google",
         options: { redirectTo: new URL("home.html", location.href).href } });
-      if (r.error) showToast("Google sign-in isn't set up yet — use email or guest for now");
-    } catch (e) { showToast("Google sign-in isn't set up yet — use email or guest for now"); }
+      if (r.error) showToast("Google sign-in isn’t ready yet. Use email or play as a guest");
+    } catch (e) { showToast("Google sign-in isn’t ready yet. Use email or play as a guest"); }
   });
 
   document.getElementById("guest").addEventListener("click", function(){
@@ -297,9 +331,9 @@
   document.getElementById("forgot").addEventListener("click", async function(e){
     e.preventDefault();
     var email = document.getElementById("email").value.trim();
-    if (!email) { showToast("Enter your email first, then tap Forgot"); return; }
+    if (!email) { showToast("Enter your email above first"); return; }
     var r = await sb.auth.resetPasswordForEmail(email, { redirectTo: new URL("auth.html", location.href).href });
-    showToast(r.error ? r.error.message : "Password reset email sent (if the address exists)");
+    showToast(r.error ? plainAuth(r.error) : "If this email has an account, a reset link is on its way", !r.error);
   });
 </script>
 </body>
