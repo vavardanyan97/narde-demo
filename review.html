@@ -31,6 +31,7 @@
   .acc{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:16px;
     display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
   .ring{width:70px;height:70px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+  .luck{font-size:12.5px;font-weight:600;color:var(--muted);text-align:center;margin:-6px 4px 12px;line-height:1.4}
   .ring .disc{width:54px;height:54px;border-radius:50%;background:var(--surface);display:flex;
     flex-direction:column;align-items:center;justify-content:center}
   .ring .disc b{font-size:19px;font-weight:800;line-height:1}
@@ -175,9 +176,10 @@
       <div class="ring" id="ringEng" style="background:conic-gradient(#6fb88c 0deg, rgba(255,255,255,.08) 0)">
         <div class="disc"><b class="tnum" id="accEng">–</b></div>
       </div>
-      <div class="lbl">Engine</div>
+      <div class="lbl">Computer</div>
     </div>
   </div>
+  <div class="luck" id="luck" hidden></div>
 
   <div class="strip" id="strip"></div>
 
@@ -222,6 +224,13 @@
   var WHITE = 1, BLACK = -1;
   var NAMES = {best:["Best","b-best","!"],good:["Good","b-good","✓"],inacc:["Inaccuracy","b-inacc","?!"],mist:["Mistake","b-mist","?"],blun:["Blunder","b-blun","??"]};
   var $ = function(id){ return document.getElementById(id); };
+  /* One line under the accuracy: accuracy is only part of a backgammon-family game, the dice are the rest.
+     It names the dice when you won with less accuracy, or lost with more (not after a resignation). */
+  function luckLine(g, a, b){ if(a != null && b != null && !g.resign){
+      if(g.youWon && a < b) return 'You won with less accuracy: the dice helped.';
+      if(!g.youWon && a > b) return 'You played better, but the dice decided it.'; }
+    return 'Accuracy is only part of it. Dice matter too.'; }
+  window.reviewLuck = luckLine;   // for the tests
   var game = null; try{ game = JSON.parse(localStorage.getItem('narde_last_game')||'null'); }catch(e){}
 
   // ---- board ----
@@ -360,13 +369,14 @@
   // ---- accuracy ----
   function pending(){ for(var i=0;i<res.length;i++) if(res[i] === undefined) return true; return false; }
   function acc(pl){ var s=0, n=0; res.forEach(function(r, i){ if(r && turns[i].pl === pl){ s += Math.exp(-12 * r.loss); n++; } }); return n ? Math.round(100*s/n) : null; }
+  function showLuck(a, b){ var l = $('luck'); if(!l) return; l.textContent = luckLine(game, a, b); l.hidden = false; }
   function ring(el, v, color){ $(el).style.background = 'conic-gradient('+color+' '+Math.round((v||0)*3.6)+'deg, rgba(255,255,255,.08) 0)'; }
   function progress(){ var left = 0; res.forEach(function(r){ if(r === undefined) left++; });
     if(left){ $('progress').textContent = 'Grading… ' + Math.round(100 * (res.length - left) / res.length) + '%'; return; }
     $('progress').textContent = '';
     var a = acc(WHITE), b = acc(BLACK);
     $('accYou').innerHTML = a === null ? '–' : a + '<span style="font-size:10px">%</span>'; ring('ringYou', a, '#46ac79');
-    $('accEng').innerHTML = b === null ? '–' : b + '<span style="font-size:10px">%</span>'; ring('ringEng', b, '#6fb88c'); }
+    $('accEng').innerHTML = b === null ? '–' : b + '<span style="font-size:10px">%</span>'; ring('ringEng', b, '#6fb88c'); showLuck(a, b); }
 
   select(0, 'mine'); progress();
 
