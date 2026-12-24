@@ -26,7 +26,7 @@ export function defaultState() {
     profile: { username: 'tester', rating: 1500, peak_rating: 1520, games: 3, wins: 2, losses: 1, country: 'AM' },
     bgRating: { rating: 1500, peak_rating: 1500, games: 0 },
     games: [],                        // rows of public.games for the profile/home pages
-    rpc: { submit_game_result: { new_rating: 1512, delta: 12 }, submit_bg_result: { new_rating: 1510, delta: 10, rated: true } },
+    rpc: { submit_game_result: { new_rating: 1512, delta: 12 }, submit_bg_result: { new_rating: 1510, delta: 10, rated: true }, log_engine_game: { logged: true } },
     fn: null,                         // (action, body) => {status, json} for the edge function
     calls: [],                        // every Supabase request the page made
   };

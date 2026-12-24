@@ -6,6 +6,11 @@ begin
   begin execute sql; exception when insufficient_privilege or check_violation then return; end;
   raise exception 'FAIL (was allowed): %', what;
 end $$;
+create or replace function pg_temp.expect_error(sql text, what text) returns void language plpgsql as $$
+begin
+  begin execute sql; exception when others then return; end;
+  raise exception 'FAIL (was allowed): %', what;
+end $$;
 create or replace function pg_temp.as_user(uid text) returns void language sql as
   $$ select set_config('request.jwt.claim.sub', uid, false) $$;
 
@@ -19,6 +24,19 @@ select pg_temp.expect_denied('select * from public.game_logs', 'anon reads game 
 select pg_temp.expect_denied('select * from public.game_ratings', 'anon reads ratings');
 select pg_temp.expect_denied($$insert into public.game_logs (user_id, turns) values ('11111111-1111-1111-1111-111111111111', '[]')$$, 'anon writes game logs');
 select pg_temp.expect_denied('select public.submit_game_result(true, true, ''hard'', 19)', 'anon calls submit_game_result');
+select pg_temp.expect_denied('select * from public.match_turns', 'anon reads online turns');
+select pg_temp.expect_denied('select * from public.engine_losses', 'anon reads the engine study view');
+-- a guest's game is logged (game_logs_v2.sql), with no user attached, and the shared guest cap holds
+do $$ declare r json; i int; n int := 0; begin
+  for i in 1..25 loop
+    r := public.log_engine_game('narde', 20, 'hard', true, 1, false, '[{"p":"you","d":[6,5],"m":[]}]'::jsonb);
+    if (r->>'logged')::boolean then n := n + 1; end if;
+  end loop;
+  if n <> 20 then raise exception 'FAIL: guest cap let % logs in, expected 20', n; end if;
+end $$;
+select pg_temp.expect_error($$select public.log_engine_game('narde', 20, 'hard', true, 1, false, to_jsonb(array_fill('{"p":"you"}'::jsonb, array[900])))$$, 'guest logs 900 turns');
+select pg_temp.expect_error($$select public.log_engine_game('narde', 20, 'hard', true, 3, false, '[{"p":"you"}]')$$, 'guest logs 3 points in Narde');
+select pg_temp.expect_error($$select public.log_engine_game('chess', 20, 'hard', true, 1, false, '[{"p":"you"}]')$$, 'guest logs another game type');
 select pg_temp.expect_denied('select public.submit_bg_result(true, 3, ''hard'', 1, false)', 'anon calls submit_bg_result');
 reset role;
 
@@ -37,7 +55,22 @@ select pg_temp.expect_denied('update public.game_logs set result = ''win''', 'pl
 select pg_temp.expect_denied('update public.matches set winner = 1', 'player edits a match');
 -- allowed
 update public.profiles set username = 'alice2', country = 'AM' where id = auth.uid();
-insert into public.game_logs (user_id, engine_version, result, turns) values (auth.uid(), 19, 'win', '[{"p":"you"}]');
+select pg_temp.expect_denied($$insert into public.game_logs (user_id, engine_version, result, turns) values (auth.uid(), 19, 'win', '[{"p":"you"}]')$$, 'player inserts a log directly (could fake server_checked)');
+select pg_temp.expect_denied($$insert into public.match_turns (match_id, n, player, dice) values (gen_random_uuid(), 1, 1, '[1,2]')$$, 'player writes an online turn');
+select pg_temp.expect_denied('select * from public.match_turns', 'player reads online turns');
+select pg_temp.expect_denied('select * from public.engine_losses', 'player reads the engine study view');
+select pg_temp.expect_error($$select public.log_engine_game('narde', 20, 'hard', true, 1, false, to_jsonb(repeat('x', 40000)))$$, 'player logs a non-list');
+select pg_temp.expect_error($$select public.log_engine_game('narde', 20, 'god', true, 1, false, '[{"p":"you"}]')$$, 'player logs a made-up level');
+do $$ declare r json; begin
+  r := public.log_engine_game('narde', 19, 'hard', true, 1, false, '[{"p":"you","d":[6,5],"m":[{"f":24,"t":18,"die":6,"k":"move"}]}]'::jsonb, '[]'::jsonb, '{"you":"white"}'::jsonb);
+  if (r->>'logged')::boolean is not true then raise exception 'FAIL: alice''s log was not saved %', r; end if;
+  r := public.log_engine_game('backgammon', 2, 'hard', false, 2, true, '[{"p":"engine","d":[3,1],"m":[]}]'::jsonb);
+  if (r->>'logged')::boolean is not false then raise exception 'FAIL: two logs within 5 seconds %', r; end if;
+end $$;
+do $$ begin
+  if (select count(*) from public.game_logs where server_checked or source <> 'computer') <> 0 then raise exception 'FAIL: a browser log claims to be server-checked'; end if;
+  if (select level from public.game_logs) <> 'hard' then raise exception 'FAIL: level not stored'; end if;
+end $$;
 do $$ begin
   if (select count(*) from public.game_logs) <> 1 then raise exception 'FAIL: alice should see only her own log'; end if;
   if (select count(*) from public.matches where invite_code = 'SECRET') <> 0 then raise exception 'FAIL: alice sees bob''s invite code'; end if;
@@ -69,4 +102,22 @@ do $$ declare r json; begin
   if (r->>'recorded')::boolean is not true then raise exception 'FAIL: a backgammon game blocked the next Narde result %', r; end if;
 end $$;
 reset role;
+-- an online game as the server writes it: both players can read it, nobody else
+insert into public.game_logs (user_id, opponent_id, match_id, source, server_checked, game_type, result, points, turns)
+  values ('22222222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', gen_random_uuid(), 'online', true, 'narde', 'loss', 1, '[{"p":"w","d":[1,2],"m":[]}]');
+insert into auth.users values ('33333333-3333-3333-3333-333333333333', 'c@example.com') on conflict do nothing;
+set role authenticated;
+select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+do $$ begin
+  if (select count(*) from public.game_logs where source = 'online') <> 1 then raise exception 'FAIL: the opponent can''t read the online log'; end if;
+  if (select count(*) from public.game_logs where user_id is null) <> 0 then raise exception 'FAIL: alice reads guest logs'; end if;
+end $$;
+select pg_temp.as_user('33333333-3333-3333-3333-333333333333');
+do $$ begin
+  if (select count(*) from public.game_logs) <> 0 then raise exception 'FAIL: a third player reads someone''s logs'; end if;
+end $$;
+reset role;
+do $$ begin
+  if (select count(*) from public.engine_losses) <> 21 then raise exception 'FAIL: study view should list 20 guest + 1 alice engine losses, got %', (select count(*) from public.engine_losses); end if;
+end $$;
 select 'all SQL security checks passed' as result;

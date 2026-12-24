@@ -4,6 +4,7 @@ import { test, expect } from '../helpers/mock.js';
 import { playOneTurn, waitMyTurn, checkerTotals } from '../helpers/play.js';
 
 const rpc = sb => sb.calls.filter(c => c.path === '/rest/v1/rpc/submit_bg_result');
+const logCalls = sb => sb.calls.filter(c => c.path === '/rest/v1/rpc/log_engine_game');
 
 test('guest plays three turns by tapping, the engine answers, nothing is sent', async ({ page, sb, errors }) => {
   await page.goto('/bg_game.html?lvl=easy&to=1');
@@ -27,7 +28,7 @@ async function lastChecker(page, engine) {
 }
 
 for (const [name, engine, title, pts] of [
-  ['single game (engine has borne some off)', { 5: 10 }, 'Victory', 1],
+  ['single game (engine has borne some off)', { 5: 10 }, 'You won', 1],
   ['gammon (engine has none off)', { 6: 15 }, 'Gammon!', 2],
   ['backgammon (engine still has a checker in my home board)', { 6: 14, 20: 1 }, 'Backgammon!', 3],
 ]) {
@@ -39,6 +40,8 @@ for (const [name, engine, title, pts] of [
     await expect(page.locator('#ptsBadge')).toHaveText('+' + pts);
     await expect.poll(() => rpc(sb).length).toBe(1);
     expect(rpc(sb)[0].body).toMatchObject({ p_won: true, p_points: pts, p_level: 'hard' });
+    await expect.poll(() => logCalls(sb).length).toBe(1);
+    expect(logCalls(sb)[0].body).toMatchObject({ p_game_type: 'backgammon', p_won: true, p_points: pts, p_level: 'hard', p_resigned: false });
   });
 }
 
@@ -51,6 +54,18 @@ test('resign from the menu is a reported loss', async ({ page, sb }) => {
   await page.locator('.nbconfirm .ok').click();
   await expect.poll(() => rpc(sb).length).toBe(1);
   expect(rpc(sb)[0].body).toMatchObject({ p_won: false, p_resigned: true });
+  await expect.poll(() => logCalls(sb).length).toBe(1);
+  expect(logCalls(sb)[0].body).toMatchObject({ p_game_type: 'backgammon', p_won: false, p_resigned: true });
+  expect(logCalls(sb)[0].body.p_turns.length).toBeGreaterThan(0);
+});
+
+test('a guest\'s finished backgammon game is logged once; the result is not reported', async ({ page, sb }) => {
+  await page.goto('/bg_game.html?lvl=medium&to=1');
+  await playOneTurn(page);
+  await lastChecker(page, { 5: 10 });
+  await expect.poll(() => logCalls(sb).length).toBe(1);
+  expect(logCalls(sb)[0].body).toMatchObject({ p_game_type: 'backgammon', p_level: 'medium', p_won: true, p_points: 1 });
+  expect(rpc(sb).length).toBe(0);
 });
 
 test('the finished game opens on the backgammon review page', async ({ page }) => {

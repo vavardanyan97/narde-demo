@@ -180,7 +180,7 @@
     $('progress').textContent = '';
   }
   draw();
-  if(!ok){ $('progress').textContent = 'This game could not be replayed.'; return; }
+  if(!ok){ $('progress').textContent = 'This game can’t be replayed.'; return; }
   BG.load('bg_engine.json?v=2').then(function(){
     var order = []; turns.forEach(function(t, i){ if(t.s === YOU) order.push(i); }); turns.forEach(function(t, i){ if(t.s === ENG) order.push(i); });
     var k = 0;
@@ -190,7 +190,7 @@
         res[i] = a ? { loss: a.loss, g: a.isBest ? 'best' : BG.grade(a.loss), best: a.best, winDrop: a.winDrop } : null; }
       $('progress').textContent = k < order.length ? 'Analyzing… ' + Math.round(100 * k / order.length) + '%' : '';
       draw(); if(k < order.length) setTimeout(step, 0); else finish(); })();
-  }).catch(function(){ $('progress').textContent = 'The engine could not load. Try again later.'; });
+  }).catch(function(){ $('progress').textContent = 'Grading didn’t load. Check your connection and reload.'; });
 })();
 </script>
 </body>

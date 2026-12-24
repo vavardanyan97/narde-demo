@@ -27,6 +27,8 @@ create table public.matches (id uuid primary key default gen_random_uuid(), invi
   seed_hash text, seed text, roll_nonce int default 0, winner int, mars boolean default false,
   created_at timestamptz default now(), updated_at timestamptz default now(), open_roll jsonb);
 
+create table public.matchmaking_queue (user_id uuid primary key references auth.users(id), rating int default 1200, enqueued_at timestamptz default now());
+
 -- Supabase's default: anon and authenticated get every privilege on new tables
 grant all on all tables in schema public to anon, authenticated, service_role;
 grant all on all sequences in schema public to anon, authenticated, service_role;
@@ -34,6 +36,8 @@ alter table public.profiles enable row level security;
 alter table public.games enable row level security;
 alter table public.game_logs enable row level security;
 alter table public.matches enable row level security;
+alter table public.matchmaking_queue enable row level security;
+create policy queue_self on public.matchmaking_queue for select using (auth.uid() = user_id);
 create policy "public profiles" on public.profiles for select using (true);
 create policy "update own profile" on public.profiles for update using (id = auth.uid());
 create policy "own games" on public.games for all using (user_id = auth.uid()) with check (user_id = auth.uid());

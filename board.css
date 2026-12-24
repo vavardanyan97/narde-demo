@@ -116,3 +116,7 @@ body[data-nums] .board{padding-top:11px!important;padding-bottom:11px!important}
 /* selected checker and the review's moved checker keep their rings over the board style */
 .board .chk.sel{box-shadow:0 0 0 2.5px #7fdca8,0 6px 12px rgba(0,0,0,.55)!important}
 .board .chk.moved{box-shadow:0 0 0 2.5px var(--hl,#46ac79),0 0 12px var(--hl,#46ac79)!important}
+
+/* the clock against the computer (game.html, bg_game.html) */
+.clock.eclock.low{background:#d6584f!important;border-color:#d6584f!important;color:#fff!important}
+.clock.eclock[hidden]{display:none!important}

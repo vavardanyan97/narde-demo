@@ -1,10 +1,11 @@
 // Long Narde against the engine (game.html): real taps, scoring, mars, resign,
-// what gets reported to the server, and what a guest sends (nothing).
+// what gets reported to the server, and what a guest sends (only the move log, at the end).
 import { test, expect } from '../helpers/mock.js';
 import { playOneTurn, waitMyTurn, checkerTotals } from '../helpers/play.js';
 
 const rpcCalls = sb => sb.calls.filter(c => c.path === '/rest/v1/rpc/submit_game_result');
-const logInserts = sb => sb.calls.filter(c => c.path === '/rest/v1/game_logs' && c.method === 'POST');
+const logCalls = sb => sb.calls.filter(c => c.path === '/rest/v1/rpc/log_engine_game');
+const directLogInserts = sb => sb.calls.filter(c => c.path === '/rest/v1/game_logs' && c.method === 'POST');
 
 test('guest plays three turns by tapping, and the engine answers each one', async ({ page, sb, errors }) => {
   await page.goto('/game.html?lvl=easy&to=1');
@@ -39,8 +40,29 @@ test('bearing off the last checker wins; the engine with none off is mars (2 poi
   await expect(page.locator('#ptsBadge')).toHaveText('+2');
   await expect.poll(() => rpcCalls(sb).length).toBe(1);
   expect(rpcCalls(sb)[0].body).toMatchObject({ p_won: true, p_mars: true, p_level: 'easy' });
-  await expect.poll(() => logInserts(sb).length).toBe(1);
-  expect(logInserts(sb)[0].body).toMatchObject({ user_id: 'u1', result: 'win', is_mars: true });
+  await expect.poll(() => logCalls(sb).length).toBe(1);
+  const b = logCalls(sb)[0].body;
+  expect(b).toMatchObject({ p_game_type: 'narde', p_won: true, p_points: 2, p_level: 'easy', p_resigned: false });
+  expect(b.p_meta).toMatchObject({ you: 'white', log: 1, target: 5, score_before: [0, 0] });
+  expect(Array.isArray(b.p_turns) && b.p_turns.length).toBeTruthy();
+  expect(b).not.toHaveProperty('user_id');              // the server takes the player from the session
+  expect(directLogInserts(sb).length).toBe(0);
+});
+
+test('a guest\'s finished game is logged move by move, once, with nothing about the player', async ({ page, sb }) => {
+  await page.goto('/game.html?lvl=hard&to=1');
+  await playOneTurn(page);
+  await setUpLastChecker(page, 3);
+  await page.locator('.chk.glow').first().click({ force: true });
+  await page.locator('#trayW').click({ force: true });
+  await expect(page.locator('#winTitle')).toHaveText(/You won|Match won/);
+  await expect.poll(() => logCalls(sb).length).toBe(1);
+  const b = logCalls(sb)[0].body, turns = b.p_turns;
+  expect(b).toMatchObject({ p_game_type: 'narde', p_won: true, p_points: 1, p_level: 'hard' });
+  expect(turns[0]).toHaveProperty('d'); expect(turns[0]).toHaveProperty('m'); expect(['you', 'engine']).toContain(turns[0].p);
+  expect(rpcCalls(sb).length).toBe(0);                  // a guest's result is still not reported
+  expect(JSON.stringify(b)).not.toMatch(/tester|@/);
+  await page.waitForTimeout(300); expect(logCalls(sb).length).toBe(1);
 });
 
 test('a plain win scores 1 point', async ({ page, sb }) => {
@@ -49,7 +71,7 @@ test('a plain win scores 1 point', async ({ page, sb }) => {
   await setUpLastChecker(page, 3);
   await page.locator('.chk.glow').first().click({ force: true });
   await page.locator('#trayW').click({ force: true });
-  await expect(page.locator('#winTitle')).toHaveText('Victory');
+  await expect(page.locator('#winTitle')).toHaveText('You won');
   await expect(page.locator('#ptsBadge')).toHaveText('+1');
   await expect.poll(() => rpcCalls(sb).length).toBe(1);
   expect(rpcCalls(sb)[0].body).toMatchObject({ p_won: true, p_mars: false });
@@ -62,9 +84,11 @@ test('resign from the menu counts as a loss and is reported once', async ({ page
   await page.locator('#menuBtn').click();
   await page.getByRole('button', { name: 'Resign' }).first().click();
   await page.locator('.nbconfirm .ok').click();
-  await expect(page.locator('#winTitle')).toHaveText(/Resigned|Defeat/);
+  await expect(page.locator('#winTitle')).toHaveText(/You resigned|You lost/);
   await expect.poll(() => rpcCalls(sb).length).toBe(1);
   expect(rpcCalls(sb)[0].body).toMatchObject({ p_won: false });
+  await expect.poll(() => logCalls(sb).length).toBe(1);
+  expect(logCalls(sb)[0].body).toMatchObject({ p_won: false, p_resigned: true });
 });
 
 test('"New game" after moves have been made asks to resign, so it cannot dodge a loss', async ({ page, sb }) => {

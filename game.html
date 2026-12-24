@@ -225,7 +225,7 @@
   <div class="strip" id="oppbar">
     <div class="av b" id="oppAv">AI</div>
     <div class="stripmid">
-      <div class="striptop"><span class="nm">Narde Engine</span></div>
+      <div class="striptop"><span class="nm">Computer</span></div>
       <div class="stripbot"><span class="rating" id="oppSub">Engine</span><span class="thinklab" id="oppThink" style="display:none">thinking…</span></div>
     </div>
     <div class="clock" id="oppPip" title="Pip count: total points left to travel">—</div>
@@ -261,6 +261,7 @@
       <div class="striptop"><span class="nm">You</span><span class="flagchip" id="youFlag" style="display:none"></span></div>
       <div class="stripbot"><span class="rating">Guest</span></div>
     </div>
+    <div class="clock eclock" id="youClock" hidden title="Your time: this move, then spare time">—</div>
     <div class="clock" id="youPip" title="Pip count: total points left to travel">—</div>
   </div>
 
@@ -294,7 +295,7 @@
     <div class="openrow">
       <div class="openside" id="openSideYou"><div class="opennm">You</div><div class="opendice" id="openDieYou"></div></div>
       <div class="openvs">vs</div>
-      <div class="openside" id="openSideEng"><div class="opennm">Engine</div><div class="opendice" id="openDieEng"></div></div>
+      <div class="openside" id="openSideEng"><div class="opennm">Computer</div><div class="opendice" id="openDieEng"></div></div>
     </div>
     <div class="openresult" id="openResult">…</div>
   </div>
@@ -353,14 +354,19 @@ function pumpGrades(){
   GRADE_BUSY=true; w.postMessage(GRADE_Q.shift());
 }
 function saveReviewGame(g){ try{ localStorage.setItem('narde_last_game', JSON.stringify({ log:g.log, an:g.an, youWon:g.youWon, mars:g.mars, resign:g.resign, level:BOT_LEVEL, engine:ENGINE_VERSION, at:g.at })); }catch(e){} }
-async function saveLog(youWon, mars){
-  if(!sb || !SB_UID || !G || !G.log || !G.log.length) return;
+/* Move-by-move log of every finished game, for studying the engine (see
+   supabase/game_logs_v2.sql). One call when the game ends, guests included;
+   it never touches ratings, and a failure is ignored so play is never slowed. */
+function saveLog(youWon, mars, resign){
+  if(!sb || !G || !G.log || !G.log.length) return;
   try{
-    await sb.from('game_logs').insert({
-      user_id: SB_UID, engine_version: ENGINE_VERSION,
-      result: youWon?'win':'loss', is_mars: mars,
-      turns: G.log, flags: G.flags||[]
-    });
+    var pts=mars?2:1;
+    sb.rpc('log_engine_game', {
+      p_game_type:'narde', p_engine_version:ENGINE_VERSION, p_level:BOT_LEVEL,
+      p_won:!!youWon, p_points:pts, p_resigned:!!resign, p_turns:G.log, p_flags:G.flags||[],
+      p_meta:{ you:'white', engine:(BOT_LEVEL==='hard' && V3_READY)?'v3':'basic', log:1, clock:CLK, end_reason:G.endReason||(resign?'resign':'bear_off'),
+        target:MATCH_TARGET, score_before:[SCORE_YOU-(youWon?pts:0), SCORE_ENG-(youWon?0:pts)] }
+    }).then(function(){}, function(){});
   }catch(e){}
 }
 async function saveResult(youWon, mars){
@@ -660,11 +666,12 @@ function renderHighlights(){
 }
 function setPip(id,v){ var e=document.getElementById(id); if(e) e.innerHTML=v+'<small>pips</small>'; }
 function updatePill(){
-  var p=document.getElementById('turnpill'), l=document.getElementById('tlabel');
-  if(G.turn===BLACK){ p.classList.add('engine'); l.textContent="Engine’s turn"; }
+  var p=document.getElementById('turnpill'), l=document.getElementById('tlabel'), h=NB.held();
+  if(G.turn===BLACK){ p.classList.add('engine'); l.textContent=h||"Computer’s turn"; }
   else { p.classList.remove('engine');
-    if(!G.dice){ l.textContent="Your turn · rolling…"; }
-    else { var left=G.maxLen-G.prefix.length; l.textContent=(G.selected===null?"Tap a glowing checker to move":"Tap a highlighted point")+" · "+left+" left"; } }
+    if(h){ l.textContent=h; }
+    else if(!G.dice){ l.textContent="Your turn"; }
+    else { var left=G.maxLen-G.prefix.length; l.textContent=(G.selected===null?"Tap a glowing checker":"Tap where it goes")+" · "+left+" left"; } }
   document.getElementById('oppbar').classList.toggle('active', G.turn===BLACK);
   document.getElementById('youbar').classList.toggle('active', G.turn===WHITE);
 }
@@ -771,7 +778,7 @@ function later(f,ms){ var g=GEN; return setTimeout(function(){ if(g===GEN) f(); 
 function liveInterval(f,ms){ var g=GEN, iv=setInterval(function(){ if(g!==GEN){ clearInterval(iv); return; } f(iv); },ms); return iv; }
 var G;
 function roll(){ return [rnd6(),rnd6()]; }
-function newGame(){ clearProgress(); G={board:initialBoard(),turn:WHITE,dice:null,hasMoved:{},seqs:[],prefix:[],selected:null,turnStart:null,maxLen:0,animating:false,log:[],flags:[]};
+function newGame(){ clearProgress(); if(window.ECLK){ CLK=NB.clockMode(); ECLK.set(CLK); setMatchLabel(); } G={board:initialBoard(),turn:WHITE,dice:null,hasMoved:{},seqs:[],prefix:[],selected:null,turnStart:null,maxLen:0,animating:false,log:[],flags:[]};
   GEN++; G.hasMoved[WHITE]=false; G.hasMoved[BLACK]=false; gameOver=false; document.getElementById('overlay').classList.remove('show'); showThinking(false); render(); later(doOpeningRoll,450); }
 /* Opening roll: you + engine each roll one die, higher starts (ties re-roll), then the winner rolls fresh. */
 function doOpeningRoll(){
@@ -795,31 +802,34 @@ function showOpening(youDie,engDie,starter,done){
       de.innerHTML=''; de.appendChild(buildDie(engDie,false,false));
       sy.classList.toggle('win',starter===WHITE);
       se.classList.toggle('win',starter===BLACK);
-      document.getElementById('openResult').textContent=(starter===WHITE)?'You go first!':'Engine goes first';
+      document.getElementById('openResult').textContent=(starter===WHITE)?'You start':'Computer starts';
       later(function(){ ov.classList.remove('show'); if(done) done(); }, 1600);
     }
   },70);
 }
-function onRoll(){
+/* The dice are saved the moment they are rolled, so leaving and coming back
+   shows the same roll: reloading can't buy a better one. */
+function onRoll(preset){
   if(G.turn!==WHITE || G.dice || G.animating) return;
-  G.dice=roll(); G.prefix=[]; G.selected=null; G.turnStart=cloneBoard(G.board);
+  G.dice=preset||roll(); G.prefix=[]; G.selected=null; G.turnStart=cloneBoard(G.board); saveProgress();
   animateRoll(function(){
     G.seqs=generate(G.board,WHITE,G.dice,headLimitFor(G.hasMoved,WHITE,G.dice));
     G.maxLen=G.seqs.length?G.seqs[0].moves.length:0;
-    if(G.seqs.length===0){ logTurn(WHITE,G.dice,[]); G.hasMoved[WHITE]=true; G.turn=BLACK; G.dice=null; render(); later(startBotTurn,700); return; }
-    render();
+    if(G.seqs.length===0){ NB.say("No moves with "+G.dice[0]+"-"+G.dice[1]+". Turn passes", 1800); logTurn(WHITE,G.dice,[]); G.hasMoved[WHITE]=true; G.turn=BLACK; G.dice=null; saveProgress(); render(); later(startBotTurn,1500); return; }
+    render(); ECLK.start();
   });
 }
 function onUndo(){ if(!G.turnStart) return; G.board=cloneBoard(G.turnStart); G.prefix=[]; G.selected=null; render(); }
-function finishHumanTurn(){ G.hasMoved[WHITE]=true; if(allOff(G.board,WHITE)) return endGame(WHITE); G.turn=BLACK; G.dice=null; G.seqs=[]; G.prefix=[]; render(); later(startBotTurn,450); }
-function startBotTurn(){
-  var dice=roll(); G.dice=dice; G.lastBot=null; showThinking(true);
+/* your finished move is saved before the engine answers, so it can't be taken back by reloading */
+function finishHumanTurn(){ ECLK.finishTurn(); G.hasMoved[WHITE]=true; if(allOff(G.board,WHITE)) return endGame(WHITE); G.turn=BLACK; G.dice=null; G.seqs=[]; G.prefix=[]; saveProgress(); render(); later(startBotTurn,450); }
+function startBotTurn(preset){
+  var dice=preset||roll(); G.dice=dice; G.lastBot=null; saveProgress(); showThinking(true);
   animateRoll(function(){
     var hl=headLimitFor(G.hasMoved,BLACK,dice); G.hasMoved[BLACK]=true;
     var g0=GEN; later(function(){ whenEngineReady(function(){ if(g0!==GEN) return;
       var chosen=chooseBotMove(G.board,BLACK,dice,hl);
       showThinking(false);
-      if(!chosen){ logTurn(BLACK,dice,[]); afterBot(); return; }
+      if(!chosen){ NB.say("Computer can’t move. Your turn", 1800); logTurn(BLACK,dice,[]); afterBot(); return; }
       logTurn(BLACK,dice,chosen.moves);
       G.lastBot=chosen.moves;
       playBotSequence(chosen.moves, afterBot);
@@ -832,22 +842,33 @@ function playBotSequence(moves,done){ G.animating=true; var i=0;
   later(step,300); }
 function flashMove(pl,s){ if(s.kind==='off') return; var cell=cellEls[physIndex(pl,s.toRel)].el; cell.classList.add('flash'); setTimeout(function(){ cell.classList.remove('flash'); },520); }
 function afterBot(){ if(allOff(G.board,BLACK)) return endGame(BLACK); G.turn=WHITE; G.dice=null; G.seqs=[]; G.prefix=[]; saveProgress(); render(); later(maybeAutoRoll,600); }
-/* A game in progress is kept on this device at the start of each of your turns,
-   so leaving the page doesn't lose it: Home and Play offer to continue it. */
+/* A game in progress is kept on this device after every roll and every move,
+   so leaving the page doesn't lose it: Home and Play offer to continue it.
+   It stays until it is finished or resigned. A game with no moves yet isn't
+   kept: like an aborted chess game, it can be dropped freely. */
 var SAVE_KEY='narde_saved';
 function saveProgress(){ if(gameOver||!G||!G.log||!G.log.length) return;
   try{ localStorage.setItem(SAVE_KEY,JSON.stringify({ pts:G.board.pts, offW:G.board.off[WHITE], offB:G.board.off[BLACK], hm:[!!G.hasMoved[WHITE],!!G.hasMoved[BLACK]],
+    turn:G.turn, dice:G.dice?G.dice.slice():null, clk:CLK, bank:ECLK.bank(),
     log:G.log, flags:G.flags||[], lastBot:G.lastBot||null, sy:SCORE_YOU, se:SCORE_ENG, to:MATCH_TARGET, lvl:BOT_LEVEL, at:Date.now() })); }catch(e){} }
+function readSaved(){ try{ var s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); return (s&&s.pts&&s.log&&s.log.length)?s:null; }catch(e){ return null; } }
 function clearProgress(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
-function restoreGame(){ var s=null; try{ s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); }catch(e){}
-  if(!s||!s.pts||!s.log) return false;
+function restoreGame(){ var s=readSaved();
+  if(!s) return false;
   GEN++; gameOver=false; document.getElementById('overlay').classList.remove('show');
   G={board:mkBoard(s.pts,s.offW,s.offB),turn:WHITE,dice:null,hasMoved:{},seqs:[],prefix:[],selected:null,turnStart:null,maxLen:0,animating:false,log:s.log,flags:s.flags||[],lastBot:s.lastBot};
   G.hasMoved[WHITE]=!!s.hm[0]; G.hasMoved[BLACK]=!!s.hm[1];
+  CLK=s.clk||'none'; ECLK.set(CLK, s.bank); setMatchLabel();
   SCORE_YOU=s.sy||0; SCORE_ENG=s.se||0; var sc=document.getElementById('score'); if(sc) sc.textContent=SCORE_YOU+" — "+SCORE_ENG;
   // grading picks up from here: earlier turns of a resumed game stay ungraded
   GRADER_GAME=G; G.gid=Date.now()+Math.random(); G.an={}; G.anBoard=cloneBoard(G.board); G.anMoved={}; G.anMoved[WHITE]=G.hasMoved[WHITE]; G.anMoved[BLACK]=G.hasMoved[BLACK]; GRADE_Q=[];
-  showThinking(false); render(); later(maybeAutoRoll,500); return true; }
+  showThinking(false); render();
+  /* carry on exactly where it stopped: the engine's turn with its saved dice, or your saved roll */
+  var savedDice=(s.dice&&s.dice.length===2)?s.dice.slice():null;
+  NB.say('Game resumed', 1600);
+  if(s.turn===BLACK) later(function(){ startBotTurn(savedDice); },500);
+  else later(function(){ if(savedDice) onRoll(savedDice); else maybeAutoRoll(); },500);
+  return true; }
 function showThinking(on){ document.getElementById('oppThink').style.display=on?'inline':'none'; }
 
 /* ================= RESULT ================= */
@@ -855,24 +876,25 @@ var gameOver=false, SCORE_YOU=0, SCORE_ENG=0;
 var MATCH_TARGET=(function(){ try{ var u=new URLSearchParams(location.search).get('to'); if(u) return Math.max(1,parseInt(u,10)||5);
   var s=localStorage.getItem('narde_match'); return s?parseInt(s,10):5; }catch(e){ return 5; } })();
 function endGame(winner, opts){
-  if(gameOver) return; gameOver=true; GEN++; clearProgress();
+  if(gameOver) return; gameOver=true; GEN++; clearProgress(); ECLK.stop();
   G.animating=true; G.dice=null;
   document.getElementById('overlay').classList.add('show');   // show first — can't be blocked
   showThinking(false);
   try{
-    var resign=!!(opts&&opts.resign);
+    var resign=!!(opts&&opts.resign), timeout=!!(opts&&opts.timeout); G.endReason=timeout?'timeout':(resign?'resign':'bear_off');
     var loser=-winner, mars = resign ? (G.board.off[loser]===0 && G.board.off[winner]>0) : (G.board.off[loser]===0), youWon=winner===WHITE, pts=mars?2:1;
     if(youWon) SCORE_YOU+=pts; else SCORE_ENG+=pts;
     var matchOver = SCORE_YOU>=MATCH_TARGET || SCORE_ENG>=MATCH_TARGET, matchWon = SCORE_YOU>=MATCH_TARGET;
     var t=document.getElementById('winTitle');
     t.textContent = matchOver ? (matchWon?"Match won!":"Match lost")
-      : youWon ? (mars?"Mars!":"Victory") : (resign?"Resigned":(mars?"Mars — you lost":"Defeat"));
+      : youWon ? (mars?"Mars!":"You won") : (timeout?"Out of time":(resign?"You resigned":(mars?"Mars. You lost":"You lost")));
     t.style.color = (matchOver?matchWon:youWon) ? "#7fdca8" : "#e08079";
     document.getElementById('ptsBadge').textContent="+"+pts;
-    var txt = resign && !youWon ? (mars ? "You resigned with no checkers off while the engine was already bearing off, so it counts as mars: the engine takes 2 points." : "You resigned — the engine takes 1 point.")
-      : youWon ? (mars?"Double win — the engine bore off <b>0</b> checkers. Worth 2 points.":"You won this game. Worth 1 point.")
-      : (mars?"Mars — you bore off <b>0</b> checkers. The engine scores 2 points.":"The engine won this game. Worth 1 point.");
-    if(matchOver) txt += matchWon ? " You win the match to "+MATCH_TARGET+"!" : " The engine wins the match to "+MATCH_TARGET+".";
+    var txt = (timeout||resign) && !youWon ? (mars ? "You had none off, so it’s mars: 2 points to the computer." : "1 point to the computer.")
+      : youWon ? (mars?"The computer bore off none: 2 points to you.":"1 point to you.")
+      : (mars?"You bore off none: 2 points to the computer.":"1 point to the computer.");
+    if(timeout && !youWon) txt = "You ran out of time. "+txt;
+    if(matchOver) txt += " Match: you "+SCORE_YOU+", computer "+SCORE_ENG+".";
     document.getElementById('winText').innerHTML = txt;
     document.getElementById('rScore').textContent = SCORE_YOU+" — "+SCORE_ENG;
     document.getElementById('rLabel').textContent = matchOver ? (matchWon?"MATCH WON":"MATCH LOST") : (youWon?"GAME WON":"GAME LOST");
@@ -881,7 +903,7 @@ function endGame(winner, opts){
     var sc=document.getElementById('score'); if(sc) sc.textContent=SCORE_YOU+" — "+SCORE_ENG;
     var ab=document.getElementById('againBtn'); if(ab) ab.textContent = matchOver ? "New match" : "Next game";
     saveResult(youWon, mars);
-    saveLog(youWon, mars);
+    saveLog(youWon, mars, resign);
     /* keep this game for the Review page (analysed there by Engine v3) */
     G.done=true; G.youWon=youWon; G.mars=mars; G.resign=resign; G.at=Date.now(); saveReviewGame(G); pumpGrades();
   }catch(e){}
@@ -891,7 +913,7 @@ function nextGame(){
   newGame();
 }
 function resignGame(){ if(gameOver) return; var marsNow=G.board.off[WHITE]===0 && G.board.off[BLACK]>0;
-  NB.confirm("Resign this game?", marsNow?"You have no checkers off and the engine is bearing off, so it counts as mars: 2 points to the engine.":"It counts as a loss.", "Resign", true)
+  NB.confirm("Resign this game?", marsNow?"You have none off, so it counts as mars: 2 points to the computer.":"It counts as a loss.", "Resign", true)
     .then(function(ok){ if(ok && !gameOver) endGame(BLACK,{resign:true}); }); }
 /* The new-game button: before the first move it simply re-deals; once moves are
    on the board it counts as resigning, so it can't be used to skip a loss. */
@@ -899,29 +921,49 @@ function restartGame(){ if(gameOver || !G || !G.log || !G.log.length){ newGame()
 
 /* ================= WIRE UP ================= */
 buildBoard();
+/* the clock picked on Play (or kept with a saved game) */
+var CLK=NB.clockMode(), ECLK=NB.engineClock(document.getElementById('youClock'), function(){ if(!gameOver) endGame(BLACK,{resign:true,timeout:true}); });
+ECLK.set(CLK);
+function setMatchLabel(){ var m=document.getElementById('matchlbl'); var c=NB.clocks[CLK];
+  if(m) m.textContent=(MATCH_TARGET===1?"1 game":"First to "+MATCH_TARGET)+" · "+levelName(BOT_LEVEL)+(c?" · "+c.label:""); }
 document.getElementById('trayW').addEventListener('click', onTrayTap);
 document.getElementById('againBtn').addEventListener('click', nextGame);
 document.getElementById('undoBtn').addEventListener('click', onUndo);
 /* the ⋯ menu: new game, resign, report an engine move, how to play, board style */
 function flagLast(){ if(!G||!G.log) return; var idx=-1; for(var i=G.log.length-1;i>=0;i--){ if(G.log[i].p==='engine'){ idx=i; break; } }
-  var l=document.getElementById('tlabel'); if(idx<0){ if(l) l.textContent='The engine hasn’t moved yet'; return; }
-  if(G.flags.indexOf(idx)<0) G.flags.push(idx); if(l) l.textContent='Thanks, that engine move is flagged for review'; }
+  if(idx<0){ NB.say('The computer hasn’t moved yet'); return; }
+  if(G.flags.indexOf(idx)<0) G.flags.push(idx); NB.say('Thanks. Move sent for review'); }
 NB.menu(document.getElementById('menuBtn'),[
   {icon:'neu',label:'New game',onClick:restartGame},
   {icon:'flag',label:'Resign',onClick:resignGame,danger:true},
   '-',
-  {icon:'bug',label:'Report the engine’s last move',onClick:flagLast},
+  {icon:'bug',label:'Report a bad computer move',onClick:flagLast},
   {icon:'book',label:'How to play',href:'learn.html'},
   {icon:'home',label:'Home',href:'home.html'}
 ]);
-if(!(new URLSearchParams(location.search).get('resume')==='1' && restoreGame())) newGame();
+/* One unfinished game at a time: opening a new game while one is saved asks
+   whether to continue it or resign it, so a lost position can't just be left behind. */
+(function(){
+  var q=new URLSearchParams(location.search);
+  if(q.get('resume')==='1' && restoreGame()){ if(q.get('resign')==='1') endGame(BLACK,{resign:true}); return; }
+  var s=readSaved(); if(!s){ newGame(); return; }
+  var score=s.to>1?(' · you '+(s.sy||0)+', computer '+(s.se||0)):'';
+  NB.choose('You have an unfinished game', levelName(s.lvl)+' computer'+score+'. Resigning it counts as a loss.',
+    [{label:'Resign it',value:'resign',danger:true},{label:'Continue',value:'continue',primary:true}]).then(function(v){
+      /* the saved game keeps its own level and match length */
+      if(s.lvl!==BOT_LEVEL || (s.to||MATCH_TARGET)!==MATCH_TARGET){
+        location.replace('game.html?resume=1&lvl='+encodeURIComponent(s.lvl)+'&to='+encodeURIComponent(s.to)+(v==='resign'?'&resign=1':'')); return; }
+      if(!restoreGame()){ newGame(); return; }
+      if(v==='resign') endGame(BLACK,{resign:true});
+    });
+})();
 /* back goes where you came from (Play or Home) */
 document.getElementById('backBtn').addEventListener('click',function(e){ try{ if(document.referrer && new URL(document.referrer).origin===location.origin && history.length>1){ e.preventDefault(); history.back(); } }catch(err){} });
 /* tap a pip count to see what it means */
 ['youPip','oppPip'].forEach(function(id){ var el=document.getElementById(id); if(!el) return; el.setAttribute('role','button'); el.setAttribute('tabindex','0'); el.style.cursor='help';
-  el.addEventListener('click',function(){ var l=document.getElementById('tlabel'); if(l) l.textContent='Pips: how far a side still has to travel. Fewer is better.'; }); });
+  el.addEventListener('click',function(){ NB.say('Pips: distance left to travel. Fewer is better', 3500); }); });
 (function(){ setOppSub();
-  var m=document.getElementById('matchlbl'); if(m) m.textContent=(MATCH_TARGET===1?"1 game":"First to "+MATCH_TARGET)+" · "+levelName(BOT_LEVEL);
+  setMatchLabel();
   var sc=document.getElementById("score"); if(sc && MATCH_TARGET===1) sc.textContent="vs the computer"; })();
 /* v16 uses the built-in board-aware evaluator + 2-ply search; no external weights fetch. */
 </script>
