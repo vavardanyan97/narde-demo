@@ -554,7 +554,7 @@ var RATING0=0;
 function enterMatch(row){
   stopSearchUI(); RATING0=MY_RATING;
   MATCH=row; MYCOLOR=(row.white_id===ME.id)?WHITE:BLACK; OPP=-MYCOLOR;
-  loadLast(row); lastRollKey='';   // let the first roll of this match animate
+  loadLast(row); passing=0; restUntil=0; lastRollKey='';   // let the first roll of this match animate
   if(qchan){ sb.removeChannel(qchan); qchan=null; }
   $('overlay').classList.remove('show');
   buildBoard();
@@ -579,7 +579,7 @@ function sideClock(color){
   if(!MATCH || MATCH.move_ms==null || !MATCH.bank) return null;
   var bank=Math.max(0,MATCH.bank[String(color)]||0);
   if(MATCH.status!=='active' || MATCH.turn!==color || !MATCH.turn_started_at) return {move:null, bank:bank, left:bank};
-  var used=serverNow()-Date.parse(MATCH.turn_started_at), moveLeft=MATCH.move_ms-used;
+  var used=Math.max(0,serverNow()-Date.parse(MATCH.turn_started_at)), moveLeft=MATCH.move_ms-used;
   if(moveLeft>0) return {move:moveLeft, bank:bank, left:moveLeft+bank};
   return {move:0, bank:Math.max(0,bank+moveLeft), left:Math.max(0,bank+moveLeft)};
 }
@@ -639,14 +639,44 @@ function loadLast(row){ LASTOPP=[]; LASTWAIT=false; try{ var s=JSON.parse(localS
 function showLast(){ NB.fx.last($('board'), (isMyTurn() && !G.prefix.length && !LASTWAIT) ? {moves:flights(OPP,LASTOPP), key:MATCH.id+':'+(MATCH.roll_nonce||0)} : null); }
 function flights(color,moves){ var mine=color===MYCOLOR; return moves.map(function(s){ return { cls:color===WHITE?'w':'b', from:cellEls[physIndex(color,s.fromRel)].el,
   to:s.kind==='off'?$(mine?'trayMe':'trayOpp'):cellEls[physIndex(color,s.toRel)].el }; }); }
+/* Rolls nobody could play. The server passes them by itself and sends them with the board
+   ({player, dice}), and the next clock starts after both players have seen them. A server
+   that doesn't send them yet still shows it: the same side moves twice in a row. */
+function passesIn(prev,row){ if(!prev || prev.id!==row.id || row.status!=='active' || (row.roll_nonce||0)!==(prev.roll_nonce||0)+1) return [];
+  var p=row.board&&row.board.passed; if(p&&p.length) return p;
+  return row.turn===prev.turn ? [{player:-prev.turn,dice:null}] : []; }
+var restUntil=0; // your own note about a left-over die is up until then
+var passing=0;   // a passed roll is on the board: the new dice come after it
+function nameOf(color){ return color===MYCOLOR?'You':oppNameOr('Your opponent'); }
+function showPasses(list,row,after,done){ var no=++passing, k=0;
+  function gone(){ return no!==passing || !MATCH || MATCH.id!==row.id || (MATCH.roll_nonce||0)!==(row.roll_nonce||0) || isFinished(); }
+  function next(){ if(gone()) return; if(k>=list.length){ passing=0; NB.fx.note($('board'),null); done(); return; }
+    var p=list[k++], me=p.player===MYCOLOR, bd=boardFromRow(row), d=p.dice, head=d&&generate(bd,p.player,d,15).length>0, n=NB.fx.noMove(nameOf(p.player),d,head?'head':'');
+    function tell(ms){ NB.say(n.title,ms); NB.fx.note($('board'),{who:me?'me':'opp',title:n.title,text:n.text,ms:ms}); }
+    // dice unknown: the note alone, next to the new dice, and nobody waits
+    if(!d){ passing=0; tell(NB.fx.pace.read); done(); return; }
+    $('dicelayer').style.display='block';
+    NB.fx.roll($('dicebox'), d, {cls:me?myClass():oppClass(), opp:!me}, function(){ if(gone()) return;
+      var el=$('dicebox'); el.innerHTML=''; (d[0]===d[1]?[d[0],d[0],d[0],d[0]]:d).forEach(function(v){ el.appendChild(buildDie(v,false,false)); }); NB.fx.dress(el,{cls:me?myClass():oppClass(), opp:!me});
+      tell(NB.fx.pace.read); setTimeout(next,NB.fx.pace.read); }); }
+  setTimeout(next,after); }
+/* the opponent could not play all of their roll: from the pips they moved */
+function oppLeft(prev,next,dice){ if(!dice||offN(prev,OPP)!==offN(next,OPP)) return 0; var used=0; for(var i=0;i<24;i++) used+=((prev.pts[i]*OPP>0?prev.pts[i]*OPP:0)-(next.pts[i]*OPP>0?next.pts[i]*OPP:0))*toRel(OPP,i);
+  var dbl=dice[0]===dice[1], rest=(dbl?4*dice[0]:dice[0]+dice[1])-used; if(used<=0||rest<=0) return 0; return dbl?dice[0]:(rest===dice[0]||rest===dice[1]?rest:0); }
+function tellRest(color,v,dice,bd){ if(!v) return; var n=NB.fx.partMove(nameOf(color),v,dice[0]===dice[1],generate(bd,color,[v,v],15).length?'head':'');
+  NB.fx.note($('board'),{who:'me',title:n.title,text:n.text,ms:NB.fx.pace.partRead}); if(color===MYCOLOR) restUntil=Date.now()+NB.fx.pace.partRead; }
 function onMatchUpdate(row){
   if(sameOrOlderMatch(MATCH,row)){ if((row.roll_nonce||0)===(MATCH.roll_nonce||0)) MATCH=row; return; }
   var before=MATCH&&MATCH.id===row.id&&MATCH.board?boardFromRow(MATCH):null, mv=before&&row.board?oppMoves(before,boardFromRow(row)):[];
   if(before && MATCH.turn===OPP && row.turn===MYCOLOR) keepLast(row,mv);
   // their checkers first, then the lit points and your dice
-  rollLater=null; holdRoll=LASTWAIT=mv.length>0&&!NB.fx.still(); applyUpdate(row); holdRoll=false;
+  var passes=passesIn(MATCH,row), was=MATCH;
+  var rest=row.turn===OPP?Math.max(0,restUntil-Date.now()):0;
+  rollLater=null; holdRoll=(mv.length>0&&!NB.fx.still())||passes.length>0||rest>0; LASTWAIT=mv.length>0&&!NB.fx.still(); if(passes.length) passing=-1; else passing=0;
+  applyUpdate(row); holdRoll=false; if(isFinished()){ passing=0; return; }
   var ms=mv.length?NB.fx.play(flights(OPP,mv),{slow:true}):0, go=rollLater; rollLater=null;
-  if(go) setTimeout(go,Math.min(1400,ms*.8));
+  if(passes.length) showPasses(passes,row,Math.max(ms,restUntil-Date.now()),function(){ render(); if(go) go(); });
+  else { if(go) setTimeout(go,Math.max(rest,Math.min(1400,ms*.8))); if(before && was.turn===OPP && mv.length) tellRest(OPP,oppLeft(before,boardFromRow(row),was.dice),was.dice,boardFromRow(row)); }
   if(LASTWAIT) setTimeout(function(){ if(MATCH!==row && MATCH && MATCH.roll_nonce!==row.roll_nonce) return; LASTWAIT=false; showLast(); },ms);
 }
 function applyUpdate(row){
@@ -717,11 +747,11 @@ function syncFromMatch(){
   } else { G.seqs=[]; G.maxLen=0; }
   render();
   // dice roll animation whenever a fresh roll appears (mine or opponent's)
-  var rollKey=(MATCH.status==='active' && G.dice)?(MATCH.turn+':'+G.dice[0]+','+G.dice[1]):'';
+  var rollKey=(MATCH.status==='active' && G.dice)?((MATCH.roll_nonce||0)+':'+MATCH.turn+':'+G.dice[0]+','+G.dice[1]):'';
   if(rollKey && rollKey!==lastRollKey){ lastRollKey=rollKey; animateRoll(); }
   // safety net: server almost always hands us a position with a legal move, but
   // if it couldn't (its 6-try fallback), auto-submit the unchanged board as a pass.
-  if(isMyTurn() && G.dice && G.seqs.length===0 && !G.submitting){ setTimeout(function(){ if(isMyTurn() && G.seqs.length===0) submitTurn(); }, 700); }
+  if(isMyTurn() && G.dice && G.seqs.length===0 && !G.submitting){ var nm=NB.fx.noMove('You',G.dice,''), nn=MATCH.roll_nonce; setTimeout(function(){ if(isMyTurn() && G.seqs.length===0) NB.fx.note($('board'),{who:'me',title:nm.title,text:nm.text}); },700); setTimeout(function(){ if(isMyTurn() && MATCH.roll_nonce===nn && G.seqs.length===0) submitTurn(); }, 700+NB.fx.pace.read); }
 }
 
 /* ===================== render ===================== */
@@ -729,7 +759,7 @@ function render(){
   if(!G.board) return;
   var bd=G.board;
   var srcRels={};
-  if(isMyTurn() && G.dice && G.seqs.length>0 && G.selected===null){ nextSubs().forEach(function(s){ srcRels[s.fromRel]=1; }); }
+  if(!passing && isMyTurn() && G.dice && G.seqs.length>0 && G.selected===null){ nextSubs().forEach(function(s){ srcRels[s.fromRel]=1; }); }
   for(var p=0;p<24;p++){
     var info=cellEls[p]; if(!info) continue; var cell=info.el, isTop=info.top;
     var kids=cell.querySelectorAll('.chk,.marker'); for(var q=0;q<kids.length;q++) kids[q].remove();
@@ -819,7 +849,7 @@ var PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 function rnd6(){ return 1+Math.floor(Math.random()*6); }
 function buildDie(val,used,rolling){ var die=document.createElement('div'); die.className='die'+(used?' used':'')+(rolling?' rolling':'');
   var set=PIPS[val]; for(var i=0;i<9;i++){ var s=document.createElement('span'); if(set.indexOf(i)>=0) s.className='pip'; die.appendChild(s); } return die; }
-function renderDice(){ var el=$('dicebox'); if(!el) return; el.innerHTML='';
+function renderDice(){ var el=$('dicebox'); if(!el || passing) return; el.innerHTML='';
   if(!G.dice) return;
   var vals=G.dice[0]===G.dice[1]?[G.dice[0],G.dice[0],G.dice[0],G.dice[0]]:[G.dice[0],G.dice[1]];
   var rem={}; G.prefix.forEach(function(s){ rem[s.die]=(rem[s.die]||0)+1; });
@@ -836,7 +866,7 @@ function animateRoll(){ rolling=true; var no=++rollNo;
 /* ===================== controls ===================== */
 function updateControls(){
   var dl=$('dicelayer'); if(dl) dl.style.display = (G.dice && MATCH && MATCH.status==='active')?'block':'none';
-  var ub=$('undoBtn'); if(ub) ub.style.display = (isMyTurn() && G.dice && !G.submitting)?'flex':'none';
+  var ub=$('undoBtn'); if(ub) ub.style.display = (isMyTurn() && G.dice && !G.submitting && !passing)?'flex':'none';
   renderDice();
 }
 
@@ -845,7 +875,7 @@ function sameSub(a,b){ return a&&b&&a.fromRel===b.fromRel&&a.die===b.die&&a.kind
 function consistentSeqs(){ return G.seqs.filter(function(sq){ for(var i=0;i<G.prefix.length;i++){ if(!sameSub(G.prefix[i],sq.moves[i])) return false; } return true; }); }
 function nextSubs(){ var k=G.prefix.length,cs=consistentSeqs(),out=[],seen={}; cs.forEach(function(sq){ var s=sq.moves[k]; if(!s) return; var key=s.fromRel+'-'+s.die+'-'+s.kind+'-'+s.toRel; if(!seen[key]){ seen[key]=1; out.push(s); } }); return out; }
 function handleTap(phys){
-  if(!isMyTurn() || !G.dice || G.seqs.length===0 || G.submitting) return;
+  if(passing || !isMyTurn() || !G.dice || G.seqs.length===0 || G.submitting) return;
   var ns=nextSubs(); var rel = owner(G.board,phys)===MYCOLOR ? toRel(MYCOLOR,phys) : null;
   if(G.selected===null){ if(rel!==null && ns.some(function(s){return s.fromRel===rel;})){ G.selected=rel; render(); } return; }
   if(rel===G.selected){ G.selected=null; render(); return; }
@@ -870,7 +900,7 @@ var drag=null;
 function isSource(phys){ if(owner(G.board,phys)!==MYCOLOR) return false; var rel=toRel(MYCOLOR,phys);
   return nextSubs().some(function(s){ return s.fromRel===rel; }); }
 function onPointerDown(phys,ev){
-  if(!isMyTurn() || !G.dice || G.submitting || G.seqs.length===0) return;
+  if(passing || !isMyTurn() || !G.dice || G.submitting || G.seqs.length===0) return;
   drag={phys:phys, x0:ev.clientX, y0:ev.clientY, active:false, ghost:null};
 }
 function onPointerMove(ev){
@@ -903,7 +933,9 @@ document.addEventListener('pointercancel', function(){ if(drag&&drag.ghost) drag
 
 /* ===================== submit / undo / resign ===================== */
 async function submitTurn(){
-  if(G.submitting) return; G.submitting=true; updatePill(); updateControls();
+  if(G.submitting) return; G.submitting=true;
+  if(G.prefix.length && !allOff(G.board,MYCOLOR)) tellRest(MYCOLOR,NB.fx.leftOver(G.dice,G.prefix.map(function(m){ return m.die; })),G.dice,G.board);
+  updatePill(); updateControls();
   var b=G.board; // already has every chosen sub applied (or unchanged = pass)
   var payload={pts:b.pts.slice(), off:{'1':offN(b,WHITE), '-1':offN(b,BLACK)}};
   var j=await call('move',{match_id:MATCH.id, board:payload});
@@ -911,11 +943,12 @@ async function submitTurn(){
     G.board=cloneBoard(G.turnStart); G.prefix=[]; G.selected=null; G.submitting=false; render(); return; }
   // realtime may already have brought this same row (and you may have started the next turn)
   if(j.match && sameOrOlderMatch(MATCH,j.match)){ G.submitting=false; updatePill(); updateControls(); return; }
-  if(j.match){ MATCH=j.match; }
   LASTOPP=[];   // our move is in: theirs is history
   G.submitting=false;
+  if(j.match && !j.finished){ onMatchUpdate(j.match); return; }   // realtime UPDATE will also fire; both are idempotent
+  if(j.match){ MATCH=j.match; }
   if(j.finished){ syncFromMatch(); showResult(MATCH); return; }
-  syncFromMatch();   // realtime UPDATE will also fire; both are idempotent
+  syncFromMatch();
 }
 $('undoBtn').onclick=function(){ if(!isMyTurn() || G.submitting || !G.turnStart) return; var b=flights(MYCOLOR,G.prefix).reverse().map(function(f){ return {cls:f.cls,from:f.to,to:f.from}; }); G.board=cloneBoard(G.turnStart); G.prefix=[]; G.selected=null; render(); NB.fx.play(b,{gap:60}); };
 $('trayMe').addEventListener('click', onTrayTap);

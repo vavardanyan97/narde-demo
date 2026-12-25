@@ -689,7 +689,7 @@ function flights(pl,moves){ return moves.map(function(s){ return { cls:pl===WHIT
 /* ================= CONTROLS ================= */
 function updateBoardControls(){
   var dl=document.getElementById('dicelayer'); if(dl) dl.style.display = (G.dice && !gameOver)?'block':'none';
-  var ub=document.getElementById('undoBtn'); if(ub) ub.style.display = (G.turn===WHITE && G.dice && !gameOver)?'flex':'none';
+  var ub=document.getElementById('undoBtn'); if(ub) ub.style.display = (G.turn===WHITE && G.dice && !gameOver && !G.animating)?'flex':'none';
   renderDice();
 }
 function maybeAutoRoll(){ pumpGrades(); if(G.turn===WHITE && !G.dice && !gameOver && !G.animating) onRoll(); }
@@ -717,7 +717,7 @@ function doChain(chain,drop){
   for(var i=0;i<chain.length;i++){ G.board=applySub(G.board,WHITE,chain[i]); G.prefix.push(chain[i]); }
   G.selected=null; render(); NB.fx.play(flights(WHITE,chain),{drop:drop});
   if(allOff(G.board,WHITE)){ logTurn(WHITE,G.dice,G.prefix); return endGame(WHITE); }
-  if(G.prefix.length>=G.maxLen){ logTurn(WHITE,G.dice,G.prefix); finishHumanTurn(); }
+  if(G.prefix.length>=G.maxLen){ logTurn(WHITE,G.dice,G.prefix); ECLK.finishTurn(); restOfRoll(WHITE,G.dice,G.prefix,finishHumanTurn); }
 }
 
 /* ================= DRAG & DROP ================= */
@@ -783,10 +783,17 @@ function onRoll(preset){
   animateRoll(function(){
     G.seqs=generate(G.board,WHITE,G.dice,headLimitFor(G.hasMoved,WHITE,G.dice));
     G.maxLen=G.seqs.length?G.seqs[0].moves.length:0;
-    if(G.seqs.length===0){ NB.say("No moves with "+G.dice[0]+"-"+G.dice[1]+". Turn passes", 1800); logTurn(WHITE,G.dice,[]); G.hasMoved[WHITE]=true; G.turn=BLACK; G.dice=null; saveProgress(); render(); later(startBotTurn,1500); return; }
+    if(G.seqs.length===0){ var d0=G.dice; logTurn(WHITE,d0,[]); passTurn(WHITE,d0,function(){ G.hasMoved[WHITE]=true; G.turn=BLACK; G.dice=null; saveProgress(); render(); later(startBotTurn,NB.fx.pace.before); }); return; }
     render(); ECLK.start();
   });
 }
+/* no move at all: the dice stay on the board with a note that says why, then the turn passes */
+function passTurn(pl,dice,next){ G.animating=true; render(); var head=generate(G.board,pl,dice,15).length>0, n=NB.fx.noMove(pl===WHITE?'You':'The computer',dice,head?'head':''); NB.say(n.title,NB.fx.pace.read);
+  NB.fx.note(document.getElementById('board'),{who:pl===WHITE?'me':'opp',title:n.title,text:n.text,ms:NB.fx.pace.read}); later(function(){ G.animating=false; next(); },NB.fx.pace.read); }
+/* part of the roll had no move: say which die, briefly, then go on */
+function restOfRoll(pl,dice,moves,next){ var v=NB.fx.leftOver(dice,moves.map(function(m){ return m.die; })); if(!v||allOff(G.board,pl)) return next();
+  G.animating=true; render(); var n=NB.fx.partMove(pl===WHITE?'You':'The computer',v,dice[0]===dice[1],generate(G.board,pl,[v,v],15).length?'head':''); NB.say(n.title,NB.fx.pace.partRead);
+  NB.fx.note(document.getElementById('board'),{who:pl===WHITE?'me':'opp',title:n.title,text:n.text,ms:NB.fx.pace.partRead}); later(function(){ G.animating=false; next(); },NB.fx.pace.partRead); }
 function onUndo(){ if(!G.turnStart||G.turn!==WHITE) return; var b=flights(WHITE,G.prefix).reverse().map(function(f){ return {cls:f.cls,from:f.to,to:f.from}; });
   G.board=cloneBoard(G.turnStart); G.prefix=[]; G.selected=null; render(); NB.fx.play(b,{gap:60}); }
 /* your finished move is saved before the engine answers, so it can't be taken back by reloading */
@@ -798,10 +805,10 @@ function startBotTurn(preset){
     var g0=GEN, seen=Date.now(), think=NB.fx.pace.think(); later(function(){ whenEngineReady(function(){ if(g0!==GEN) return;
       var chosen=chooseBotMove(G.board,BLACK,dice,hl);
       later(function(){ showThinking(false);
-      if(!chosen){ NB.say("Computer can’t move. Your turn", 1800); logTurn(BLACK,dice,[]); afterBot(); return; }
+      if(!chosen){ logTurn(BLACK,dice,[]); passTurn(BLACK,dice,afterBot); return; }
       logTurn(BLACK,dice,chosen.moves);
       G.lastBot=chosen.moves;
-      playBotSequence(chosen.moves, afterBot); }, Math.max(0,think-(Date.now()-seen)));
+      playBotSequence(chosen.moves, function(){ restOfRoll(BLACK,dice,chosen.moves,afterBot); }); }, Math.max(0,think-(Date.now()-seen)));
     }); }, 60);
   });
 }

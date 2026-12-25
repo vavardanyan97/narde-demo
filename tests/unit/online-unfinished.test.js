@@ -266,3 +266,23 @@ test('a resignation sent twice at once is scored once', async () => {
   assert.equal(prof(A).losses, 1);
   assert.equal(tables().game_logs.length, 1);
 });
+
+test('a passed roll travels with the board, and the next clock starts after it was shown', async () => {
+  for (let run = 0; run < 60; run++) {
+    fresh();
+    const m = await ranked(), row = match(m.id);
+    // black (starting on point 12 of the list) stands behind a wall and can rarely move; white has a free checker
+    const pts = Array(24).fill(0); pts[11] = -15; for (const p of [10, 9, 8, 7, 6]) pts[p] = 2; pts[23] = 5;
+    Object.assign(row, { board: { pts, off: { '1': 0, '-1': 0 } }, turn: 1, dice: [2, 1], has_moved: { '1': true, '-1': true } });
+    const next = await playTurn(row), passed = next.board.passed;
+    if (!passed) { assert.equal(RealDate.parse(next.turn_started_at), T); assert.equal('passed' in next.board, false); continue; }
+    assert.equal(passed[0].player, -1); assert.equal(passed[0].dice.length, 2);
+    passed.forEach(p => { const bd = R.mkBoard(next.board.pts, 0, 0); assert.equal(R.generate(bd, p.player, p.dice, 1).length, 0); });
+    assert.equal(RealDate.parse(next.turn_started_at), T + passed.length * clock.PASS_SHOW_MS);
+    // an answer sent while the pass is still on the screen costs no time
+    const mover = String(next.turn), bank = next.bank[mover]; const after = await playTurn(next); assert.equal(after.bank[mover], bank);
+    assert.equal(!!after.board.passed && after.board.passed === passed, false);   // it belongs to one turn only
+    return;
+  }
+  assert.fail('no roll was passed in 60 tries');
+});

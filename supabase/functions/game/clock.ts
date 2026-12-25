@@ -39,6 +39,11 @@ export function newClock(rated: boolean): Clock {
   return { move_ms: c.move_ms, bank: { "1": c.bank_ms, "-1": c.bank_ms } };
 }
 
+// A roll with no legal move is passed by the server. Both boards show it (the dice, then why)
+// before the next roll, so the next player's clock starts only after that.
+export const PASS_SHOW_MS = 3_400;
+export const turnStart = (now: number, passes: number): string => new Date(now + passes * PASS_SHOW_MS).toISOString();
+
 type MatchLike = {
   status: string; turn: number | null; turn_started_at: string | null;
   move_ms: number | null; bank: Record<string, number> | null;

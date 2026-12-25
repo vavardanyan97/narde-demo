@@ -152,10 +152,27 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 .lastmove .lm-to{fill:none;stroke:var(--b-last);stroke-width:3.2}
 .lastmove .lm-glow{fill:none;stroke:var(--b-last);stroke-width:4;opacity:.28}
 .board .lastoff{box-shadow:inset 0 0 0 2px var(--b-last)}
-.board.picking:not(.frombar) .lastmove{opacity:.45}
+.board.picking .lastmove{opacity:.45}
 
 /* the bar runs through the middle in one piece */
 .board .bar.top{border-radius:3px 3px 0 0;margin-bottom:-5.5px}.board .bar.bot{border-radius:0 0 3px 3px;margin-top:-5.5px}
+/* a hit checker waits in the middle of the board, as big as the others: the other side's just
+   above the middle, yours just below it. When it can come in it has the same ring as any
+   checker that can move */
+.board .bar.top,.board .mid.top{justify-content:flex-end!important}.board .bar.bot,.board .mid.bot{justify-content:flex-start!important}
+.board .bar.top,.board .mid.top{flex-direction:column}.board .bar .barchk,.board .mid .barchk{width:var(--chk,22px)!important;height:var(--chk,22px)!important;margin:0 calc(var(--chk,22px)/-2);box-sizing:border-box;
+  font-size:calc(var(--chk,22px)*.46)!important;position:relative;z-index:5;box-shadow:0 0 0 1.5px rgba(255,240,214,.35),0 3px 6px rgba(0,0,0,.6)}
+.board .bar.top .barchk,.board .mid.top .barchk{order:1}.board .bar.top .barchk:first-child,.board .mid.top .barchk:first-child{order:2;z-index:6}   /* the one with the count is nearest the middle */
+.board .bar.top,.board .mid.top{padding-bottom:9px!important}.board .bar.bot,.board .mid.bot{padding-top:9px!important}
+.board .bar,.board .mid{position:relative;z-index:4}
+.board .barchk.glow{box-shadow:0 0 0 2.5px rgba(70,200,130,.98),0 0 16px 3px rgba(70,200,130,.7)!important}
+.board .barchk.sel{transform:scale(1.14);box-shadow:0 0 0 2.5px #7fdca8,0 7px 14px rgba(0,0,0,.6)!important}
+/* why a turn passes, next to the dice it is about */
+.nbnote{position:absolute;top:50%;left:calc(25% - 6px);transform:translate(-50%,-50%);z-index:41;width:min(43%,250px);box-sizing:border-box;padding:11px 12px;border-radius:13px;
+  background:rgba(18,19,23,.94);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 26px rgba(0,0,0,.5);color:#f4f1ea;text-align:left;pointer-events:none}
+.nbnote.right{left:calc(75% + 6px)}
+.nbnote b{display:block;font:800 14.5px/1.25 Manrope,system-ui,sans-serif;margin-bottom:4px}
+.nbnote span{display:block;font:600 12.5px/1.35 Manrope,system-ui,sans-serif;color:#cfd0d6}
 /* borne-off checkers lie in the tray */
 .board .traycell{position:relative;overflow:hidden;justify-content:center;transition:border-color .15s}
 .board .traycell .slabs{position:absolute;left:4px;right:4px;top:5px;bottom:22px;display:flex;flex-direction:column;gap:1.5px}
