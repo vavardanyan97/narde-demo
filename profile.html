@@ -166,11 +166,11 @@
       list.innerHTML = rows.map(function(g){
         var w = g.result === "win";
         var delta = g.rating_delta ? (g.rating_delta > 0 ? "+" + g.rating_delta : g.rating_delta) : "";
-        var bg = g.game_type === "backgammon";
-        var kind = bg ? "bg" : "narde", canReview = !g.opponent && !linked[kind]; if (canReview) linked[kind] = 1;
-        var oppName = String(g.opponent || "Computer").replace(/[&<>"']/g, function(c){ return "&#" + c.charCodeAt(0) + ";"; });
+        var bg = g.game_type === "backgammon", pc = !g.opponent || /^(Narde|Backgammon) Engine/.test(g.opponent);
+        var kind = bg ? "bg" : "narde", canReview = pc && !linked[kind]; if (canReview) linked[kind] = 1;
+        var oppName = String(pc ? "Computer" : g.opponent).replace(/[&<>"']/g, function(c){ return "&#" + c.charCodeAt(0) + ";"; });
         return (canReview ? '<a class="grow" href="' + (bg ? "bg_review.html" : "review.html") + '">' : '<div class="grow">') +
-          '<div class="gava' + (g.opponent ? " p" : "") + '">' + (g.opponent ? oppName.charAt(0) === "&" ? "?" : oppName.charAt(0).toUpperCase() : "AI") + '</div>' +
+          '<div class="gava' + (pc ? "" : " p") + '">' + (!pc ? oppName.charAt(0) === "&" ? "?" : oppName.charAt(0).toUpperCase() : "AI") + '</div>' +
           '<div class="gmid"><div class="o">' + oppName + '</div>' +
           '<div class="m">' + (bg ? "Backgammon · " : "") + (g.is_mars ? (bg ? "Gammon · " : "Mars · ") : "") + fmtDate(g.created_at) + '</div></div>' +
           '<div class="res"><div class="' + (w ? "w" : "l") + '">' + (w ? "Win" : "Loss") + '</div>' +
