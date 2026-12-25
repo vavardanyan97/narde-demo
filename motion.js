@@ -100,7 +100,7 @@
     var a=me.querySelector('.od'), b=op.querySelector('.od'), mc=o.meCls, oc=mc==='w'?'b':'w';
     function rest(){ a.innerHTML=''; b.innerHTML=''; a.appendChild(flat(o.me,mc)); b.appendChild(flat(o.opp,oc)); (o.me>o.opp?me:op).classList.add('win'); (o.me>o.opp?op:me).classList.add('lose'); }
     if(still()) rest(); else { a.appendChild(cube(o.me,mc,true,0,ROLL_MS)); b.appendChild(cube(o.opp,oc,false,0,ROLL_MS)); setTimeout(rest,ROLL_MS+10); }
-    NB.say(o.me>o.opp?'You start':o.oppName+' starts',ROLL_MS+950);
+    if(!NB.held()) NB.say(o.me>o.opp?'You start':o.oppName+' starts',ROLL_MS+950);
     setTimeout(function(){ el.classList.add('out'); setTimeout(function(){ el.remove(); },160); if(done) done(); },ROLL_MS+950); return el; }
 
   /* ---------- dragging ---------- */
