@@ -1,7 +1,7 @@
 /* Shared board look for every page that draws a board (game, backgammon, online,
    review, learn). Loaded after each page's own styles, so these rules win.
-   Three board styles, picked in Profile > Board or the in-game menu:
-   wood (default), felt (green) and night (slate with red checkers). */
+   Six board styles, picked in Profile > Board or the in-game menu: walnut (what a new
+   player sees), ararat, club, wood, felt (green) and night (slate with red checkers). */
 :root{
   --b-frame:#21160d; --b-field:#3a2716; --b-pt-a:#c99a5e; --b-pt-b:#6e4124;
   --b-bar-a:#1a110a; --b-bar-b:#5b4026; --b-tray:rgba(0,0,0,.3);
@@ -76,11 +76,11 @@ body[data-nums] .board{padding-top:11px!important;padding-bottom:11px!important}
 .nbmenu .mi.danger{color:#e08079}.nbmenu .mi.danger svg{color:#e08079}
 .nbmenu .sep{height:1px;background:rgba(255,255,255,.07);margin:6px 4px}
 .nbmenu .lbl{font:800 10.5px/1 Manrope,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:#83858e;padding:8px 12px 6px}
-.nbswatches{display:flex;gap:8px;padding:2px 10px 8px}
+.nbswatches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:2px 10px 8px}
 .nbsw{flex:1;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:6px;background:#23252b;cursor:pointer;color:#cfd0d6;
   font:700 11.5px/1 Manrope,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:6px}
 .nbsw.on{border-color:#46ac79;color:#7fdca8;background:rgba(70,172,121,.12)}
-.nbsw i{display:block;width:100%;height:26px;border-radius:7px}
+.nbsw svg{display:block;width:100%;height:auto;border-radius:6px}
 .nbtoggle{display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px;border:none;background:none;color:#f1efe9;
   font:700 15px/1 Manrope,system-ui,sans-serif;border-radius:12px;cursor:pointer}
 .nbtoggle .sw{width:40px;height:24px;border-radius:99px;background:#3a3d45;position:relative;transition:background .15s}
@@ -157,6 +157,7 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 /* the middle bar is a little wider than a checker on every screen (a point is one checker wide, the
    bar takes 1.18 of one), so a hit checker lies inside it like on a real board */
 .board .quad{flex:6 1 0!important;min-width:0}
+.board .mid.top{margin-bottom:-4.5px}.board .mid.bot{margin-top:-4.5px}
 .board .half .bar,.board .bhalf .bar,.board .half .mid{flex:1.18 1 0!important;width:auto!important;min-width:0;max-width:calc(var(--chk,22px) + 12px)}
 /* a hit checker waits in the middle of the board, as big as the others: the other side's just
    above the middle, yours just below it. When it can come in it has the same ring as any
@@ -297,17 +298,17 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 /* three new boards: walnut, ararat and club. Bigger checkers on phones, a frame, a playing
    field that sits lower than the frame, and checkers that stand out on every point */
 :root[data-board="walnut"]{
-  --b-frame:#3d2314; --b-field:#8a5d3a; --b-pt-a:#ddb87f; --b-pt-b:#5e2f1c; --b-edge-a:#a57a45; --b-edge-b:#3f1d10;
+  --b-frame:#3d2314; --b-field:#99683f; --b-pt-a:#e2c08a; --b-pt-b:#6b3822; --b-edge-a:#a57a45; --b-edge-b:#3f1d10;
   --b-bar-a:#2c180d; --b-bar-b:#57341f; --b-tray:rgba(20,9,3,.42); --b-line:rgba(232,190,122,.5);
   --c-w-a:#fffaf0; --c-w-b:#e6d6b2; --c-w-rim:#5b3f22; --c-b-a:#55585f; --c-b-b:#15161a; --c-b-rim:#000; --c-b-ink:#f4f0e6;
-  --c-w-edge:rgba(48,26,10,.75); --c-b-edge:rgba(255,236,205,.5);
+  --c-w-edge:rgba(48,26,10,.75); --c-b-edge:rgba(255,238,210,.85);
   --b-last:#ffdf6b; --b-mark:#3fc07f; --b-hl:#54dc97; }
 :root[data-board="ararat"]{
   --b-frame:#3a1d12; --b-field:#c99762; --b-pt-a:#e6c88c; --b-pt-b:#97291f; --b-edge-a:#8f5f2c; --b-edge-b:#5e130d;
   --b-bar-a:#2f160c; --b-bar-b:#5a2f1b; --b-tray:rgba(24,8,2,.45); --b-line:rgba(60,24,8,.45);
   --c-w-a:#fffdf6; --c-w-b:#ecdfc2; --c-w-rim:#5b3a20; --c-b-a:#4c4f57; --c-b-b:#121317; --c-b-rim:#000; --c-b-ink:#f7f1e4;
   --c-w-edge:rgba(58,26,10,.8); --c-b-edge:rgba(255,240,214,.5);
-  --b-last:#2f6fd6; --b-mark:#1f9a5c; --b-hl:#12a75f; }
+  --b-last:#456f9f; --b-mark:#1f9a5c; --b-hl:#12a75f; }
 :root[data-board="club"]{
   --b-frame:#23303f; --b-field:#e4dac5; --b-pt-a:#3f6386; --b-pt-b:#cf7f55; --b-edge-a:#2c4a68; --b-edge-b:#a65c36;
   --b-bar-a:#1b2632; --b-bar-b:#34465a; --b-tray:rgba(6,12,18,.4); --b-line:rgba(35,48,63,.28);
@@ -315,7 +316,6 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
   --c-w-edge:rgba(20,30,42,.85); --c-b-edge:rgba(255,255,255,.55);
   --b-last:#ffb400; --b-mark:#22a566; --b-hl:#0fae66; }
 
-.nbswatches{flex-wrap:wrap}.nbsw{flex:1 1 28%}
 /* frame, field and points */
 .b3 .board{background:url(art/grain.webp) 0 0/300px,var(--b-frame)!important;border:none!important;border-radius:14px!important;
   box-shadow:inset 0 1px 0 rgba(255,226,180,.28),inset 0 -2px 3px rgba(0,0,0,.5),0 16px 34px rgba(0,0,0,.5)!important}
@@ -329,7 +329,7 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 .b3 .board .pt.top:nth-child(odd),.b3 .board .pt.bot:nth-child(even){--tc:var(--b-pt-a);--te:var(--b-edge-a)}
 .b3 .board .pt.top:nth-child(even),.b3 .board .pt.bot:nth-child(odd){--tc:var(--b-pt-b);--te:var(--b-edge-b)}
 .b3 .board .pt.pt.lastfrom{--tc:color-mix(in srgb,var(--b-last) 45%,var(--b-field))}
-.b3 .board .pt.pt.lastto{--tc:color-mix(in srgb,var(--b-last) 82%,var(--b-field))}
+.b3 .board .pt.pt.lastto{--tc:color-mix(in srgb,var(--b-last) 82%,var(--b-field))}[data-board="ararat"] .board .pt.pt.lastto{--tc:color-mix(in srgb,var(--b-last) 58%,var(--b-field))}   /* a quiet blue beside the red points */
 .b3 .board .pt.pt.pt.dest{--tc:var(--b-mark);--te:color-mix(in srgb,var(--b-mark) 60%,#000)}
 .b3 .board .bar{background:url(art/grain.webp) 0 0/300px,linear-gradient(90deg,var(--b-bar-a),var(--b-bar-b) 50%,var(--b-bar-a))!important;box-shadow:0 0 5px rgba(0,0,0,.5),inset 1px 0 0 rgba(255,226,180,.16),inset -1px 0 0 rgba(0,0,0,.4)}
 .b3 .board .traycell{border:none!important;border-radius:6px!important;box-shadow:inset 0 2px 6px rgba(0,0,0,.6),inset 0 -1px 0 rgba(255,226,180,.2)}
