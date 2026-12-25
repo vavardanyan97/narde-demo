@@ -1,0 +1,18 @@
+# Pictures and motion clips of the site for the design work (this branch only, never merged).
+name: Shots
+on: { push: { branches: ['motion-ux-shots*'] } }
+permissions: { contents: read }
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: tests } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci || npm install
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test -c shots/config.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: tests/out, retention-days: 7 }
