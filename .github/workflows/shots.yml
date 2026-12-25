@@ -1,21 +1,29 @@
 # Pictures and motion clips of the site for the design work (this branch only, never merged).
 name: Shots
 on: { push: { branches: ['motion-ux-shots*'] } }
-permissions: { contents: write }   # only to put the pictures on the motion-ux-pics branch
+permissions: { contents: write }   # only to put the pictures on the motion-ux-pics-* branches
 jobs:
   shots:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [ { part: screens, spec: screens }, { part: more, spec: more }, { part: clips, spec: clips }, { part: base, spec: clips, site: main } ]
     defaults: { run: { working-directory: tests } }
+    env: { SITE: '${{ matrix.site && ''../base/tests'' || ''.'' }}' }
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        if: matrix.site
+        with: { ref: 'bfb5d4b334d8dd59876f52725ebad6ff719b6785', path: base }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci || npm install
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test -c shots/config.js
+      - run: npx playwright test -c shots/config.js ${{ matrix.spec }}
       - name: Put the pictures on their own branch (replaced every time)
         if: always()
         run: |
-          cd out && git init -q -b motion-ux-pics && echo "$GITHUB_SHA" > SHA
+          mkdir -p out && cd out && git init -q -b motion-ux-pics-${{ matrix.part }} && echo "$GITHUB_SHA" > SHA
           git add -A && git -c user.name=shots -c user.email=noreply@github.com commit -qm "Pictures of $GITHUB_SHA"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" motion-ux-pics
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" motion-ux-pics-${{ matrix.part }}

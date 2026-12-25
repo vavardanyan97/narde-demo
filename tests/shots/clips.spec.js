@@ -22,3 +22,21 @@ test('clip bearing off and win', async ({ page }, info) => { only(info);
     await page.waitForTimeout(2300); });
   await page.shot('50-win-final');
 });
+
+const START = () => { const a = Array(24).fill(0); Object.assign(a, { 23: 9, 17: 2, 14: 2, 12: 1, 8: 1, 11: -9, 5: -2, 2: -2, 1: -1, 20: -1 }); return a; };
+test('clip online: the opponent moves', async ({ page, sb }, info) => { only(info);
+  const m = { id: 'm1', is_rated: true, status: 'active', creator_id: 'u2', white_id: 'u1', black_id: 'u2', board: { off: { '1': 0, '-1': 0 }, pts: START() }, turn: -1, dice: [6, 3], roll_nonce: 5, has_moved: { '1': true, '-1': true }, winner: null, mars: false, open_roll: null, move_ms: 12000, bank: { '1': 95000, '-1': 110000 }, turn_started_at: new Date().toISOString() };
+  sb.matches = [m]; await page.signIn(); await page.goto('/online.html'); await page.waitForFunction(() => window.G && G.board && MATCH); await page.waitForTimeout(900);
+  await page.clip('online', async () => { await page.waitForTimeout(500);
+    await page.evaluate(() => { const p = MATCH.board.pts.slice(); p[11]++; p[5]--; p[20]++; p[17 - 0 + 0] += 0; p[16]--; onMatchUpdate(Object.assign({}, MATCH, { board: { off: { '1': 0, '-1': 0 }, pts: p }, turn: 1, dice: [5, 2], roll_nonce: 6, turn_started_at: new Date().toISOString() })); });
+    await page.waitForTimeout(3000); });
+});
+test('speed on a slow phone', async ({ page }, info) => { only(info); const out = {};
+  await guest(page); for (const [name, url] of [['narde', '/game.html?lvl=easy&to=1'], ['backgammon', '/bg_game.html?lvl=easy&to=1']]) {
+    await page.goto(url); await waitMyTurn(page); const s = await page.context().newCDPSession(page); await s.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+    await page.evaluate(() => { window.__f = []; let p = performance.now(); (function f(t) { __f.push(t - p); p = t; requestAnimationFrame(f); })(p); window.__t = []; let was = G.turn, t0 = 0; setInterval(() => { const me = window.YOU !== undefined ? YOU : 1, mine = G.turn === me && G.dice && G.seqs.length && !G.animating; if (G.turn !== me && was === me) t0 = performance.now(); if (mine && t0) { const n = G.log[G.log.length - 1]; __t.push([Math.round(performance.now() - t0), n.p === 'engine' ? n.m.length : 0]); t0 = 0; } was = G.turn; }, 8); });
+    for (let i = 0; i < 5; i++) await playOneTurn(page); await waitMyTurn(page); await page.waitForTimeout(200);
+    out[name] = await page.evaluate(() => { const f = __f.slice(3).sort((a, b) => a - b); return { frames: f.length, median: f[f.length >> 1].toFixed(1), p95: f[Math.floor(f.length * .95)].toFixed(1), over50ms: f.filter(x => x > 50).length, over100ms: f.filter(x => x > 100).length, turns: __t }; });
+    await s.send('Emulation.setCPUThrottlingRate', { rate: 1 }); }
+  console.log('LOG ' + JSON.stringify(out));
+});
