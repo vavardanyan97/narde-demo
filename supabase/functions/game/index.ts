@@ -30,7 +30,7 @@ import {
 } from "./rules.ts";
 import { finishedLog, moveRows, startRows, type TurnRow } from "./log.ts";
 import {
-  CLOCKS, newClock, deadline, isExpired, charge, timeoutOutcome, resignOutcome,
+  CLOCKS, newClock, deadline, isExpired, charge, timeoutOutcome, resignOutcome, turnStart,
   INVITE_TTL_MS, QUEUE_TTL_MS, LEGACY_STALE_MS, type Outcome,
 } from "./clock.ts";
 
@@ -349,11 +349,12 @@ Deno.serve(async (req) => {
       }
       const nt = nextTurn(result, -color, hm);
       const { data, error } = await db.from("matches").update({
-        board: { pts: result.pts, off: result.off }, turn: nt.turn, dice: nt.dice,
+        // rolls that were passed on the way to this turn travel with the board, so both players see them
+        board: { pts: result.pts, off: result.off, ...(nt.skipped.length ? { passed: nt.skipped } : {}) }, turn: nt.turn, dice: nt.dice,
         has_moved: hm, roll_nonce: (m.roll_nonce || 0) + 1, updated_at: new Date().toISOString(),
         // a game from before the clock gets one from its next move on
         ...(m.move_ms == null ? (({ turn_started_at: _t, ...c }) => c)(startClock(!!m.is_rated)) : { bank: clk.bank }),
-        turn_started_at: new Date().toISOString(),
+        turn_started_at: turnStart(Date.now(), nt.skipped.length),
         // only one write per turn: if the row changed underneath us (a timeout, a double tap), nothing is applied
       }).eq("id", m.id).eq("status", "active").eq("roll_nonce", m.roll_nonce || 0).select();
       if (error) return json({ error: error.message }, 400);
