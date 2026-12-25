@@ -6,17 +6,17 @@
    - NB.menu(...) builds the in-game ⋯ menu. */
 (function(){
   'use strict';
-  var KEY_T='board_theme', KEY_N='board_numbers', THEMES=['wood','felt','night'];
+  var KEY_T='board_theme', KEY_N='board_numbers', THEMES=['wood','felt','night','walnut','ararat','club'], NEW=/^(walnut|ararat|club)$/;
   function get(k,d){ try{ var v=localStorage.getItem(k); return v===null?d:v; }catch(e){ return d; } }
   function set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
   function theme(){ var t=get(KEY_T,'wood'); return THEMES.indexOf(t)>=0?t:'wood'; }
-  function applyTheme(){ var t=theme(); if(t==='wood') document.documentElement.removeAttribute('data-board'); else document.documentElement.setAttribute('data-board',t); }
+  function applyTheme(){ var t=theme(); if(t==='wood') document.documentElement.removeAttribute('data-board'); else document.documentElement.setAttribute('data-board',t); document.documentElement.classList.toggle('b3',NEW.test(t)); }
   applyTheme();
 
   /* Checker size and the gap between stacked checkers for a point w x h with n checkers.
      A stack stops short of the middle of the board, so the dice never cover a checker. */
   function geom(w,h,n){
-    var size=Math.max(10,Math.floor(Math.min(w*0.97, h/4.6, 58)));
+    var size=Math.max(10,Math.floor(Math.min(w*(document.documentElement.classList.contains('b3')?1:0.97), h/4.6, 58)));
     var step=n>1?Math.min(size*0.98, Math.max(2,(h*0.8-size)/(n-1))):0;
     return {size:size, step:step};
   }
