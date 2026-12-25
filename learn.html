@@ -66,7 +66,7 @@
   .dots i.on{background:var(--accent)}
   .dots i.cur{width:20px;border-radius:99px;background:var(--accent-text)}
   .boardwrap{position:relative}
-  .board{position:relative;display:flex;width:100%;aspect-ratio:1.18;max-height:42vh;max-height:42dvh;padding:8px;gap:7px;
+  .board{position:relative;display:flex;width:100%;aspect-ratio:1.18;max-height:52vh;max-height:52dvh;padding:8px;gap:7px;
     background:#241a11;border-radius:16px;border:1px solid #120c06;
     box-shadow:inset 0 0 0 6px #1d150d, inset 0 2px 8px rgba(0,0,0,.5), 0 14px 30px rgba(0,0,0,.4)}
   .field{display:flex;flex-direction:column;flex:1;min-width:0;position:relative}
@@ -130,7 +130,7 @@
   .actions{display:flex;gap:8px;margin-top:4px;position:sticky;bottom:0;padding:10px 0 calc(12px + env(safe-area-inset-bottom));
     background:linear-gradient(180deg,rgba(21,22,26,0),var(--bg) 30%);z-index:20}
   .actions .btn.primary{flex:1}
-  .done{text-align:center;padding:26px 6px}
+  .done:not(.lesson){text-align:center;padding:26px 6px;margin:auto 0}
   .done .big{width:70px;height:70px;border-radius:20px;margin:0 auto 14px;background:linear-gradient(150deg,#54bd87,#2f8a5e);
     display:flex;align-items:center;justify-content:center;font-size:32px;color:var(--on-accent);font-weight:800}
   .done h2{margin:0 0 6px;font-size:22px;font-weight:800}
@@ -138,19 +138,60 @@
   @media (min-width:820px){ .app{max-width:720px} .board{aspect-ratio:1.45} }
   /* short phones (an Android with its browser bars): the whole step fits on one screen */
   @media (max-height:700px){
-    .board{max-height:35vh;max-height:35dvh}
+    .board{max-height:45vh;max-height:45dvh}
     .topbar{padding:6px 0 4px} .dots{margin:0 0 6px}
     .dicerow{margin:6px 0 0} .dicerow .die{width:26px;height:26px;padding:4px}
     .card{padding:10px 12px;margin-top:6px} .card h2{font-size:15.5px;margin-bottom:4px}
     .card p{font-size:13.5px;line-height:1.42;margin-bottom:6px} .task{margin-top:6px;padding:8px 10px;font-size:13px}
     .actions{padding-top:8px;padding-bottom:calc(6px + env(safe-area-inset-bottom))} .actions .btn{height:46px}
   }
+
+  /* lessons in pictures */
+  .prog{display:flex;align-items:center;gap:10px;margin:10px 2px 9px}
+  .prog .bar{flex:1;margin:0}
+  .prog b{font-size:13px;font-weight:800;color:var(--text2);white-space:nowrap}
+  button.lesson{padding:7px 12px 7px 7px;margin-bottom:6px}
+  .cta{margin-top:4px}
+  .lesson .thumb{flex:none;border-radius:8px;overflow:hidden;line-height:0;opacity:.92}
+  .lesson .lt{font-size:16px;font-weight:800}
+  .lesson .ls{display:flex;align-items:center;gap:5px}
+  .lesson.done .ls{color:var(--accent-text)}
+  .lesson .go{margin-left:auto;width:30px;height:30px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:var(--surface2);color:var(--text2);font-size:17px;font-weight:800}
+  .lesson.next .go{background:var(--accent);color:var(--on-accent)}
+  .lesson.done .go{background:var(--accent-soft);color:var(--accent-text)}
+  .dicelayer{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;display:none}
+  .dicebox{display:flex;gap:10px}
+  .cap{text-align:center;padding:12px 6px 2px;min-height:86px}
+  .chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 10px;border-radius:99px;font-size:11.5px;font-weight:800;letter-spacing:.02em;
+    background:var(--surface2);color:var(--text2)}
+  .chip.do{background:var(--accent-soft);color:var(--accent-text)}
+  .chip svg{width:14px;height:14px}
+  .capt{font-size:19px;font-weight:800;letter-spacing:-.01em;line-height:1.25;margin-top:8px}
+  .caps{font-size:13.5px;font-weight:600;color:var(--muted);margin-top:4px;line-height:1.35}
+  .caps:empty{display:none}
+  .fb{font-size:15px;font-weight:800;margin:8px 0 0}
+  .fb.ok::before{content:'✓';display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:12px;align-items:center;justify-content:center;margin-right:7px;vertical-align:1px}
+  .fb.bad::before{content:'✕';display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--bad);color:#1b0f0e;font-size:11px;align-items:center;justify-content:center;margin-right:7px;vertical-align:1px}
+  .xmark{position:absolute;z-index:62;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:16px;font-weight:900;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.5);animation:pop .32s cubic-bezier(.2,1.6,.4,1) both}
+  .xmark.no{background:#e0605a;color:#fff}.xmark.ok{background:var(--accent);color:var(--on-accent)}
+  .board .quad .pt.pt.nogo .tri{background:#e0605a!important;opacity:.85}
+  .bub{position:absolute;left:50%;top:50%;z-index:63;transform:translate(-50%,-50%);padding:10px 18px;border-radius:16px;background:rgba(14,20,17,.9);
+    border:1.5px solid var(--accent);color:var(--accent-text);font-size:26px;font-weight:800;white-space:nowrap;pointer-events:none;animation:popc .35s cubic-bezier(.2,1.6,.4,1) both}
+  @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+  @keyframes popc{from{transform:translate(-50%,-50%) scale(.4);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+  .actions .btn.sub.ic{width:50px;padding:0;font-size:22px;flex:none}
+  .done .big{animation:pop .4s cubic-bezier(.2,1.6,.4,1) both}
+  #lessonView:not(.hidden){min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+  #stepArea:not(.hidden){flex:1;display:flex;flex-direction:column}
+  .cap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  @media (max-height:700px){ .cap{padding-top:8px;min-height:76px} .capt{font-size:17.5px;margin-top:6px} .caps{font-size:13px} }
   /* the tab bar, shown on the lesson list */
   .nav{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;display:flex;z-index:50;background:rgba(22,23,28,.96);
     border-top:1px solid var(--line);padding:8px 0 calc(10px + env(safe-area-inset-bottom))}
   .nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:var(--muted);font-size:11px;font-weight:700}
   .nav a.on{color:var(--accent-text)} .nav svg{width:23px;height:23px}
-  body.lesson .nav{display:none}
+  body.inlesson .nav{display:none}
   #listView{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
   @media (min-width:900px){ .nav{max-width:720px} }
 </style>
@@ -168,14 +209,9 @@
       <button data-g="narde">Long Narde</button>
       <button data-g="bg">Backgammon</button>
     </div>
-    <div class="intro">
-      <h1 id="introTitle" class="hidden">Learn Long Narde</h1>
-      <p id="introText"></p>
-      <div class="bar"><i id="progBar" style="width:0"></i></div>
-    </div>
+    <div class="prog"><div class="bar"><i id="progBar" style="width:0"></i></div><b id="progTxt">0 of 5</b></div>
     <div id="lessonList"></div>
-    <details class="cheat"><summary>All the rules on one card</summary><ul id="cheat"></ul></details>
-    <div class="cta"><a class="btn primary" id="playEasy" href="game.html?lvl=easy">Play the Easy engine</a></div>
+    <div class="cta"><a class="btn sub" style="width:100%;height:44px" id="playEasy" href="game.html?lvl=easy">Play the Easy engine</a></div>
   </div>
 
   <!-- ============ LESSON VIEW ============ -->
@@ -193,6 +229,7 @@
             <div class="half"><div class="quad" id="qTL"></div><div class="mid top" id="barTop"></div><div class="quad" id="qTR"></div></div>
             <div class="midband"></div>
             <div class="half"><div class="quad" id="qBL"></div><div class="mid bot" id="barBot"></div><div class="quad" id="qBR"></div></div>
+            <div class="dicelayer" id="dicelayer"><div class="dicebox" id="dicebox"></div></div>
           </div>
           <div class="traycol">
             <div class="traycell" id="trayB"><div class="disc b"></div><span class="traylab" id="offB">0</span></div>
@@ -200,15 +237,14 @@
           </div>
         </div>
       </div>
-      <div class="dicerow" id="diceRow"></div>
-      <div class="fb" id="fb"></div>
-      <div class="card">
-        <h2 id="stTitle"></h2>
-        <div id="stText"></div>
-        <div class="task hidden" id="stTask"><span>▶</span><span id="stTaskText"></span></div>
+      <div class="cap">
+        <span class="chip" id="capChip"></span>
+        <div class="capt" id="capT"></div>
+        <div class="caps" id="capS"></div>
+        <div class="fb" id="fb"></div>
       </div>
       <div class="actions">
-        <button class="btn sub" id="btnPrev">Back</button>
+        <button class="btn sub ic" id="btnPrev" aria-label="Back">‹</button>
         <button class="btn sub hidden" id="btnReset">Retry</button>
         <button class="btn sub hidden" id="btnShow">Show me</button>
         <button class="btn primary" id="btnNext">Next</button>
@@ -320,113 +356,105 @@ function nardeHomePhys(){ var a=[]; for(var r=1;r<=6;r++) a.push(physIndex(WHITE
 function rel2phys(r){ return physIndex(WHITE,r); }
 function bgPhys(pt){ return pt-1; }
 
-/* ---------- the lessons ----------
-   step: {t: title, x: html text, pos/board, dice, nums, hl:[phys], hl2:[phys], tags:[{phys,txt,cls}],
-          tap:{ok:[phys], msg} — tap the right point; or play:{goal(board,moves)->bool, ok, hint} — play the dice } */
+/* ---------- the lessons: show, don't tell ----------
+   Every step is the board doing something, with one short line under it.
+   step: {c: caption, sub: small line, pos/start/board, dice, nums, hl:[phys], hl2:[phys], tags:[{phys,txt,cls}],
+          demo:[actions] played on the board (watch), or
+          tap:{ok:[phys], good, bad}, or play:{goal(board,moves)->bool, good, bad, bub} (do)
+   demo actions: {roll:[a,b]} {mv:[[from,to],...], d:[dice used], b:1 for dark, hit:1} {no:phys} {ok:phys}
+                 {hl:[phys]} {bub:'text'|null} {w:ms}   (to: 'off'; from: 'bar') */
+var R=rel2phys;
 var LESSONS={
 narde:{
-  title:'Learn Long Narde', intro:'Five short lessons, about 6 minutes in all. Each one ends with a position you play yourself, on the same rules the real game uses.',
-  cheat:['Each side has 15 checkers, all starting on its <b>head</b>.','Both sides move <b>counter-clockwise</b>; you go from your head (top right) to your home (bottom right).','Each die moves one checker that many points. A double gives <b>four</b> moves.','<b>No hitting</b>: you can never land on a point your opponent holds, even with one checker.','Only <b>one checker leaves the head</b> per turn. On your first turn only, 6-6, 4-4 or 3-3 let two leave.','You may not build <b>six points in a row</b> unless an opponent checker is already past them.','Bring all 15 home, then <b>bear off</b>. First to bear off all 15 wins.','Win before your opponent bears off any checker: <b>mars</b>, worth 2 points.'],
   lessons:[
-   {id:'n1', t:'The board and the goal', s:'Where you start, where you go', steps:[
-     {t:'This is the board', x:'<p>The board has <b>24 points</b> (the triangles), in four quarters of six. You play the <b>light</b> checkers, your opponent plays the dark ones.</p><p>All 15 of your checkers start on one point, called the <b>head</b>: top right.</p>',
-      nums:true, hl:[rel2phys(24)], tags:[{phys:rel2phys(24),txt:'Your head'},{phys:physIndex(BLACK,24),txt:'Their head',cls:'b'}]},
-     {t:'Which way you move', x:'<p>You move <b>counter-clockwise</b>: from your head along the top row to the left, then along the bottom row to the right.</p><p>Your point numbers count down as you go: from <b>24</b> at your head to <b>1</b> at the bottom right.</p>',
-      nums:true, hl:[rel2phys(24),rel2phys(18),rel2phys(13),rel2phys(12),rel2phys(7),rel2phys(1)]},
-     {t:'Your home', x:'<p>The bottom-right quarter, points 1 to 6, is your <b>home</b>. Your goal is to bring all 15 checkers home and then take them off the board.</p><p>Your opponent does the same in the opposite corner: they start bottom left and their home is top left.</p>',
-      nums:true, hl:nardeHomePhys(), tags:[{phys:rel2phys(3),txt:'Your home'},{phys:physIndex(BLACK,3),txt:'Their home',cls:'b'}]},
-     {t:'Try it', x:'<p>Show that you know where your checkers are going.</p>', nums:true,
-      tap:{ok:nardeHomePhys(), task:'Tap any point in your home.', good:'Right: points 1 to 6, bottom right, are your home.', bad:'Not that one. Your home is the bottom-right quarter, the six points before the edge of the board.'}}
+   {id:'n1', t:'The board', steps:[
+     {c:'Your 15 checkers start here', sub:'You are light. They are dark.', start:true,
+      tags:[{phys:R(24),txt:'You'},{phys:physIndex(BLACK,24),txt:'Them',cls:'b'}],
+      demo:[{hl:[R(24)]},{w:900},{hl:[R(24),physIndex(BLACK,24)]}]},
+     {c:'You move this way', sub:'Round the board to your home', start:true, nums:true,
+      demo:[{w:500},{mv:[[R(24),R(19)],[R(19),R(13)],[R(13),R(7)],[R(7),R(1)]],slow:1},{hl:[R(1),R(2),R(3),R(4),R(5),R(6)]}]},
+     {c:'Bring all 15 home, then off', sub:'First to take all 15 off wins', nums:true,
+      pos:{w:{6:3,5:3,4:3,3:2,2:2,1:2},b:{12:12,18:3}}, hl:[R(1),R(2),R(3),R(4),R(5),R(6)],
+      demo:[{w:600},{mv:[[R(6),'off']]},{w:250},{mv:[[R(5),'off']]},{w:250},{mv:[[R(4),'off']]}]},
+     {c:'Tap your home', nums:true, start:true,
+      tap:{ok:[R(1),R(2),R(3),R(4),R(5),R(6)], good:'Yes, that\'s home', bad:'Bottom right, points 1 to 6'}}
    ]},
-   {id:'n2', t:'Dice and moving', s:'Each die is one move', steps:[
-     {t:'Each die is a move', x:'<p>You roll two dice. <b>Each die moves one checker</b> that many points forward. A 5 and a 3 can move one checker 5 and another 3, or one checker 8 in two steps.</p><p>You must play <b>both dice</b> whenever you can.</p>', dice:[5,3]},
-     {t:'Try it: play a 5 and a 3', x:'<p>This is the opening position. Tap your head, then tap a glowing point. Play both dice.</p>',
-      nums:true, dice:[5,3], firstTurn:true, play:{task:'Move a checker 5, then 3 (either order).', goal:function(){ return true; }, good:'Done. Notice that the second die had to move the same checker: only one checker may leave the head each turn. That rule comes in lesson 4.'}},
-     {t:'Doubles move four times', x:'<p>When both dice show the same number, you play that number <b>four times</b>. A 2-2 is four moves of 2.</p>', dice:[2,2]},
-     {t:'Try it: play a 2-2', x:'<p>Your checkers are spread out now. Play all four 2s. You can move one checker several times.</p>', nums:true,
-      pos:{w:{24:10,19:2,17:1,14:2},b:{12:11,9:2,5:2}}, dice:[2,2],
-      play:{task:'Play four moves of 2.', goal:function(){ return true; }, good:'Four moves, eight points in all. Doubles are the biggest rolls in the game.'}}
+   {id:'n2', t:'Dice', steps:[
+     {c:'Each die moves one checker', sub:'5 steps, then 3 steps', start:true, nums:true,
+      demo:[{roll:[5,3]},{w:350},{mv:[[R(24),R(19)]],d:[5]},{w:300},{mv:[[R(19),R(16)]],d:[3]}]},
+     {c:'Play 5 and 3', start:true, nums:true, dice:[5,3], firstTurn:true,
+      play:{goal:function(){ return true; }, good:'Nice', sub:'One checker a turn leaves the head'}},
+     {c:'A double moves four times', sub:'2-2 is four moves of 2', nums:true, pos:{w:{24:10,19:2,17:1,14:2},b:{12:11,9:2,5:2}},
+      demo:[{roll:[2,2]},{bub:'× 4'},{w:500},{mv:[[R(19),R(17)]],d:[2]},{mv:[[R(19),R(17)]],d:[2]},{mv:[[R(17),R(15)]],d:[2]},{mv:[[R(17),R(15)]],d:[2]},{bub:null}]},
+     {c:'Play all four 2s', nums:true, pos:{w:{24:10,19:2,17:1,14:2},b:{12:11,9:2,5:2}}, dice:[2,2],
+      play:{goal:function(){ return true; }, good:'Four moves, 8 steps'}}
    ]},
-   {id:'n3', t:'No hitting: points block', s:'The rule that makes Narde different', steps:[
-     {t:'One checker blocks a point', x:'<p>In Long Narde you <b>can never land</b> on a point your opponent holds. Even a single checker blocks it, and nothing can knock it off.</p><p>So the game is about <b>blocking</b>: holding points in front of your opponent so their dice have nowhere to go.</p>',
-      pos:{w:{24:12,20:1,14:2},b:{12:11,15:2,13:2}}, nums:true, hl2:[rel2phys(15),rel2phys(13)], tags:[{phys:rel2phys(15),txt:'Blocked',cls:'b'}]},
-     {t:'Try it: get around the block', x:'<p>You rolled <b>5 and 1</b>. Your checker on 20 can\'t move 5, because point 15 is your opponent\'s.</p>',
-      pos:{w:{24:12,20:1,14:2},b:{12:11,15:2,13:2}}, nums:true, dice:[5,1],
-      play:{task:'Move the checker on 20 forward six points, to 14.', goal:function(bd){ return bd.pts[rel2phys(14)]===3; },
-        good:'That\'s the trick: play the 1 first (20 to 19), then the 5 jumps over the block (19 to 14). Dice can go in either order.',
-        bad:'Close. Try the 1 first: from 19, a 5 lands on 14 and skips the blocked point.'}}
+   {id:'n3', t:'Blocking', steps:[
+     {c:'One checker blocks a point', sub:'You can never land on theirs', nums:true, pos:{w:{24:12,20:1,14:2},b:{12:11,15:2,13:2}},
+      demo:[{roll:[5,1]},{w:400},{hl:[R(20)]},{w:500},{no:R(15)},{w:900},{hl:[]}]},
+     {c:'Get the checker on 20 to 14', sub:'Go round the block', nums:true, pos:{w:{24:12,20:1,14:2},b:{12:11,15:2,13:2}}, dice:[5,1],
+      play:{goal:function(bd){ return bd.pts[R(14)]===3; }, good:'1 first, then 5 jumps over', bad:'Play the 1 first'}}
    ]},
-   {id:'n4', t:'The head and the six-block', s:'Two special rules', steps:[
-     {t:'One checker off the head', x:'<p>Each turn, only <b>one checker may leave the head</b>. The rest of your moves must use checkers already in play.</p><p>One exception: on your <b>very first turn</b>, a 6-6, 4-4 or 3-3 lets two checkers leave, because one checker alone couldn\'t use the roll.</p>', nums:true, hl:[rel2phys(24)]},
-     {t:'Try it: a first-turn 6-6', x:'<p>Opening roll, double six. Play as much of it as you can.</p>', nums:true, dice:[6,6], firstTurn:true,
-      play:{task:'Play your 6-6 from the head.', goal:function(bd){ return bd.pts[rel2phys(24)]===13; },
-        good:'Two checkers to point 18, and that\'s all: a third six would land on 12, your opponent\'s head. That\'s why this roll may take two off the head.'}},
-     {t:'No wall of six', x:'<p>Six points in a row form a wall nobody can pass. You may only build one if <b>at least one opponent checker is already past it</b>.</p><p>Here your checkers hold 9, 8, 7, 5 and 4, and every dark checker is still behind them.</p>',
-      pos:{w:{24:8,9:2,8:2,7:1,5:1,4:1},b:{12:10,11:3,10:2}}, nums:true, hl:[rel2phys(9),rel2phys(8),rel2phys(7),rel2phys(5),rel2phys(4)]},
-     {t:'Try it: spot the illegal point', x:'<p>One empty point here would complete a wall of six in a row. That\'s not allowed while all the dark checkers are behind it.</p>',
-      pos:{w:{24:8,9:2,8:2,7:1,5:1,4:1},b:{12:10,11:3,10:2}}, nums:true,
-      tap:{ok:[rel2phys(6)], task:'Tap the point you may not take.', good:'Right: point 6 would join 9-8-7 and 5-4 into six in a row. Once a dark checker gets past, you may close it.', bad:'Look for the gap: which empty point would make six of your points in a row?'}}
+   {id:'n4', t:'Two rules', steps:[
+     {c:'One checker a turn leaves the head', start:true, nums:true,
+      demo:[{roll:[5,2]},{w:350},{mv:[[R(24),R(19)]],d:[5]},{w:400},{no:R(24)},{w:700},{mv:[[R(19),R(17)]],d:[2]}]},
+     {c:'Opening 6-6: play it', sub:'On your first turn, 6-6, 4-4 and 3-3 let two leave', start:true, nums:true, dice:[6,6], firstTurn:true,
+      play:{goal:function(bd){ return bd.pts[R(24)]===13; }, good:'Two off the head', sub:'A third 6 would hit their head'}},
+     {c:'No six points in a row', sub:'Unless one of theirs is already past', nums:true, pos:{w:{24:8,9:2,8:2,7:1,5:1,4:1},b:{12:10,11:3,10:2}},
+      demo:[{hl:[R(9),R(8),R(7),R(5),R(4)]},{w:900},{no:R(6)},{w:900}]},
+     {c:'Tap the point you can\'t take', nums:true, pos:{w:{24:8,9:2,8:2,7:1,5:1,4:1},b:{12:10,11:3,10:2}},
+      tap:{ok:[R(6)], good:'Right: it makes six in a row', bad:'Find the gap in the row'}}
    ]},
-   {id:'n5', t:'Bearing off and mars', s:'How the game is won', steps:[
-     {t:'Bearing off', x:'<p>When all 15 of your checkers are in your home, you start <b>bearing off</b>: taking them off the board.</p><p>A die takes a checker off <b>from the point with that number</b>. A die higher than your highest checker takes off the highest one.</p>',
-      pos:{w:{6:2,4:1,3:2,1:1},b:{13:4,15:3,17:3,22:5},offW:9}, nums:true, hl:nardeHomePhys()},
-     {t:'Try it: a 6 and a 4', x:'<p>Bear off as many checkers as you can with <b>6 and 4</b>. Tap a checker, then tap your tray on the right.</p>',
-      pos:{w:{6:2,3:1,1:1},b:{13:4,15:3,17:3,22:5},offW:11}, nums:true, dice:[6,4],
-      play:{task:'Play your 6 and your 4.', goal:function(bd){ return bd.off[WHITE]===12; },
-        good:'One checker off. The 4 could never bear off while a checker sat on 6, higher than 4: it had to move inside your home instead.'}},
-     {t:'Try it: finish the game', x:'<p>Two checkers left and you rolled <b>6 and 5</b>. Both dice are higher than your highest checker.</p>',
-      pos:{w:{4:1,2:1},b:{13:5,16:5,22:5},offW:13}, nums:true, dice:[6,5],
-      play:{task:'Bear off your last two checkers.', goal:function(bd){ return bd.off[WHITE]===15; },
-        good:'You won! Your opponent hadn\'t borne off a single checker, so this is a <b>mars</b>: 2 points instead of 1.'}}
+   {id:'n5', t:'Winning', steps:[
+     {c:'All home? Take them off', sub:'A 6 takes one off point 6', nums:true, pos:{w:{6:2,4:1,3:2,1:1},b:{13:4,15:3,17:3,22:5},offW:9}, hl:[R(1),R(2),R(3),R(4),R(5),R(6)],
+      demo:[{roll:[6,3]},{w:400},{mv:[[R(6),'off']],d:[6]},{w:300},{mv:[[R(3),'off']],d:[3]}]},
+     {c:'Bear off with 6 and 4', nums:true, pos:{w:{6:2,3:1,1:1},b:{13:4,15:3,17:3,22:5},offW:11}, dice:[6,4],
+      play:{goal:function(bd){ return bd.off[WHITE]===12; }, good:'One off', sub:'The 4 had to move inside'}},
+     {c:'Take off the last two', nums:true, pos:{w:{4:1,2:1},b:{13:5,16:5,22:5},offW:13}, dice:[6,5],
+      play:{goal:function(bd){ return bd.off[WHITE]===15; }, good:'You won: Mars!', sub:'They took none off, so it counts 2', bub:'MARS × 2', win:1}}
    ]}
   ]},
 bg:{
-  title:'Learn backgammon', intro:'Five short lessons on standard backgammon, about 6 minutes in all. Each ends with a position you play yourself, on the real game\'s rules.',
-  cheat:['Each side has 15 checkers. You move from your 24-point to your 1-point; your home is bottom right.','Each die moves one checker. A double gives <b>four</b> moves. Play both dice when you can.','A point with <b>2 or more</b> checkers is safe and blocks your opponent.','A single checker is a <b>blot</b>. Land on an opponent\'s blot to <b>hit</b> it to the bar.','A checker on the bar must <b>come back in</b>, in the opponent\'s home, before anything else moves.','Bring all 15 home, then bear off. First to bear off all 15 wins.','Win before the loser bears off any: <b>gammon</b> (2). If they still have a checker on the bar or in your home: <b>backgammon</b> (3).'],
   lessons:[
-   {id:'b1', t:'The board and the goal', s:'Setup and direction', steps:[
-     {t:'The starting position', x:'<p>The board has <b>24 points</b> in four quarters. You play the light checkers. They start spread out: 2 on your 24-point, 5 on 13, 3 on 8 and 5 on 6.</p>', start:true, nums:true,
-      hl:[bgPhys(24),bgPhys(13),bgPhys(8),bgPhys(6)]},
-     {t:'Which way you move', x:'<p>You move from your <b>24-point</b> (top right) along the top to the left, then along the bottom to your <b>1-point</b> (bottom right). Your opponent moves the opposite way round.</p>', start:true, nums:true, hl:[bgPhys(24),bgPhys(13),bgPhys(12),bgPhys(1)]},
-     {t:'Your home', x:'<p>Points 1 to 6, bottom right, are your <b>home</b>. Bring all 15 checkers there, then take them off. The first side to take off all 15 wins.</p>', start:true, nums:true,
-      hl:[0,1,2,3,4,5], tags:[{phys:2,txt:'Your home'}]},
-     {t:'Try it', x:'<p>Show where your checkers are heading.</p>', start:true, nums:true,
-      tap:{ok:[0,1,2,3,4,5], task:'Tap any point in your home.', good:'Right: points 1 to 6, bottom right.', bad:'Your home is the bottom-right quarter, points 1 to 6.'}}
+   {id:'b1', t:'The board', steps:[
+     {c:'Your 15 checkers start here', sub:'You are light. They are dark.', start:true, nums:true,
+      demo:[{hl:[bgPhys(24),bgPhys(13),bgPhys(8),bgPhys(6)]},{w:900}]},
+     {c:'You move this way', sub:'Round the board to your home', start:true, nums:true,
+      demo:[{w:500},{mv:[[bgPhys(24),bgPhys(18)],[bgPhys(18),bgPhys(13)],[bgPhys(13),bgPhys(7)],[bgPhys(7),bgPhys(6)]],slow:1},{hl:[0,1,2,3,4,5]}]},
+     {c:'Bring all 15 home, then off', sub:'First to take all 15 off wins', nums:true,
+      pos:{w:{6:3,5:3,4:3,3:2,2:2,1:2},b:{24:2,13:5,8:3,6:5}}, hl:[0,1,2,3,4,5],
+      demo:[{w:600},{mv:[[bgPhys(6),'off']]},{w:250},{mv:[[bgPhys(5),'off']]},{w:250},{mv:[[bgPhys(4),'off']]}]},
+     {c:'Tap your home', start:true, nums:true,
+      tap:{ok:[0,1,2,3,4,5], good:'Yes, that\'s home', bad:'Bottom right, points 1 to 6'}}
    ]},
-   {id:'b2', t:'Moving and making points', s:'Dice, points and blots', steps:[
-     {t:'Each die is a move', x:'<p>Each die moves one checker that many points. A double is played <b>four times</b>. You can land on an empty point, on your own checkers, or on a point with just one opponent checker.</p>', start:true, dice:[3,1]},
-     {t:'Points and blots', x:'<p>Two or more of your checkers on a point make it <b>safe</b>: your opponent can\'t land there. A lone checker is a <b>blot</b>, and it can be hit.</p><p>Making points, especially in your home, is how you build a strong position.</p>', start:true, nums:true, hl:[bgPhys(6),bgPhys(8),bgPhys(13)]},
-     {t:'Try it: the best opening 3-1', x:'<p>You rolled <b>3 and 1</b>. There\'s a classic move that makes a new point in your home.</p>', start:true, nums:true, dice:[3,1],
-      play:{task:'Make your 5-point: land two checkers on point 5.', goal:function(bd){ return bd.c[YOU][4]>=2; },
-        good:'That\'s the best opening move: 8 to 5 and 6 to 5. Point 5 is now safe and blocks your opponent.',
-        bad:'Try again: move one checker from 8 (with the 3) and one from 6 (with the 1).'}}
+   {id:'b2', t:'Safe points', steps:[
+     {c:'Each die moves one checker', sub:'6 steps, then 5 steps', start:true, nums:true,
+      demo:[{roll:[6,5]},{w:350},{mv:[[bgPhys(24),bgPhys(18)]],d:[6]},{w:300},{mv:[[bgPhys(13),bgPhys(8)]],d:[5]}]},
+     {c:'Two checkers: safe. One: open.', sub:'A lone checker can be hit', nums:true,
+      pos:{w:{24:2,13:4,8:3,6:5,3:1},b:{24:2,13:5,8:3,6:5}}, tags:[{phys:bgPhys(8),txt:'Safe'},{phys:bgPhys(3),txt:'Open',cls:'b'}],
+      demo:[{ok:bgPhys(8)},{w:700},{no:bgPhys(3)},{w:700}]},
+     {c:'Make your 5-point safe', sub:'Land two checkers on 5', start:true, nums:true, dice:[3,1],
+      play:{goal:function(bd){ return bd.c[YOU][4]>=2; }, good:'Safe point made', bad:'One from 8, one from 6'}}
    ]},
-   {id:'b3', t:'Hitting', s:'Send a blot to the bar', steps:[
-     {t:'Hitting a blot', x:'<p>When you land on a point with exactly <b>one</b> opponent checker, you <b>hit</b> it. It goes to the <b>bar</b> in the middle and has to start its journey again.</p>',
-      pos:{w:{24:2,13:5,8:3,6:5},b:{24:1,21:1,13:5,8:3,6:5}}, nums:true, hl2:[bgPhys(4)], tags:[{phys:bgPhys(4),txt:'Blot',cls:'b'}]},
-     {t:'Try it: hit the blot', x:'<p>Your opponent left a single checker on your 4-point. You rolled <b>4 and 2</b>.</p>',
-      pos:{w:{24:2,13:5,8:3,6:5},b:{24:1,21:1,13:5,8:3,6:5}}, nums:true, dice:[4,2],
-      play:{task:'Hit the dark checker on point 4.', goal:function(bd){ return bd.c[ENG][24]>=1; },
-        good:'Hit! The dark checker is on the bar now. Even better if both your checkers landed on 4: then the point is safe too (8 to 4 and 6 to 4).',
-        bad:'Not yet: land on point 4 with either die. From 8 a 4 gets there, and so does a 2 from 6.'}}
+   {id:'b3', t:'Hitting', steps:[
+     {c:'Land on a lone checker: hit', sub:'It goes to the bar and starts again', nums:true, pos:{w:{24:2,13:5,8:3,6:5},b:{24:1,21:1,13:5,8:3,6:5}},
+      demo:[{roll:[2,6]},{w:400},{mv:[[bgPhys(6),bgPhys(4)]],d:[2],hit:1},{w:500},{mv:[[bgPhys(24),bgPhys(18)]],d:[6]}]},
+     {c:'Hit the dark checker on 4', nums:true, pos:{w:{24:2,13:5,8:3,6:5},b:{24:1,21:1,13:5,8:3,6:5}}, dice:[4,2],
+      play:{goal:function(bd){ return bd.c[ENG][24]>=1; }, good:'Hit!', sub:'Best: both land on 4, so it\'s safe too', bad:'A 4 from 8, or a 2 from 6'}}
    ]},
-   {id:'b4', t:'The bar', s:'Coming back in', steps:[
-     {t:'Coming back in', x:'<p>A checker on the bar must <b>enter</b> before you move anything else. It enters in your opponent\'s home, top right: a 1 lands on your 24-point, a 6 on your 19-point.</p><p>If the point a die shows is blocked, that die can\'t be used to enter.</p>',
-      pos:{w:{bar:1,13:4,8:4,6:6},b:{1:2,2:2,3:2,4:2,8:3,6:4}}, nums:true, hl:[bgPhys(24),bgPhys(23),bgPhys(22),bgPhys(21),bgPhys(20),bgPhys(19)]},
-     {t:'Try it: enter from the bar', x:'<p>You were hit, and you rolled <b>5 and 1</b>. Your opponent holds the points a 1, 2, 3 or 4 would enter on.</p>',
-      pos:{w:{bar:1,13:4,8:4,6:6},b:{1:2,2:2,3:2,4:2,8:3,6:4}}, nums:true, dice:[5,1],
-      play:{task:'Bring your checker in from the bar, then play the other die.', goal:function(bd){ return bd.c[YOU][24]===0; },
-        good:'In with the 5, on your 20-point, because the 1 was blocked. Then the 1 could move any checker.'}}
+   {id:'b4', t:'The bar', steps:[
+     {c:'Hit? Come in from the bar first', sub:'A blocked number can\'t come in', nums:true, pos:{w:{bar:1,13:4,8:4,6:6},b:{1:2,2:2,3:2,4:2,8:3,6:4}},
+      demo:[{roll:[2,5]},{w:400},{no:bgPhys(23)},{w:700},{mv:[['bar',bgPhys(20)]],d:[5]}]},
+     {c:'Come in, then play the other die', nums:true, pos:{w:{bar:1,13:4,8:4,6:6},b:{1:2,2:2,3:2,4:2,8:3,6:4}}, dice:[5,1],
+      play:{goal:function(bd){ return bd.c[YOU][24]===0; }, good:'In with the 5', sub:'The 1 was blocked'}}
    ]},
-   {id:'b5', t:'Bearing off and gammons', s:'How the game is won', steps:[
-     {t:'Bearing off', x:'<p>When all 15 of your checkers are home, you <b>bear off</b>. A die takes off a checker from the point with that number. A die higher than your highest checker takes off the highest one.</p>',
-      pos:{w:{6:2,3:1},b:{24:2,20:3,13:5,8:3,6:2},offW:12}, nums:true, hl:[0,1,2,3,4,5]},
-     {t:'Try it: bear off', x:'<p>You rolled <b>6 and 3</b>. Tap a checker, then tap your tray on the right.</p>',
-      pos:{w:{6:2,3:1},b:{24:2,20:3,13:5,8:3,6:2},offW:12}, nums:true, dice:[6,3],
-      play:{task:'Bear off two checkers.', goal:function(bd){ return BG.off(bd,YOU)===14; }, good:'Two off, one to go.',
-        bad:'Only one came off. Use each die on its own point: the 6 bears off from 6, the 3 from 3.'}},
-     {t:'Gammon and backgammon', x:'<p>If you bear off all 15 before your opponent bears off any, it\'s a <b>gammon</b>: 2 points.</p><p>If they also still have a checker on the bar or in your home, it\'s a <b>backgammon</b>: 3 points. The two dark checkers still on your 1-point, inside your home, mean this would be a backgammon.</p>',
-      pos:{w:{6:1},b:{24:2,20:3,13:5,8:3,6:2},offW:14}, nums:true, hl2:[bgPhys(1)]}
+   {id:'b5', t:'Winning', steps:[
+     {c:'All home? Take them off', sub:'A 6 takes one off point 6', nums:true, pos:{w:{6:2,3:1},b:{24:2,20:3,13:5,8:3,6:2},offW:12}, hl:[0,1,2,3,4,5],
+      demo:[{roll:[6,3]},{w:400},{mv:[[bgPhys(6),'off']],d:[6]},{w:300},{mv:[[bgPhys(3),'off']],d:[3]}]},
+     {c:'Bear off two with 6 and 3', nums:true, pos:{w:{6:2,3:1},b:{24:2,20:3,13:5,8:3,6:2},offW:12}, dice:[6,3],
+      play:{goal:function(bd){ return BG.off(bd,YOU)===14; }, good:'Two off, one to go', bad:'6 from point 6, 3 from point 3'}},
+     {c:'They took none off: you win × 2', sub:'One still in your home: × 3', nums:true, pos:{w:{6:1},b:{24:2,20:3,13:5,8:3,6:2},offW:14},
+      demo:[{roll:[6,2]},{w:400},{mv:[[bgPhys(6),'off']],d:[6]},{hl2:[bgPhys(1)]},{bub:'× 3'},{w:1200}]}
    ]}
   ]}
 };
@@ -442,23 +470,25 @@ var L=null, LI=0, SI=0, P=null;   // lesson, lesson index, step index, practice 
 /* ---------- list view ---------- */
 function $(id){ return document.getElementById(id); }
 function showList(){
-  document.body.classList.remove('lesson');
+  document.body.classList.remove('inlesson');
   $('lessonView').classList.add('hidden'); $('listView').classList.remove('hidden');
   document.querySelectorAll('#gameSeg button').forEach(function(b){ b.classList.toggle('on',b.dataset.g===GAME); });
   var T=LESSONS[GAME], done=doneList(), nextIdx=-1;
-  $('introTitle').textContent=T.title; $('introText').textContent=T.intro;
   $('progBar').style.width=Math.round(100*done.length/T.lessons.length)+'%';
+  $('progTxt').textContent=done.length+' of '+T.lessons.length;
   $('lessonList').innerHTML='';
   T.lessons.forEach(function(l,i){ var isDone=done.indexOf(l.id)>=0; if(!isDone&&nextIdx<0) nextIdx=i;
     var b=document.createElement('button'); b.className='lesson'+(isDone?' done':'')+(i===nextIdx?' next':'');
-    b.innerHTML='<div class="lnum">'+(isDone?'✓':(i+1))+'</div><div><div class="lt"></div><div class="ls"></div></div><div class="chev">›</div>';
-    b.querySelector('.lt').textContent=l.t; b.querySelector('.ls').textContent=l.s+' · '+l.steps.length+' steps';
+    b.innerHTML='<div class="thumb">'+UI.miniBoard(thumbPts(l),84,56)+'</div><div><div class="lt"></div><div class="ls"></div></div><div class="go">'+(isDone?'✓':'›')+'</div>';
+    b.querySelector('.lt').textContent=(i+1)+'. '+l.t; b.querySelector('.ls').textContent=isDone?'Done':(l.steps.length+' steps · 1 min');
     b.addEventListener('click',function(){ openLesson(i); }); $('lessonList').appendChild(b); });
-  $('cheat').innerHTML=T.cheat.map(function(c){ return '<li>'+c+'</li>'; }).join('');
   $('playEasy').setAttribute('href',GAME==='bg'?'bg_game.html?lvl=easy&to=1':'game.html?lvl=easy&to=1');
-  $('playEasy').textContent=done.length>=T.lessons.length?'Play your first game: Easy engine':'Ready? Play the Easy engine';
+  $('playEasy').textContent=done.length>=T.lessons.length?'Play your first game':'Or just play the Easy computer';
   window.scrollTo(0,0);
 }
+/* the picture on a lesson's card: its first position, as a signed 24-point array */
+function thumbPts(l){ var st=l.steps[0], bd=boardFor(st); if(GAME==='narde') return bd.pts;
+  var o=[]; for(var p=0;p<24;p++) o.push(bd.c[YOU][p]-bd.c[ENG][23-p]); return o; }
 document.querySelectorAll('#gameSeg button').forEach(function(b){ b.addEventListener('click',function(){ GAME=b.dataset.g;
   try{ localStorage.setItem('home_game',GAME); }catch(e){} history.replaceState(null,'',GAME==='bg'?'learn.html?game=bg':'learn.html'); buildBoard(); showList(); }); });
 
@@ -478,7 +508,7 @@ function buildBoard(){
 function stackStep(n,h){ if(n<=1) return 0; var size=Math.min(24,h*0.16); return Math.min(10.5,Math.max(3,(h-size-2)/(n-1))); }
 function render(){
   var st=L.steps[SI], bd=P.board, ad=A(), sources={}, hl={}, hl2={};
-  (st.hl||[]).forEach(function(p){ hl[p]=1; }); (st.hl2||[]).forEach(function(p){ hl2[p]=1; });
+  (P.hl||st.hl||[]).forEach(function(p){ hl[p]=1; }); (P.hl2||st.hl2||[]).forEach(function(p){ hl2[p]=1; });
   if(P.mode==='play' && !P.finished && P.selected===null) nextSubs().forEach(function(s){ sources[s.from]=1; });
   var dests=P.mode==='play'&&P.selected!==null?destsFor(P.selected):{};
   for(var p=0;p<24;p++){ var info=cells[p], el=info.el;
@@ -504,12 +534,12 @@ function render(){
     $('boardWrap').appendChild(el); var wr=$('boardWrap').getBoundingClientRect(), r=info.el.getBoundingClientRect();
     var x=r.left-wr.left+r.width/2-el.offsetWidth/2; x=Math.max(4,Math.min(wr.width-el.offsetWidth-4,x));
     el.style.left=x+'px'; el.style.top=(info.top? r.top-wr.top+r.height*0.72 : r.top-wr.top+r.height*0.28-el.offsetHeight)+'px'; });
-  // dice
-  var dice=st.dice, row=$('diceRow'); row.innerHTML='';
-  if(dice){ var vals=dice[0]===dice[1]?[dice[0],dice[0],dice[0],dice[0]]:[dice[0],dice[1]], used={};
-    (P.prefix||[]).forEach(function(m){ used[m.die]=(used[m.die]||0)+1; });
-    var lab=document.createElement('span'); lab.className='dl'; lab.textContent=P.mode==='play'?'Your roll':'Roll'; row.appendChild(lab);
-    vals.forEach(function(v){ var u=used[v]>0; if(u) used[v]--; row.appendChild(dieEl(v,u)); }); }
+  // dice, on the board as in a game
+  var dice=P.dice||st.dice, box=$('dicebox'), lay=$('dicelayer');
+  if(!P.rolling){ box.innerHTML=''; lay.style.display=dice?'block':'none';
+    if(dice){ var vals=dice[0]===dice[1]?[dice[0],dice[0],dice[0],dice[0]]:[dice[0],dice[1]], used={};
+      (P.used||P.prefix.map(function(m){ return m.die; })).forEach(function(v){ used[v]=(used[v]||0)+1; });
+      vals.forEach(function(v){ var u=used[v]>0; if(u) used[v]--; box.appendChild(dieEl(v,u)); }); NB.fx.dress(box,{cls:'w'}); } }
   if(window.NB) NB.fit();
 }
 var PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
@@ -542,12 +572,13 @@ function onTray(){ if(!P||P.mode!=='play'||P.finished||P.selected===null) return
   if(d.off) play(d.off); else fb(GAME==='bg'?'You can only bear off once all 15 of your checkers are home.':'You can only bear off once all 15 of your checkers are home, and with a die that fits.','bad'); }
 function flash(phys){ var el=cells[phys].el; el.classList.add('flash'); setTimeout(function(){ el.classList.remove('flash'); },450); }
 function play(m){ P.board=A().apply(P.board,m); P.prefix.push(m); P.selected=null;
-  if(m.hit) fb('Hit! That checker goes to the bar.','ok'); else fb('');
+  fb('');
   var left=P.max-P.prefix.length; render();
   NB.fx.play([{cls:'w', from:m.from===24?$('barBot'):cells[m.from].el, to:m.to<0?$('trayW'):cells[m.to].el, hitBar:m.hit?$('barTop'):null}],{slow:P.showing});
   if(left<=0 || !nextSubs().length) finishPlay(); }
 function finishPlay(){ var st=L.steps[SI]; P.finished=true;
-  if(st.play.goal(P.board,P.prefix)){ fb(st.play.good,'ok'); setNext(true); $('btnShow').classList.add('hidden'); }
+  if(st.play.goal(P.board,P.prefix)){ fb(st.play.good,'ok'); if(st.play.sub) $('capS').textContent=st.play.sub; setNext(true); $('btnShow').classList.add('hidden');
+    if(st.play.bub) setTimeout(function(){ bubble(st.play.bub); },500); if(st.play.win&&NB.fx.win) setTimeout(NB.fx.win,400); }
   else { fb(st.play.bad||'Not quite. Try again.','bad'); $('btnReset').classList.remove('hidden'); } }
 function resetPractice(){ var st=L.steps[SI]; P.board=boardFor(st); P.prefix=[]; P.selected=null; P.finished=false; fb('');
   $('btnReset').classList.add('hidden'); setNext(false); render(); }
@@ -558,38 +589,78 @@ function showMe(){ var st=L.steps[SI]; P.usedShow=true; if(P.mode==='tap'){ var 
 
 /* ---------- lesson flow ---------- */
 function boardFor(st){ var ad=A(); if(st.board) return mkBoard(st.board.pts,st.board.offW,st.board.offB); return st.pos?ad.make(st.pos):ad.start(); }
-function openLesson(i){ document.body.classList.add('lesson'); L=LESSONS[GAME].lessons[i]; LI=i; SI=0; $('listView').classList.add('hidden'); $('lessonView').classList.remove('hidden');
+function openLesson(i){ document.body.classList.add('inlesson'); L=LESSONS[GAME].lessons[i]; LI=i; SI=0; $('listView').classList.add('hidden'); $('lessonView').classList.remove('hidden');
   $('stepArea').classList.remove('hidden'); $('doneArea').classList.add('hidden');
   $('lvOv').textContent='Lesson '+(i+1)+' of '+LESSONS[GAME].lessons.length; $('lvTitle').textContent=L.t; showStep(); window.scrollTo(0,0); }
-function showStep(){ var st=L.steps[SI];
-  P={board:boardFor(st), prefix:[], selected:null, finished:false, mode:st.play?'play':(st.tap?'tap':'read')};
+function showStep(){ var st=L.steps[SI]; DGEN++; clearMarks(); bubble(null);
+  P={board:boardFor(st), prefix:[], selected:null, finished:false, mode:st.play?'play':(st.tap?'tap':'demo')};
   if(P.mode==='play'){ P.seqs=A().seqs(P.board,st.dice,{firstTurn:!!st.firstTurn,hl:st.headLimit}); P.max=P.seqs.length?P.seqs[0].moves.length:0; }
   $('dots').innerHTML=L.steps.map(function(_,k){ return '<i class="'+(k<SI?'on':(k===SI?'cur':''))+'"></i>'; }).join('');
-  $('stTitle').textContent=st.t; $('stText').innerHTML=st.x;
-  var task=st.play?st.play.task:(st.tap?st.tap.task:null);
-  $('stTask').classList.toggle('hidden',!task); $('stTaskText').textContent=task||'';
-  fb(''); $('btnReset').classList.add('hidden'); $('btnShow').classList.toggle('hidden',P.mode==='read');
+  var doing=P.mode!=='demo'; $('capChip').className='chip'+(doing?' do':''); $('capChip').innerHTML=doing?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5a1.5 1.5 0 0 1 3 0v5"/><path d="M12 10V4a1.5 1.5 0 0 1 3 0v6"/><path d="M15 10V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L3.6 13a1.5 1.5 0 0 1 2.5-1.7L9 14"/></svg>Your turn':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Watch';
+  $('capT').textContent=st.c; $('capS').textContent=st.sub||'';
+  fb(''); $('btnReset').classList.add('hidden');
+  var sh=$('btnShow'); sh.classList.toggle('hidden',P.mode==='tap'&&!L.daily&&false); sh.textContent=P.mode==='demo'?'↻ Replay':'Show me';
   $('btnPrev').classList.toggle('hidden',SI===0);
-  setNext(P.mode==='read'); render();
+  setNext(P.mode==='demo');
+  if(P.mode==='demo'){ runDemo(); return; }
+  if(P.mode==='play'){ rollIn(st.dice); }
+  render();
   if(P.mode==='play' && GAME==='bg' && A().bar(P.board).w){ P.selected=24; render(); }
 }
+/* the dice of a practice step roll onto the board */
+function rollIn(dice){ var g=DGEN; P.rolling=true; render(); $('dicelayer').style.display='block';
+  NB.fx.roll($('dicebox'),dice,{cls:'w'},function(){ if(g!==DGEN) return; P.rolling=false; render(); }); }
+
+/* ---------- demos: the board shows the idea, then the player does it ---------- */
+var DGEN=0;
+function cellEl(x,cls){ if(x==='off') return $(cls==='b'?'trayB':'trayW'); if(x==='bar') return $(cls==='b'?'barTop':'barBot'); return cells[x].el; }
+function dmove(bd,cls,f,t){
+  if(GAME==='narde'){ var nb=cloneBoard(bd), sg=cls==='b'?BLACK:WHITE; nb.pts[f]-=sg; if(t==='off') nb.off[sg]++; else nb.pts[t]+=sg; return {bd:nb,hit:false}; }
+  var b2={c:[bd.c[0].slice(),bd.c[1].slice()]}, me=cls==='b'?ENG:YOU, op=1-me, hit=false;
+  function ix(side,ph){ return side===YOU?ph:23-ph; }
+  b2.c[me][f==='bar'?24:ix(me,f)]--;
+  if(t!=='off'){ if(b2.c[op][ix(op,t)]===1){ b2.c[op][ix(op,t)]=0; b2.c[op][24]++; hit=true; } b2.c[me][ix(me,t)]++; }
+  return {bd:b2,hit:hit}; }
+function runDemo(){ var st=L.steps[SI], g=++DGEN, acts=st.demo||[];
+  clearMarks(); bubble(null); NB.fx.finish();
+  P.board=boardFor(st); P.hl=null; P.hl2=null; P.dice=null; P.used=[]; P.rolling=false; render();
+  var i=0; function step(){ if(g!==DGEN) return; if(i>=acts.length) return; var a=acts[i++], ms=0;
+    if(a.roll){ P.dice=a.roll; P.used=[]; P.rolling=true; render(); $('dicelayer').style.display='block';
+      NB.fx.roll($('dicebox'),a.roll,{cls:'w'},function(){ if(g!==DGEN) return; P.rolling=false; render(); setTimeout(step,250); }); return; }
+    if(a.w) ms=a.w;
+    else if(a.mv){ var cls=a.b?'b':'w', fl=[]; a.mv.forEach(function(m){ var r=dmove(P.board,cls,m[0],m[1]);
+        fl.push({cls:cls,from:cellEl(m[0],cls),to:cellEl(m[1],cls),hitBar:r.hit?cellEl('bar',cls==='w'?'b':'w'):null}); P.board=r.bd; });
+      (a.d||[]).forEach(function(v){ P.used.push(v); }); render(); ms=(NB.fx.play(fl,{slow:!!a.slow})||200)+180; }
+    else if(a.no!=null){ mark(a.no,'no'); ms=300; } else if(a.ok!=null){ mark(a.ok,'ok'); ms=300; }
+    else if(a.hl){ P.hl=a.hl; render(); ms=200; } else if(a.hl2){ P.hl2=a.hl2; render(); ms=200; }
+    else if('bub' in a){ bubble(a.bub); ms=a.bub?350:0; }
+    setTimeout(step,ms); }
+  setTimeout(step,400); }
+/* a cross or a tick on a point: can't go there / that's it */
+function mark(phys,kind){ var info=cells[phys]; if(!info) return; var wr=$('boardWrap'), r=info.el.getBoundingClientRect(), w=wr.getBoundingClientRect();
+  var m=document.createElement('div'); m.className='xmark '+kind; m.textContent=kind==='no'?'✕':'✓';
+  m.style.left=(r.left-w.left+r.width/2)+'px'; m.style.top=(info.top?r.top-w.top+r.height*.42:r.bottom-w.top-r.height*.42)+'px'; wr.appendChild(m);
+  if(kind==='no') info.el.classList.add('nogo'); }
+function clearMarks(){ document.querySelectorAll('.xmark').forEach(function(m){ m.remove(); }); document.querySelectorAll('.pt.nogo').forEach(function(e){ e.classList.remove('nogo'); }); }
+function bubble(txt){ var old=document.querySelector('.bub'); if(old) old.remove(); if(!txt) return;
+  var b=document.createElement('div'); b.className='bub'; b.textContent=txt; $('boardWrap').appendChild(b); }
 function setNext(on){ var b=$('btnNext'); b.disabled=!on; b.textContent=L.daily?'Done':(SI===L.steps.length-1?'Finish':'Next'); }
 function next(){ if($('btnNext').disabled) return; if(SI<L.steps.length-1){ SI++; showStep(); window.scrollTo(0,0); return; }
   if(L.daily){ var solved=!P.usedShow; try{ localStorage.setItem('daily_'+L.day, solved?'solved':'seen'); }catch(e){}
     $('stepArea').classList.add('hidden'); $('doneArea').classList.remove('hidden'); $('dots').innerHTML='';
     $('doneTitle').textContent=solved?'Solved':'Now you know it';
-    $('doneText').textContent=(solved?'You found the engine\'s move. ':'')+'A new position is ready every day. Try a game and use what you saw.';
+    $('doneText').textContent='New position tomorrow'; if(solved&&NB.fx.win) NB.fx.win();
     $('doneNext').textContent='Play a game'; return; }
   markDone(L.id); var T=LESSONS[GAME], more=LI<T.lessons.length-1;
   $('stepArea').classList.add('hidden'); $('doneArea').classList.remove('hidden'); $('dots').innerHTML='';
   $('doneTitle').textContent='Lesson '+(LI+1)+' done';
-  $('doneText').textContent=more?'Next up: '+T.lessons[LI+1].t+'.':'You know all the rules now. The best way to learn more is to play: start with the Easy engine, then review your game to see your mistakes.';
-  $('doneNext').textContent=more?'Next lesson':'Play the Easy engine';
+  $('doneText').textContent=more?'':'You know the rules. Now play.';
+  $('doneNext').textContent=more?'Next: '+T.lessons[LI+1].t:'Play the Easy computer'; if(NB.fx.win) NB.fx.win();
 }
 $('btnNext').addEventListener('click',next);
 $('btnPrev').addEventListener('click',function(){ if(SI>0){ SI--; showStep(); } });
 $('btnReset').addEventListener('click',resetPractice);
-$('btnShow').addEventListener('click',showMe);
+$('btnShow').addEventListener('click',function(){ if(P&&P.mode==='demo') runDemo(); else showMe(); });
 $('backToList').addEventListener('click',function(){ if(L&&L.daily){ location.href='home.html'; return; } showList(); });
 $('doneList').addEventListener('click',function(){ if(L&&L.daily){ location.href='home.html'; return; } showList(); });
 $('doneNext').addEventListener('click',function(){ if(L&&L.daily){ location.href='play.html'; return; } var T=LESSONS[GAME]; if(LI<T.lessons.length-1) openLesson(LI+1);
@@ -606,11 +677,10 @@ function todayIndex(n){ var d=new Date(); return Math.floor(Date.UTC(d.getFullYe
 function openDaily(){ GAME='narde'; buildBoard();
   fetch('puzzles.json').then(function(r){ return r.json(); }).then(function(j){ var list=j.puzzles, k=todayIndex(list.length), pz=list[k], d=new Date();
     var day=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
-    L={ daily:true, day:day, id:'daily', t:'Daily position', steps:[{ t:'Find the best move', board:{pts:pz.pts,offW:pz.offW,offB:pz.offB}, dice:pz.dice, headLimit:pz.hl, nums:true,
-      x:'<p>You are light and rolled <b>'+pz.dice[0]+'-'+pz.dice[1]+'</b>. One move is clearly best. Tap a checker, then a glowing point.</p>',
-      play:{ task:null, goal:function(bd){ return pz.ok.indexOf(bd.pts.join(',')+'|'+bd.off[WHITE]+'|'+bd.off[BLACK])>=0; },
-        good:'That\'s the engine\'s move.', bad:'Not the best move here. Try again, or tap Show me.' } }] };
-    LI=0; SI=0; document.body.classList.add('lesson'); $('listView').classList.add('hidden'); $('lessonView').classList.remove('hidden');
+    L={ daily:true, day:day, id:'daily', t:'Daily position', steps:[{ c:'Find the best move', sub:'You are light. One move is clearly best.', board:{pts:pz.pts,offW:pz.offW,offB:pz.offB}, dice:pz.dice, headLimit:pz.hl, nums:true,
+      play:{ goal:function(bd){ return pz.ok.indexOf(bd.pts.join(',')+'|'+bd.off[WHITE]+'|'+bd.off[BLACK])>=0; },
+        good:'That\'s the best move', bad:'Not the best. Try again' } }] };
+    LI=0; SI=0; document.body.classList.add('inlesson'); $('listView').classList.add('hidden'); $('lessonView').classList.remove('hidden');
     $('stepArea').classList.remove('hidden'); $('doneArea').classList.add('hidden');
     $('lvOv').textContent='Position '+(k+1)+' of '+list.length; $('lvTitle').textContent='Daily position'; showStep(); })
   .catch(function(e){ console.log('daily failed: '+(e&&e.message)); showList(); }); }
