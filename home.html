@@ -41,6 +41,7 @@
   .gr .dl{font-size:12.5px;font-weight:700;color:var(--muted)}
   .secrow{display:flex;justify-content:space-between;align-items:baseline}
   .secrow a{font-size:13px;font-weight:700;color:var(--accent-text);text-decoration:none}
+  .gseg button{transition:background-color .15s,color .15s}
 </style>
 </head>
 <body>
@@ -137,8 +138,8 @@ function draw(){
   // recent games
   var rows=mine.slice(0,3); $('recentBox').classList.toggle('hidden',!rows.length);
   $('recent').innerHTML=rows.map(function(g,i){ var w=g.result==='win', d=g.rating_delta?(g.rating_delta>0?'+'+g.rating_delta:g.rating_delta):'';
-    var who=g.opponent?esc(g.opponent):'Computer', extra=g.is_mars?(GAME==='bg'?' · gammon':' · mars'):'';
-    var href=(i===0&&!g.opponent)?(GAME==='bg'?'bg_review.html':'review.html'):'profile.html';
+    var pc=!g.opponent||/^(Narde|Backgammon) Engine/.test(g.opponent), who=pc?'Computer':esc(g.opponent), extra=g.is_mars?(GAME==='bg'?' · gammon':' · mars'):'';
+    var href=(i===0&&pc)?(GAME==='bg'?'bg_review.html':'review.html'):'profile.html';
     return '<a class="gr" href="'+href+'"><span class="res '+(w?'w':'l')+'">'+(w?'Won':'Lost')+'</span><span class="o">'+who+extra+'</span><span class="dl tnum">'+d+'</span>'+UI.icon('chev','chev')+'</a>'; }).join('');
 }
 document.querySelectorAll('.gseg button').forEach(function(b){ b.addEventListener('click',function(){ GAME=b.dataset.g; try{ localStorage.setItem('home_game',GAME); }catch(e){} draw(); }); });

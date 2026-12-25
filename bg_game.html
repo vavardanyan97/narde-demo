@@ -218,7 +218,7 @@
   .pt.top.lastto::before,.pt.top.lastfrom::before{top:-6px}
   .pt.bot.lastto::before,.pt.bot.lastfrom::before{bottom:-6px}
 </style>
-<link rel="stylesheet" href="board.css">
+<link rel="stylesheet" href="board.css?v=2">
 </head>
 <body data-nums>
 <div class="app">
@@ -293,22 +293,10 @@
   </div>
 </div>
 
-<!-- ===================== OPENING ROLL ===================== -->
-<div class="overlay" id="openOverlay">
-  <div class="modal openmodal">
-    <div class="openttl">Opening roll</div>
-    <div class="opensub">Higher die goes first</div>
-    <div class="openrow">
-      <div class="openside" id="openSideYou"><div class="opennm">You</div><div class="opendice" id="openDieYou"></div></div>
-      <div class="openvs">vs</div>
-      <div class="openside" id="openSideEng"><div class="opennm">Computer</div><div class="opendice" id="openDieEng"></div></div>
-    </div>
-    <div class="openresult" id="openResult">…</div>
-  </div>
-</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-<script src="board.js"></script>
+<script src="board.js?v=2"></script>
+<script src="motion.js"></script>
 <script src="bg_engine.js?v=3"></script>
 <script>
 "use strict";
@@ -399,7 +387,7 @@ function render(){
     if(n>0){ var cls=ct.w?'w':'b', sel=ct.w&&G.selected===p, glow=ct.w&&src[p], step=n>6?Math.max(4,60/(n-1)):10.5;
       for(var k=0;k<n;k++){ var c=document.createElement('div'); c.className='chk '+cls; c.style[isTop?'top':'bottom']=(k*step)+'px';
         var tip=k===n-1; c.style.zIndex=tip?30:(k+1);
-        if(tip&&sel){ c.style.transform='translateX(-50%) translateY('+(isTop?7:-7)+'px)'; c.style.boxShadow='0 0 0 2.5px #46ac79,0 6px 12px rgba(0,0,0,.55)'; c.style.zIndex=40; }
+        if(tip&&sel){ c.classList.add('sel'); }
         else if(tip&&glow){ c.classList.add('glow'); c.style.zIndex=35; }
         if(tip&&n>=2){ var lab=document.createElement('span'); lab.className='lab'; lab.textContent=n; c.appendChild(lab); }
         cell.appendChild(c); } } }
@@ -408,9 +396,8 @@ function render(){
     if(k===0&&n>1) d.textContent=n; el.appendChild(d); } }
   bar(document.getElementById('barTop'),'b',G.board.c[ENG][24],false,false);
   bar(document.getElementById('barBot'),'w',G.board.c[YOU][24],!!src[24],G.selected===24);
-  var lt={}, lf={}; if(G.lastBot && G.turn===YOU && !G.prefix.length) G.lastBot.forEach(function(m){ if(m.from<24){ var fp=23-m.from; if(lt[fp]) lt[fp]--; else lf[fp]=1; }
-    if(m.to>=0){ var tp=23-m.to; lt[tp]=(lt[tp]||0)+1; } });
-  for(var q2=0;q2<24;q2++){ cellEls[q2].el.classList.toggle('lastto',!!lt[q2]); cellEls[q2].el.classList.toggle('lastfrom',!!lf[q2]&&!lt[q2]); }
+  // the computer's last move stays lit until you start yours
+  NB.fx.last(document.getElementById('board'), (G.turn===YOU && !G.prefix.length && !gameOver && G.lastBot) ? {moves:flights(ENG,G.lastBot), key:G.log.length} : null);
   setPip('youPip',BG.pip(G.board,YOU)); setPip('oppPip',BG.pip(G.board,ENG));
   document.getElementById('whiteOff').textContent=BG.off(G.board,YOU)+'/15';
   document.getElementById('blackOff').textContent=BG.off(G.board,ENG)+'/15';
@@ -434,8 +421,8 @@ function updatePill(){ var p=document.getElementById('turnpill'), l=document.get
   if(G.turn===ENG){ p.classList.add('engine'); l.textContent=h||"Computer’s turn"; }
   else { p.classList.remove('engine');
     if(h) l.textContent=h;
-    else if(!G.dice) l.textContent="Your turn";
-    else { var left=G.maxLen-G.prefix.length; l.textContent=(G.board.c[YOU][24]&&G.selected===null?"Enter from the bar first":(G.selected===null?"Tap a glowing checker":"Tap where it goes"))+" · "+left+" left"; } }
+    else if(!G.dice||G.animating||!G.maxLen) l.textContent="Your turn";
+    else { var left=G.maxLen-G.prefix.length; l.textContent=(G.board.c[YOU][24]&&G.selected===null?"Bring your hit checker in":(G.selected===null?"Tap a glowing checker":"Tap where it goes"))+" · "+left+" left"; } }
   document.getElementById('oppbar').classList.toggle('active',G.turn===ENG); document.getElementById('youbar').classList.toggle('active',G.turn===YOU); }
 
 /* ================= DICE ================= */
@@ -446,13 +433,20 @@ function buildDie(val,used,rolling){ var die=document.createElement('div'); die.
 function renderDiceValues(vals,used,rolling){ var el=document.getElementById('dicebox'); if(!el) return; el.innerHTML=''; for(var d=0;d<vals.length;d++) el.appendChild(buildDie(vals[d],d<used,rolling)); }
 function renderDice(){ var el=document.getElementById('dicebox'); if(!el) return; el.innerHTML=''; if(!G.dice) return;
   var vals=G.dice[0]===G.dice[1]?[G.dice[0],G.dice[0],G.dice[0],G.dice[0]]:[G.dice[0],G.dice[1]], rem={};
-  if(G.turn===YOU) G.prefix.forEach(function(s){ rem[s.die]=(rem[s.die]||0)+1; });
-  for(var d=0;d<vals.length;d++){ var v=vals[d], u=false; if(rem[v]>0){ u=true; rem[v]--; } el.appendChild(buildDie(v,u,false)); } }
+  (G.turn===YOU?G.prefix:(G.botDone||[])).forEach(function(s){ rem[s.die]=(rem[s.die]||0)+1; });
+  for(var d=0;d<vals.length;d++){ var v=vals[d], u=false; if(rem[v]>0){ u=true; rem[v]--; } el.appendChild(buildDie(v,u,false)); }
+  NB.fx.dress(el,diceLook()); }
+/* the dice tumble in from the side of the player who rolls (motion.js) */
 function animateRoll(done){ G.animating=true; var dl=document.getElementById('dicelayer'); if(dl) dl.style.display='block';
   var ub=document.getElementById('undoBtn'); if(ub) ub.style.display='none';
-  var i=0; liveInterval(function(iv){ renderDiceValues([rnd6(),rnd6()],0,true); if(++i>=10){ clearInterval(iv); G.animating=false; renderDice(); done(); } },60); }
+  var g=GEN; NB.fx.roll(document.getElementById('dicebox'), G.dice, diceLook(), function(){ if(g!==GEN) return; G.animating=false; renderDice(); done(); }); }
+function diceLook(){ return G.turn===YOU?{cls:'w',opp:false}:{cls:'b',opp:true}; }
+/* the moves as flights between points, the bar and the trays, for motion.js */
+function flights(s,moves){ var you=s===YOU, bar=document.getElementById(you?'barBot':'barTop'), other=document.getElementById(you?'barTop':'barBot');
+  function at(i){ return i===24?bar:cellEls[you?i:23-i].el; }
+  return moves.map(function(m){ return { cls:you?'w':'b', from:at(m.from), to:m.to<0?document.getElementById(you?'trayW':'trayB'):at(m.to), hitBar:m.hit?other:null }; }); }
 function updateBoardControls(){ var dl=document.getElementById('dicelayer'); if(dl) dl.style.display=(G.dice&&!gameOver)?'block':'none';
-  var ub=document.getElementById('undoBtn'); if(ub) ub.style.display=(G.turn===YOU&&G.dice&&!gameOver)?'flex':'none'; renderDice(); }
+  var ub=document.getElementById('undoBtn'); if(ub) ub.style.display=(G.turn===YOU&&G.dice&&!gameOver&&!G.animating)?'flex':'none'; renderDice(); }
 function maybeAutoRoll(){ if(G.turn===YOU&&!G.dice&&!gameOver&&!G.animating) onRoll(); }
 
 /* ================= INTERACTION ================= */
@@ -462,31 +456,34 @@ function nextSubs(){ var k=G.prefix.length, out=[], seen={}; consistentSeqs().fo
 function isSource(idx){ return nextSubs().some(function(s){ return s.from===idx; }); }
 function handleTap(idx){
   if(G.turn!==YOU||!G.dice||!G.seqs.length||G.animating) return;
-  if(G.selected===null){ if(isSource(idx)){ G.selected=idx; render(); } return; }
+  if(G.selected===null){ if(isSource(idx)){ G.selected=idx; render(); return; }
+    // with a checker on the bar only that one can move, so a tap on a point it can reach brings it in
+    if(G.board.c[YOU][24]&&idx<24){ G.selected=24; var d=computeDests()['r'+idx]; G.selected=null; if(d) doChain(d.chain); } return; }
   if(idx===G.selected){ G.selected=null; render(); return; }
   var e=idx<24&&G._destMap&&G._destMap['r'+idx]; if(e){ doChain(e.chain); return; }
   if(isSource(idx)){ G.selected=idx; render(); } }
 function onTrayTap(){ if(G.turn!==YOU||G.selected===null||G.animating) return; var e=G._destMap&&G._destMap.off; if(e) doChain(e.chain); }
-function doChain(chain){ chain.forEach(function(m){ G.board=BG.applySub(G.board,YOU,m); G.prefix.push(m); if(m.hit) flashCell(m.to); });
-  G.selected=null; render();
+function doChain(chain,drop){ chain.forEach(function(m){ G.board=BG.applySub(G.board,YOU,m); G.prefix.push(m); });
+  G.selected=null; render(); NB.fx.play(flights(YOU,chain),{drop:drop});
   if(BG.result(G.board,YOU)){ logTurn(YOU,G.dice,G.prefix); return endGame(YOU); }
-  if(G.prefix.length>=G.maxLen){ logTurn(YOU,G.dice,G.prefix); finishHumanTurn(); } }
+  if(G.prefix.length>=G.maxLen){ logTurn(YOU,G.dice,G.prefix); ECLK.finishTurn(); saveTurnOver(); restOfRoll(YOU,G.dice,G.prefix,finishHumanTurn); } }
 var drag=null;
 function onPointerDown(idx,ev){ if(G.turn!==YOU||!G.dice||G.animating||gameOver) return; drag={idx:idx,x0:ev.clientX,y0:ev.clientY,active:false,ghost:null}; }
 function onPointerMove(ev){ if(!drag) return;
-  if(!drag.active){ if(Math.abs(ev.clientX-drag.x0)+Math.abs(ev.clientY-drag.y0)<6) return; if(!isSource(drag.idx)){ drag=null; return; }
-    if(G.selected!==drag.idx){ G.selected=drag.idx; render(); } drag.active=true; var g=document.createElement('div'); g.className='dragchk w'; document.body.appendChild(g); drag.ghost=g; }
-  drag.ghost.style.left=ev.clientX+'px'; drag.ghost.style.top=ev.clientY+'px'; ev.preventDefault(); }
+  if(!drag.active){ if(Math.abs(ev.clientX-drag.x0)+Math.abs(ev.clientY-drag.y0)<8) return; if(!isSource(drag.idx)){ drag=null; return; }
+    if(G.selected!==drag.idx){ G.selected=drag.idx; render(); } var tip=document.querySelector('#board .chk');
+    drag.active=true; drag.ghost=NB.fx.grab('w',tip&&tip.offsetWidth,ev); document.body.classList.add('nb-drag'); }
+  drag.ghost.move(ev); ev.preventDefault(); }
+function endDrag(){ document.body.classList.remove('nb-drag'); }
 function onPointerUp(ev){ if(!drag) return;
-  if(drag.active){ if(drag.ghost) drag.ghost.remove(); var el=document.elementFromPoint(ev.clientX,ev.clientY);
-    var pt=el&&el.closest?el.closest('.pt'):null, tray=el&&el.closest?el.closest('#trayW'):null, done=false;
-    if(pt&&pt.dataset.phys!=null){ var e=G._destMap&&G._destMap['r'+(+pt.dataset.phys)]; if(e){ drag=null; doChain(e.chain); done=true; } }
-    else if(tray){ var eo=G._destMap&&G._destMap.off; if(eo){ drag=null; doChain(eo.chain); done=true; } }
-    if(!done){ drag=null; render(); } return; }
+  if(drag.active){ drag.ghost.move(ev); var at=drag.ghost.end(), from=drag.idx, map=G._destMap||{}, tray=document.getElementById('trayW'); drag=null; endDrag();
+    var hit=NB.fx.nearest(at,Object.keys(map).map(function(k){ return k==='off'?tray:cellEls[map[k].to].el; }));
+    if(hit){ var e=hit===tray?map.off:map['r'+(+hit.dataset.phys)]; if(e){ doChain(e.chain,at); return; } }
+    render(); NB.fx.back('w',at,from===24?document.getElementById('barBot'):cellEls[from].el); return; }
   var i=drag.idx; drag=null; handleTap(i); }
 document.addEventListener('pointermove',onPointerMove,{passive:false});
 document.addEventListener('pointerup',onPointerUp);
-document.addEventListener('pointercancel',function(){ if(drag&&drag.ghost) drag.ghost.remove(); drag=null; });
+document.addEventListener('pointercancel',function(){ if(drag&&drag.ghost) drag.ghost.remove(); drag=null; endDrag(); });
 
 /* ================= FLOW ================= */
 /* Every timer in the game flow runs through later(): restarting or ending a
@@ -498,43 +495,42 @@ function liveInterval(f,ms){ var g=GEN, iv=setInterval(function(){ if(g!==GEN){ 
 var G;
 function logTurn(s,dice,moves){ if(!G||!G.log) return; G.log.push({ p:s===YOU?'you':'engine', d:dice?dice.slice():[], m:(moves||[]).map(function(m){ return {f:m.from,t:m.to,d:m.die,h:m.hit?1:0}; }) }); }
 function newGame(){ clearProgress(); if(window.ECLK){ CLK=NB.clockMode(); ECLK.set(CLK); setMatchLabel(); } G={board:BG.initial(),turn:YOU,dice:null,seqs:[],prefix:[],selected:null,turnStart:null,maxLen:0,animating:false,log:[],flags:[]};
-  GEN++; gameOver=false; document.getElementById('overlay').classList.remove('show'); showThinking(false); render(); later(doOpeningRoll,450); }
+  GEN++; gameOver=false; document.getElementById('overlay').classList.remove('show'); showThinking(false); render(); later(doOpeningRoll,250); }
 /* Opening roll: each side rolls one die, ties re-roll; the higher side starts and plays those two dice. */
 function doOpeningRoll(){ var w,b; do{ w=rnd6(); b=rnd6(); }while(w===b); var starter=w>b?YOU:ENG;
   showOpening(w,b,starter,function(){ G.turn=starter; var dice=starter===YOU?[w,b]:[b,w]; if(starter===YOU) startHumanTurn(dice); else startBotTurn(dice); }); }
-function showOpening(youDie,engDie,starter,done){ var ov=document.getElementById('openOverlay'), dy=document.getElementById('openDieYou'), de=document.getElementById('openDieEng'),
-  sy=document.getElementById('openSideYou'), se=document.getElementById('openSideEng'); document.getElementById('openResult').textContent='…';
-  sy.classList.remove('win'); se.classList.remove('win'); ov.classList.add('show'); var i=0;
-  liveInterval(function(iv){ dy.innerHTML=''; dy.appendChild(buildDie(rnd6(),false,true)); de.innerHTML=''; de.appendChild(buildDie(rnd6(),false,true));
-    if(++i>=9){ clearInterval(iv); dy.innerHTML=''; dy.appendChild(buildDie(youDie,false,false)); de.innerHTML=''; de.appendChild(buildDie(engDie,false,false));
-      sy.classList.toggle('win',starter===YOU); se.classList.toggle('win',starter===ENG);
-      document.getElementById('openResult').textContent=starter===YOU?'You start with '+youDie+'-'+engDie:'Computer starts with '+engDie+'-'+youDie;
-      later(function(){ ov.classList.remove('show'); if(done) done(); },1600); } },70); }
+function showOpening(youDie,engDie,starter,done){ var g=GEN;
+  NB.fx.opening(document.querySelector('#board .field'), {me:youDie, opp:engDie, meCls:'w', oppName:'Computer'}, function(){ if(g===GEN && done) done(); }); }
 /* dice are saved the moment they are rolled, so reloading can't buy a better roll */
 function onRoll(){ if(G.turn!==YOU||G.dice||G.animating) return; var d=[rnd6(),rnd6()]; G.dice=d; saveProgress(); animateRoll(function(){ beginHumanMoves(d); }); }
+/* a roll that can't be played, or the rest of one: "No moves" over the dice, then play goes on by itself */
+function sayNoMoves(s,ms,next){ G.animating=true; render(); NB.fx.noMoves(document.getElementById('board'),s===YOU,ms); later(function(){ G.animating=false; next(); },ms); }
+function passTurn(s,dice,next){ sayNoMoves(s,NB.fx.pace.read,next); }
+function restOfRoll(s,dice,moves,next){ if(!NB.fx.leftOver(dice,moves.map(function(m){ return m.die; }))||BG.result(G.board,s)) return next(); sayNoMoves(s,NB.fx.pace.partRead,next); }
 function startHumanTurn(dice){ G.dice=dice; renderDice(); beginHumanMoves(dice); }
 function beginHumanMoves(dice){ G.prefix=[]; G.selected=null; G.turnStart=BG.clone(G.board);
   /* every legal move order, so each legal checker stays tappable after every partial move (BG.generate keeps one order per position) */
   G.seqs=BG.turns(G.board,YOU,dice[0],dice[1]); G.maxLen=G.seqs.length?G.seqs[0].moves.length:0;
-  if(!G.seqs.length){ logTurn(YOU,dice,[]); NB.say('No moves with '+dice[0]+'-'+dice[1]+'. Turn passes',1800); G.turn=ENG; G.dice=null; saveProgress(); G.dice=dice; render(); later(function(){ G.dice=null; startBotTurn(); },1300); return; }
-  // the bar checker is the only one that can move: select it for you
-  if(G.board.c[YOU][24]) G.selected=24;
+  if(!G.seqs.length){ logTurn(YOU,dice,[]); saveTurnOver(); passTurn(YOU,dice,function(){ G.turn=ENG; G.dice=null; saveProgress(); render(); later(startBotTurn,NB.fx.pace.before); }); return; }
   render(); ECLK.start(); }
-function onUndo(){ if(!G.turnStart) return; G.board=BG.clone(G.turnStart); G.prefix=[]; G.selected=G.board.c[YOU][24]?24:null; render(); }
+function onUndo(){ if(!G.turnStart||G.turn!==YOU) return; var back=flights(YOU,G.prefix).reverse().map(function(f){ return {cls:f.cls,from:f.to,to:f.from}; }); G.board=BG.clone(G.turnStart); G.prefix=[]; G.selected=null; render(); NB.fx.play(back,{gap:60}); }
 /* your finished move is saved before the engine answers, so reloading can't take it back */
-function finishHumanTurn(){ ECLK.finishTurn(); G.turn=ENG; G.dice=null; G.seqs=[]; G.prefix=[]; saveProgress(); render(); later(startBotTurn,450); }
-function startBotTurn(given){ var dice=given||[rnd6(),rnd6()]; G.dice=dice; G.lastBot=null; saveProgress(); showThinking(true);
-  var go=function(){ later(function(){ var chosen=chooseBotMove(G.board,ENG,dice); showThinking(false);
-      if(!chosen){ NB.say('Computer can’t move. Your turn',1800); logTurn(ENG,dice,[]); afterBot(); return; } logTurn(ENG,dice,chosen.moves); G.lastBot=chosen.moves; playBotSequence(chosen.moves,afterBot); },60); };
-  if(given){ renderDice(); go(); } else animateRoll(go); }
-function playBotSequence(moves,done){ G.animating=true; var i=0;
-  function step(){ if(i>=moves.length){ G.animating=false; done(); return; } var s=moves[i]; G.board=BG.applySub(G.board,ENG,s); render(); flashMove(s);
-    if(BG.result(G.board,ENG)){ G.animating=false; return endGame(ENG); } i++; later(step,600); }
-  later(step,300); }
-function flashMove(s){ if(s.to<0) return; var cell=cellEls[23-s.to].el; cell.classList.add('flash'); if(s.hit) cell.classList.add('hitflash');
-  setTimeout(function(){ cell.classList.remove('flash'); cell.classList.remove('hitflash'); },520); }
-function flashCell(phys){ var cell=cellEls[phys].el; cell.classList.add('hitflash'); setTimeout(function(){ cell.classList.remove('hitflash'); },520); }
-function afterBot(){ if(BG.result(G.board,ENG)) return endGame(ENG); G.turn=YOU; G.dice=null; G.seqs=[]; G.prefix=[]; saveProgress(); render(); later(maybeAutoRoll,600); }
+// your turn is over once it is played: save it so before "No moves" is shown, so leaving then can't take it back
+function saveTurnOver(){ if(BG.result(G.board,YOU)) return; var d=G.dice; G.turn=ENG; G.dice=null; saveProgress(); G.turn=YOU; G.dice=d; }
+function finishHumanTurn(){ ECLK.finishTurn(); G.turn=ENG; G.dice=null; G.seqs=[]; G.prefix=[]; saveProgress(); render(); later(startBotTurn,NB.fx.pace.before); }
+function startBotTurn(given){ var dice=given||[rnd6(),rnd6()]; G.dice=dice; G.lastBot=null; G.botDone=[]; saveProgress(); showThinking(true);
+  var go=function(){ var seen=Date.now(), think=NB.fx.pace.think(); later(function(){ var chosen=chooseBotMove(G.board,ENG,dice); later(function(){ showThinking(false);
+      if(!chosen){ logTurn(ENG,dice,[]); passTurn(ENG,dice,afterBot); return; } logTurn(ENG,dice,chosen.moves); G.lastBot=chosen.moves; playBotSequence(chosen.moves,function(){ restOfRoll(ENG,dice,chosen.moves,afterBot); }); },Math.max(0,think-(Date.now()-seen))); },60); };
+  if(given){ render(); go(); } else animateRoll(go); }
+/* the computer's turn, one checker after another */
+function playBotSequence(moves,done){ G.animating=true; var i=0, runs=NB.fx.groups(moves,function(a,b){ return a.to>=0 && a.to===b.from; });
+  function step(){ if(i>=runs.length){ G.animating=false; done(); return; } var run=runs[i], fl;
+    run.forEach(function(s){ G.board=BG.applySub(G.board,ENG,s); G.botDone.push(s); }); render();
+    fl=flights(ENG,run); var ms=NB.fx.play(fl,{slow:true,keep:true});
+    if(BG.result(G.board,ENG)){ G.animating=false; return endGame(ENG); }
+    later(step, ++i<runs.length?NB.fx.pace.next(ms,runs.length):NB.fx.pace.after(ms)); }
+  step(); }
+function afterBot(){ if(BG.result(G.board,ENG)) return endGame(ENG); G.turn=YOU; G.dice=null; G.seqs=[]; G.prefix=[]; saveProgress(); render(); later(maybeAutoRoll,NB.fx.pace.yours); }
 /* the game in progress is kept on this device after every roll and every move, until it is
    finished or resigned; a game with no moves yet isn't kept and can be dropped freely */
 var SAVE_KEY='bg_saved';
@@ -568,12 +564,12 @@ function endGame(winner,opts){ if(gameOver) return; gameOver=true; GEN++; clearP
   try{ var resign=!!(opts&&opts.resign), timeout=!!(opts&&opts.timeout), youWon=winner===YOU; G.endReason=timeout?'timeout':(resign?'resign':'bear_off');
     var pts=resign?resignPoints(G.board,1-winner):Math.abs(BG.result(G.board,winner));
     if(youWon) SCORE_YOU+=pts; else SCORE_ENG+=pts;
-    var matchOver=SCORE_YOU>=MATCH_TARGET||SCORE_ENG>=MATCH_TARGET, matchWon=SCORE_YOU>=MATCH_TARGET;
+    var single=MATCH_TARGET===1, matchOver=!single&&(SCORE_YOU>=MATCH_TARGET||SCORE_ENG>=MATCH_TARGET), matchWon=SCORE_YOU>=MATCH_TARGET;
     var kind=pts===3?'Backgammon':(pts===2?'Gammon':'');
     var t=document.getElementById('winTitle');
     t.textContent=matchOver?(matchWon?'Match won!':'Match lost'):youWon?(kind?kind+'!':'You won'):(timeout?'Out of time':resign?'You resigned':(kind?kind+'. You lost':'You lost'));
     t.style.color=(matchOver?matchWon:youWon)?'#7fdca8':'#e08079';
-    document.getElementById('ptsBadge').textContent='+'+pts;
+    document.getElementById('ptsBadge').textContent='+'+pts; document.querySelector('#overlay .emblem').className='emblem '+(youWon?'w':'b'); if(youWon) NB.fx.win();
     var txt=(timeout||resign)&&!youWon?(pts===3?'You had none off and a checker still back, so it’s a backgammon: 3 points to the computer.':pts===2?'You had none off, so it’s a gammon: 2 points to the computer.':'1 point to the computer.')
       :youWon?(pts===3?'The computer bore off none and had a checker still back: 3 points to you.':pts===2?'The computer bore off none: 2 points to you.':'1 point to you.')
       :(pts===3?'You bore off none and had a checker still back: 3 points to the computer.':pts===2?'You bore off none: 2 points to the computer.':'1 point to the computer.');
@@ -584,7 +580,7 @@ function endGame(winner,opts){ if(gameOver) return; gameOver=true; GEN++; clearP
     document.getElementById('rLabel').textContent=matchOver?(matchWon?'MATCH WON':'MATCH LOST'):(youWon?'GAME WON':'GAME LOST');
     document.getElementById('rAvaW').style.opacity=youWon?'1':'.65'; document.getElementById('rAvaB').style.opacity=youWon?'.65':'1';
     var sc=document.getElementById('score'); if(sc) sc.textContent=SCORE_YOU+' — '+SCORE_ENG;
-    var ab=document.getElementById('againBtn'); if(ab) ab.textContent=matchOver?'New match':'Next game';
+    var ab=document.getElementById('againBtn'); if(ab) ab.textContent=single?'Play again':matchOver?'New match':'Next game'; document.querySelector('#overlay .rscore').style.display=single?'none':'';
     saveResult(youWon,pts,resign);
     saveLog(youWon,pts,resign);
     try{ localStorage.setItem('bg_last_game',JSON.stringify({ log:G.log, youWon:youWon, points:pts, resign:resign, level:BOT_LEVEL, at:Date.now() })); }catch(e){}
@@ -604,7 +600,7 @@ buildBoard();
 var CLK=NB.clockMode(), ECLK=NB.engineClock(document.getElementById('youClock'), function(){ if(!gameOver) endGame(ENG,{resign:true,timeout:true}); });
 ECLK.set(CLK);
 function setMatchLabel(){ var m=document.getElementById('matchlbl'); var c=NB.clocks[CLK];
-  if(m) m.textContent='Backgammon · '+(MATCH_TARGET===1?'1 game':'First to '+MATCH_TARGET)+' · '+levelName(BOT_LEVEL)+(c?' · '+c.label:''); }
+  if(m) m.textContent=(MATCH_TARGET===1?'1 game':'First to '+MATCH_TARGET)+(c?' · '+c.label:' · '+levelName(BOT_LEVEL)); }
 document.getElementById('trayW').addEventListener('click',onTrayTap);
 document.getElementById('againBtn').addEventListener('click',nextGame);
 document.getElementById('undoBtn').addEventListener('click',onUndo);

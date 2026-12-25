@@ -24,10 +24,9 @@
   .tbtitle{flex:1;text-align:center;line-height:1.15}
   .ov{font-size:10.5px;font-weight:700;letter-spacing:.09em;color:var(--muted);text-transform:uppercase}
   .tbtitle .sc{font-size:15px;font-weight:800}
-  .seg{display:flex;gap:6px}
-  .seg button{flex:1;height:40px;border-radius:11px;border:1px solid var(--line);background:var(--surface2);
-    color:var(--text2);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
-  .seg button.on{background:rgba(70,172,121,.16);border-color:var(--accent);color:var(--accent-text)}
+  .seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:3px;gap:3px}
+  .seg button{flex:1;height:36px;border:none;border-radius:10px;background:none;color:var(--muted);font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;transition:background-color .15s,color .15s}
+  .seg button.on{background:var(--surface2);color:var(--text)}
 
   /* lesson list */
   .intro{margin:12px 0 12px}
@@ -155,7 +154,7 @@
   #listView{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
   @media (min-width:900px){ .nav{max-width:720px} }
 </style>
-<link rel="stylesheet" href="board.css">
+<link rel="stylesheet" href="board.css?v=2">
 </head>
 <body data-noplay>
 <div class="app">
@@ -225,7 +224,8 @@
   </div>
 </div>
 
-<script src="board.js"></script>
+<script src="board.js?v=2"></script>
+<script src="motion.js"></script>
 <script src="ui.js"></script>
 <script src="bg_engine.js?v=3"></script>
 <script>
@@ -544,6 +544,7 @@ function flash(phys){ var el=cells[phys].el; el.classList.add('flash'); setTimeo
 function play(m){ P.board=A().apply(P.board,m); P.prefix.push(m); P.selected=null;
   if(m.hit) fb('Hit! That checker goes to the bar.','ok'); else fb('');
   var left=P.max-P.prefix.length; render();
+  NB.fx.play([{cls:'w', from:m.from===24?$('barBot'):cells[m.from].el, to:m.to<0?$('trayW'):cells[m.to].el, hitBar:m.hit?$('barTop'):null}],{slow:P.showing});
   if(left<=0 || !nextSubs().length) finishPlay(); }
 function finishPlay(){ var st=L.steps[SI]; P.finished=true;
   if(st.play.goal(P.board,P.prefix)){ fb(st.play.good,'ok'); setNext(true); $('btnShow').classList.add('hidden'); }
