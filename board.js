@@ -72,7 +72,10 @@
   };
   var SW={ wood:['Wood','linear-gradient(90deg,#c99a5e 0 33%,#6e4124 33% 66%,#3a2716 66%)'],
            felt:['Felt','linear-gradient(90deg,#d8c59c 0 33%,#11301f 33% 66%,#1d4634 66%)'],
-           night:['Night','linear-gradient(90deg,#5d6a80 0 33%,#c4505a 33% 66%,#1c2029 66%)'] };
+           night:['Night','linear-gradient(90deg,#5d6a80 0 33%,#c4505a 33% 66%,#1c2029 66%)'],
+           walnut:['Walnut','linear-gradient(90deg,#ddb87f 0 33%,#5e2f1c 33% 66%,#8a5d3a 66%)'],
+           ararat:['Ararat','linear-gradient(90deg,#f0dcb0 0 33%,#97291f 33% 66%,#c99762 66%)'],
+           club:['Club','linear-gradient(90deg,#3f6386 0 33%,#cf7f55 33% 66%,#e4dac5 66%)'] };
   /* items: [{icon,label,onClick,danger,href}] ; adds board style and point numbers at the end */
   function menu(button, items){
     var wrap=document.createElement('div'); wrap.className='nbmenu'; wrap.setAttribute('role','dialog'); wrap.setAttribute('aria-label','Game menu');
@@ -97,7 +100,7 @@
   function styleSwatches(){ var box=document.createElement('div'); box.className='nbswatches';
     THEMES.forEach(function(t){ var b=document.createElement('button'); b.className='nbsw'+(theme()===t?' on':''); b.type='button';
       b.innerHTML='<i style="background:'+SW[t][1]+'"></i><span></span>'; b.querySelector('span').textContent=SW[t][0];
-      b.addEventListener('click',function(){ set(KEY_T,t); applyTheme(); box.querySelectorAll('.nbsw').forEach(function(x){ x.classList.toggle('on',x===b); }); });
+      b.addEventListener('click',function(){ set(KEY_T,t); applyTheme(); fit(); box.querySelectorAll('.nbsw').forEach(function(x){ x.classList.toggle('on',x===b); }); });
       box.appendChild(b); }); return box; }
   function numbersToggle(){ var b=document.createElement('button'); b.type='button'; b.className='nbtoggle'+(get(KEY_N,'0')==='1'?' on':'');
     b.innerHTML='<span>Point numbers</span><span class="sw"></span>'; b.setAttribute('role','switch'); b.setAttribute('aria-checked',get(KEY_N,'0')==='1'?'true':'false');
