@@ -400,6 +400,7 @@ function render(){
     if(m.to>=0){ var tp=23-m.to; lt[tp]=(lt[tp]||0)+1; } });
   for(var q2=0;q2<24;q2++){ cellEls[q2].el.classList.toggle('lastto',!!lt[q2]); cellEls[q2].el.classList.toggle('lastfrom',!!lf[q2]&&!lt[q2]); }
   NB.fx.last(document.getElementById('board'), (G.turn===YOU && !G.prefix.length && !gameOver && lastRoll()) ? {moves:flights(ENG,G.lastBot||[]), dice:lastRoll(), cls:'b', key:G.log.length} : null);
+  document.getElementById('board').classList.toggle('frombar', G.turn===YOU && G.selected===24);   // the bar is picked for you, so the last move stays bright
   setPip('youPip',BG.pip(G.board,YOU)); setPip('oppPip',BG.pip(G.board,ENG));
   document.getElementById('whiteOff').textContent=BG.off(G.board,YOU)+'/15';
   document.getElementById('blackOff').textContent=BG.off(G.board,ENG)+'/15';

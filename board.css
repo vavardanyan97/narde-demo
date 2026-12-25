@@ -154,7 +154,7 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 .lastmove .lm-from{fill:none;stroke:var(--b-last);stroke-width:2;stroke-dasharray:4 3.5}
 .board .pt.lastfrom::after{display:none}
 .board .lastroll{position:absolute;transform:translate(-50%,-50%) scale(.84);display:flex;gap:7px;pointer-events:none;z-index:38}
-.board.picking .lastmove{opacity:.38}
+.board.picking:not(.frombar) .lastmove{opacity:.38}
 .board.picking .pt.lastto .tri,.board.picking .pt.lastfrom .tri{filter:none}
 
 /* the bar runs through the middle in one piece */
