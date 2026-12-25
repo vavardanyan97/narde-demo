@@ -61,3 +61,9 @@ a.card:active,button.card:active{transform:scale(.99)}
 .nav a.on{color:var(--accent-text)}
 .nav svg{width:23px;height:23px}
 @media (min-width:900px){ .tab-app{max-width:720px} .nav{max-width:720px} }
+
+/* pages: the tab bar stays still while the page behind it changes */
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.15s}
+.nav{view-transition-name:nav}
+@media (prefers-reduced-motion:reduce){ @view-transition{navigation:none} .btn,a.card,button.card{transition:none} }

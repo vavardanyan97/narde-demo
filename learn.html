@@ -155,7 +155,7 @@
   #listView{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
   @media (min-width:900px){ .nav{max-width:720px} }
 </style>
-<link rel="stylesheet" href="board.css">
+<link rel="stylesheet" href="board.css?v=2">
 </head>
 <body data-noplay>
 <div class="app">
@@ -225,7 +225,8 @@
   </div>
 </div>
 
-<script src="board.js"></script>
+<script src="board.js?v=2"></script>
+<script src="motion.js"></script>
 <script src="ui.js"></script>
 <script src="bg_engine.js?v=2"></script>
 <script>
@@ -544,6 +545,7 @@ function flash(phys){ var el=cells[phys].el; el.classList.add('flash'); setTimeo
 function play(m){ P.board=A().apply(P.board,m); P.prefix.push(m); P.selected=null;
   if(m.hit) fb('Hit! That checker goes to the bar.','ok'); else fb('');
   var left=P.max-P.prefix.length; render();
+  NB.fx.play([{cls:'w', from:m.from===24?$('barBot'):cells[m.from].el, to:m.to<0?$('trayW'):cells[m.to].el, hitBar:m.hit?$('barTop'):null}],{slow:P.showing});
   if(left<=0 || !nextSubs().length) finishPlay(); }
 function finishPlay(){ var st=L.steps[SI]; P.finished=true;
   if(st.play.goal(P.board,P.prefix)){ fb(st.play.good,'ok'); setNext(true); $('btnShow').classList.add('hidden'); }

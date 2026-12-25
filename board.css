@@ -120,3 +120,129 @@ body[data-nums] .board{padding-top:11px!important;padding-bottom:11px!important}
 /* the clock against the computer (game.html, bg_game.html) */
 .clock.eclock.low{background:#d6584f!important;border-color:#d6584f!important;color:#fff!important}
 .clock.eclock[hidden]{display:none!important}
+
+/* ===================== board, second pass (Dec 25) ===================== */
+/* checkers have a turned groove, so a stack reads as separate pieces */
+.board .chk.w,.board .barchk.w,.dragchk.w,.flychk.w{background:radial-gradient(circle at 50% 50%,transparent 50%,rgba(94,72,34,.2) 52% 57%,transparent 60%),radial-gradient(circle at 36% 30%,var(--c-w-a),var(--c-w-b) 80%)!important}
+.board .chk.b,.board .barchk.b,.dragchk.b,.flychk.b{background:radial-gradient(circle at 50% 50%,transparent 50%,rgba(255,255,255,.1) 52% 57%,transparent 60%),radial-gradient(circle at 36% 30%,var(--c-b-a),var(--c-b-b) 82%)!important}
+.nbhide{visibility:hidden}
+@media (max-width:480px){
+  body.nb-play .app{padding-left:7px!important;padding-right:7px!important}
+  body.nb-play .topbar,body.nb-play .strip{padding-left:5px!important;padding-right:5px!important}
+  body.nb-play .board{gap:5px!important}
+  body.nb-play .traycol{width:31px!important;flex-basis:31px!important}
+  body.nb-play .bar{width:24px!important;flex-basis:24px!important}
+}
+/* the checker you picked up: bigger, never off the board */
+.board .chk.sel{transform:translateX(-50%) scale(1.14)!important;z-index:44!important}
+body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
+/* where it can go: the whole point lights up, not only a thin ring */
+.board .pt.dest .tri{background:color-mix(in srgb,var(--b-mark) 62%,var(--b-field))!important;opacity:1}
+.board .marker{border-width:2.5px!important;background:color-mix(in srgb,var(--b-mark) 48%,transparent)!important;z-index:43!important}
+@keyframes ndpulse{0%,100%{opacity:.82;transform:translateX(-50%) scale(.94)}50%{opacity:1;transform:translateX(-50%) scale(1.04)}}
+/* while you choose, the other side's last move steps back */
+.board.picking .pt.lastfrom::after{opacity:0}
+.board.picking .pt.lastto .tri,.board.picking .pt.lastfrom .tri{filter:none}
+.board.picking .pt.lastto .chk.nbtip:not(.sel){box-shadow:0 2px 3px rgba(0,0,0,.45)!important}
+
+/* borne-off checkers lie in the tray */
+.board .traycell{position:relative;overflow:hidden;justify-content:center;transition:border-color .15s}
+.board .traycell .slabs{position:absolute;left:4px;right:4px;top:5px;bottom:22px;display:flex;flex-direction:column;gap:1.5px}
+.board .traycell .slab{display:block;flex:0 1 7px;min-height:2px;border-radius:2.5px;box-shadow:0 1px 1px rgba(0,0,0,.45)}
+.board .slabs.w .slab{background:linear-gradient(180deg,var(--c-w-a),var(--c-w-b))}
+.board .slabs.b .slab{background:linear-gradient(180deg,var(--c-b-a),var(--c-b-b));border:.5px solid rgba(255,255,255,.14)}
+.board .traycell.has .disc,.board .traycell.has .bdisc{visibility:hidden}
+.board .traycell.has .traylab{position:absolute;bottom:5px;left:0;right:0;text-align:center;font-size:10.5px}
+.board .traycell.canoff{border-color:var(--b-mark)!important;box-shadow:inset 0 0 0 1.5px var(--b-mark),inset 0 0 18px color-mix(in srgb,var(--b-mark) 45%,transparent)!important}
+
+/* dice: yours on your right, the other side's on theirs, each in the colour of its checkers */
+.board .dicelayer{left:calc(75% + 6px);pointer-events:none;z-index:38}
+.board .dicelayer.opp{left:calc(25% - 6px)}
+.board .dicebox{--die:clamp(34px,calc(var(--chk,22px)*1.2),62px);background:none;padding:0;gap:9px;-webkit-backdrop-filter:none;backdrop-filter:none;perspective:420px}
+.board .dicebox.four{display:grid;grid-template-columns:repeat(2,auto);gap:6px;--die:clamp(31px,calc(var(--chk,22px)*1.1),54px)}
+.board .dicebox.four .die{width:var(--die)!important;height:var(--die)!important}
+.board .die.b{background:linear-gradient(155deg,var(--c-b-a),var(--c-b-b))!important;border-color:var(--c-b-rim)!important;box-shadow:0 4px 10px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.18)!important}
+.board .die.b .pip{background:var(--c-b-ink)!important}
+.board .die.used{opacity:.32;transition:opacity .15s}
+.cubewrap{width:var(--die);height:var(--die);perspective:420px}
+.cube{position:relative;width:100%;height:100%;transform-style:preserve-3d;will-change:transform;--ink:#28261f;--fa:#f6efdf;--fb:#e2d6bb;--rim:#cabf9d}
+.cube.b{--ink:var(--c-b-ink);--fa:var(--c-b-a);--fb:var(--c-b-b);--rim:var(--c-b-rim)}
+.cube .f{position:absolute;inset:0;border-radius:17%;border:1px solid var(--rim);backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  --p:radial-gradient(circle,var(--ink) 0 62%,transparent 68%);--bg:linear-gradient(155deg,var(--fa),var(--fb))}
+.cube .f1{transform:translateZ(calc(var(--die)/2));background:var(--p) 50% 50%/17% 17% no-repeat,var(--bg)}
+.cube .f6{transform:rotateY(180deg) translateZ(calc(var(--die)/2));background:var(--p) 24% 24%/17% 17% no-repeat,var(--p) 24% 50%/17% 17% no-repeat,var(--p) 24% 76%/17% 17% no-repeat,var(--p) 76% 24%/17% 17% no-repeat,var(--p) 76% 50%/17% 17% no-repeat,var(--p) 76% 76%/17% 17% no-repeat,var(--bg)}
+.cube .f3{transform:rotateY(90deg) translateZ(calc(var(--die)/2));background:var(--p) 24% 24%/17% 17% no-repeat,var(--p) 50% 50%/17% 17% no-repeat,var(--p) 76% 76%/17% 17% no-repeat,var(--bg)}
+.cube .f4{transform:rotateY(-90deg) translateZ(calc(var(--die)/2));background:var(--p) 24% 24%/17% 17% no-repeat,var(--p) 24% 76%/17% 17% no-repeat,var(--p) 76% 24%/17% 17% no-repeat,var(--p) 76% 76%/17% 17% no-repeat,var(--bg)}
+.cube .f2{transform:rotateX(90deg) translateZ(calc(var(--die)/2));background:var(--p) 24% 24%/17% 17% no-repeat,var(--p) 76% 76%/17% 17% no-repeat,var(--bg)}
+.cube .f5{transform:rotateX(-90deg) translateZ(calc(var(--die)/2));background:var(--p) 24% 24%/17% 17% no-repeat,var(--p) 24% 76%/17% 17% no-repeat,var(--p) 50% 50%/17% 17% no-repeat,var(--p) 76% 24%/17% 17% no-repeat,var(--p) 76% 76%/17% 17% no-repeat,var(--bg)}
+
+/* the opening roll, on the board */
+.board.opening .dicelayer{visibility:hidden}
+.openroll{position:absolute;inset:0;z-index:39;pointer-events:none;--die:46px;transition:opacity .15s}
+.openroll.out{opacity:0}
+.openroll .os{position:absolute;top:50%;left:calc(75% + 6px);transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:8px;transition:opacity .2s}
+.openroll .os.opp{left:calc(25% - 6px)}
+.openroll .od{transition:transform .2s;perspective:420px}
+.openroll .die{width:46px!important;height:46px!important}
+.openroll b{font:800 12.5px/1 Manrope,system-ui,sans-serif;color:#f1efe9;background:rgba(0,0,0,.5);padding:5px 9px;border-radius:99px;white-space:nowrap}
+.openroll .win .od{transform:scale(1.16)}
+.openroll .win b{background:var(--accent,#46ac79);color:#0e1411}
+.openroll .lose{opacity:.5}
+
+/* moving pieces live on their own layer over the page */
+.nbfx{position:fixed;inset:0;pointer-events:none;z-index:80;overflow:hidden}
+.flychk{position:absolute;left:0;top:0;border-radius:50%;will-change:transform;box-shadow:0 7px 14px rgba(0,0,0,.5)}
+.flychk.w{border:1px solid var(--c-w-rim)}.flychk.b{border:1px solid var(--c-b-rim)}
+.dragchk{position:fixed;left:0!important;top:0!important;transform:none;will-change:transform;box-shadow:0 12px 22px rgba(0,0,0,.55),0 0 0 2.5px #7fdca8!important}
+.nbwin{position:fixed;inset:0;width:100%;height:100%;z-index:120;pointer-events:none}
+
+/* whose turn it is: colours change softly, and your turn gives the line one small beat */
+.strip .av,.strip .clock{transition:background-color .2s,color .2s,border-color .2s,box-shadow .2s}
+.turnpill{transition:background-color .2s,border-color .2s}
+.turnpill:not(.engine){animation:nbturn .32s ease-out}
+@keyframes nbturn{0%{transform:scale(.94)}55%{transform:scale(1.05)}100%{transform:scale(1)}}
+
+/* clocks */
+.clock{position:relative;overflow:hidden}
+.clock::after{content:"";position:absolute;left:0;bottom:0;width:100%;height:3px;background:#0e1411;opacity:.55;transform-origin:0 50%;transform:scaleX(var(--left,0));transition:transform .5s linear}
+.strip.active .clock.spare{background:#e3a83f;border-color:#e3a83f;color:#1d1608;box-shadow:none}
+.strip.active .clock.low{background:#d6584f!important;border-color:#d6584f!important;color:#fff!important;animation:nbbeat 1s ease-in-out infinite}
+@keyframes nbbeat{0%,100%{transform:scale(1)}18%{transform:scale(1.07)}40%{transform:scale(1)}}
+/* the pip count is information, not a clock: it stays quiet when a clock is running next to it */
+.strip.active .clock.eclock:not([hidden]) + .clock{background:#23252b;color:#cfd0d6;border-color:rgba(255,255,255,.06);box-shadow:none}
+
+/* how the game ended: a sheet from the bottom, with the final board still in view */
+.overlay{background:rgba(8,9,12,.5)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.overlay.show{animation:nbfade .22s ease-out .4s both}
+.overlay.show .modal{animation:nbrise .34s cubic-bezier(.2,.8,.3,1) .4s both}
+@keyframes nbfade{from{opacity:0}to{opacity:1}}
+@keyframes nbrise{from{transform:translateY(46px)}to{transform:none}}
+.modal{padding:20px 20px 18px!important}
+.modal .rhead{font-size:28px!important;margin-bottom:3px!important}
+.modal .rsub{margin-bottom:14px!important}
+.modal .rscore{margin-bottom:14px!important}
+.emblem{width:56px!important;height:56px!important;border-radius:50%!important;margin-bottom:10px!important}
+.emblem.w{background:radial-gradient(circle at 50% 50%,transparent 50%,rgba(94,72,34,.2) 52% 57%,transparent 60%),radial-gradient(circle at 36% 30%,var(--c-w-a),var(--c-w-b) 80%)!important;box-shadow:0 0 0 3px rgba(70,172,121,.55),0 10px 26px rgba(0,0,0,.45)!important}
+.emblem.b{background:radial-gradient(circle at 50% 50%,transparent 50%,rgba(255,255,255,.12) 52% 57%,transparent 60%),radial-gradient(circle at 36% 30%,var(--c-b-a),var(--c-b-b) 82%)!important;box-shadow:0 10px 26px rgba(0,0,0,.45)!important}
+.emblem.w .ediamond,.emblem.b .ediamond{display:none}
+.emblem .pbadge{top:-6px;right:-16px}
+@media (max-width:600px){
+  .overlay{align-items:flex-end!important;padding:0 8px calc(8px + env(safe-area-inset-bottom))!important}
+  .overlay .modal{max-width:none!important}
+}
+/* menus and questions open from where they are, quickly */
+.nbmenu{backdrop-filter:none;-webkit-backdrop-filter:none}
+.nbmenu.show{animation:nbfade .14s ease-out}
+.nbmenu.show .sheet{animation:nbpop .16s cubic-bezier(.2,.8,.3,1);transform-origin:100% 0}
+.nbconfirm.show .sheet{animation:nbfade .16s ease-out}
+@keyframes nbpop{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
+
+/* one page melts into the next instead of flashing */
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.15s}
+
+@media (prefers-reduced-motion:reduce){
+  @view-transition{navigation:none}
+  .turnpill,.turnpill .tdot,.board .marker,.strip.active .clock.low,.overlay.show,.overlay.show .modal,.nbmenu.show,.nbmenu.show .sheet{animation:none!important}
+  .clock::after,.openroll .od,.strip .av,.strip .clock,.turnpill{transition:none}
+}
