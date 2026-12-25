@@ -13,28 +13,42 @@
   function applyTheme(){ var t=theme(); if(t==='wood') document.documentElement.removeAttribute('data-board'); else document.documentElement.setAttribute('data-board',t); }
   applyTheme();
 
-  /* checker size and the gap between stacked checkers for a point w x h with n checkers */
+  /* Checker size and the gap between stacked checkers for a point w x h with n checkers.
+     A stack stops short of the middle of the board, so the dice never cover a checker. */
   function geom(w,h,n){
-    var size=Math.max(10,Math.floor(Math.min(w*0.9, h/4.6, 58)));
-    var step=n>1?Math.min(size*0.98, Math.max(2,(h-size-2)/(n-1))):0;
+    var size=Math.max(10,Math.floor(Math.min(w*0.97, h/4.6, 58)));
+    var step=n>1?Math.min(size*0.98, Math.max(2,(h*0.8-size)/(n-1))):0;
     return {size:size, step:step};
   }
-  var QUAD={ topLeft:[13,1], topRight:[19,1], botLeft:[12,-1], botRight:[6,-1] };
+  var QUAD={ topLeft:[13,1], topRight:[19,1], botLeft:[12,-1], botRight:[6,-1] }, MO=null;
+  /* sizes are all read first and written after, so the browser lays the board out once */
   function fit(root){
     var boards=(root||document).querySelectorAll('.board');
-    for(var b=0;b<boards.length;b++){ var board=boards[b], pts=board.querySelectorAll('.pt'), maxSize=0;
-      for(var i=0;i<pts.length;i++){ var pt=pts[i], w=pt.clientWidth, h=pt.clientHeight; if(!w||!h) continue;
-        var top=pt.classList.contains('top'), chks=[], kids=pt.children, marker=null;
-        for(var k=0;k<kids.length;k++){ var c=kids[k]; if(c.classList.contains('chk')) chks.push(c); else if(c.classList.contains('marker')) marker=c; }
-        var g=geom(w,h,chks.length); if(g.size>maxSize) maxSize=g.size;
+    for(var b=0;b<boards.length;b++){ var board=boards[b], pts=board.querySelectorAll('.pt'), maxSize=0, jobs=[], picking=false;
+      for(var i=0;i<pts.length;i++){ var w=pts[i].clientWidth, h=pts[i].clientHeight; if(w&&h) jobs.push([pts[i],w,h]); }
+      jobs.forEach(function(q){ var pt=q[0], top=pt.classList.contains('top'), chks=[], kids=pt.children, marker=null;
+        for(var k=0;k<kids.length;k++){ var c=kids[k]; if(c.classList.contains('chk')){ chks.push(c); if(c.classList.contains('sel')) picking=true; } else if(c.classList.contains('marker')) marker=c; }
+        var g=geom(q[1],q[2],chks.length); if(g.size>maxSize) maxSize=g.size;
         for(var j=0;j<chks.length;j++){ var s=chks[j].style; s.width=g.size+'px'; s.height=g.size+'px'; s[top?'top':'bottom']=(j*g.step)+'px'; s[top?'bottom':'top']='';
           chks[j].classList.toggle('nbtip', j===chks.length-1); }
-        if(marker){ var ms=marker.style; ms.width=g.size+'px'; ms[top?'top':'bottom']=(chks.length?(chks.length-1)*g.step+g.size+3:3)+'px'; }
+        if(marker){ var ms=marker.style; ms.width=g.size+'px'; ms[top?'top':'bottom']=(chks.length?(chks.length-1)*g.step+g.size+3:0)+'px'; }
+        pt.classList.toggle('dest',!!marker); if(marker) picking=true;
         if(document.body && document.body.hasAttribute('data-nums')) numbers(pt);
-      }
+      });
+      board.classList.toggle('picking',picking);
       if(maxSize) board.style.setProperty('--chk',maxSize+'px');
+      board.querySelectorAll('.traycell').forEach(tray);
     }
+    if(window.NB && NB.fx) NB.fx.rehide();
+    if(MO) MO.takeRecords();
   }
+  /* checkers borne off lie on their side in the tray, like in a real box */
+  function tray(t){ var l=t.querySelector('.traylab'), n=l?parseInt(l.textContent,10)||0:0, box=t.querySelector('.slabs'), d=t.querySelector('.disc,.bdisc');
+    if(!box){ box=document.createElement('div'); box.className='slabs '+(d&&d.classList.contains('b')?'b':'w'); t.insertBefore(box,t.firstChild); }
+    else if(d){ box.classList.toggle('b',d.classList.contains('b')); box.classList.toggle('w',!d.classList.contains('b')); }
+    while(box.children.length>n) box.lastChild.remove();
+    while(box.children.length<n){ var s=document.createElement('i'); s.className='slab'; box.appendChild(s); }
+    t.classList.toggle('has',n>0); }
   function numbers(pt){ var on=get(KEY_N,'0')==='1', el=pt.querySelector('.nbnum');
     if(!on){ if(el) el.remove(); return; }
     if(!el){ var q=pt.parentNode, m=q&&QUAD[q.id]; if(!m) return; var idx=Array.prototype.indexOf.call(q.children,pt);
@@ -43,7 +57,7 @@
   function schedule(){ if(queued) return; queued=true; (window.requestAnimationFrame||setTimeout)(function(){ queued=false; fit(); }); }
   function watch(){ var boards=document.querySelectorAll('.board'); if(!boards.length) return;
     if(document.body && !document.body.hasAttribute('data-noplay') && document.querySelector('.app .board')) document.body.classList.add('nb-play');
-    var mo=new MutationObserver(function(list){ for(var i=0;i<list.length;i++){ var t=list[i].target; if(t.classList&&t.classList.contains('nbnum')) continue; schedule(); return; } });
+    var mo=MO=new MutationObserver(function(list){ for(var i=0;i<list.length;i++){ var t=list[i].target; if(t.classList&&t.classList.contains('nbnum')) continue; schedule(); return; } });
     for(var b=0;b<boards.length;b++) mo.observe(boards[b],{childList:true,subtree:true});
     window.addEventListener('resize',schedule); fit(); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',watch); else watch();
@@ -127,13 +141,18 @@
   function clockMode(){ try{ var u=new URLSearchParams(location.search).get('clk'); if(u && u in CLOCKS) return u;
       var s=localStorage.getItem('engine_clock'); return (s && s in CLOCKS)?s:'none'; }catch(e){ return 'none'; } }
   function fmtClock(ms){ var t=Math.max(0,Math.ceil(ms/1000)), m=Math.floor(t/60), x=t%60; return m+':'+(x<10?'0':'')+x; }
+  /* one look for every clock: a bar for what is left of this move, amber once spare
+     time is being used, red and beating when the last 15 seconds run */
+  function clockLook(el,active,move,moveMax,total){ if(!el) return;
+    el.classList.toggle('low',!!active&&total<15000); el.classList.toggle('spare',!!active&&move<=0&&total>=15000);
+    el.style.setProperty('--left',active&&moveMax?Math.max(0,Math.min(1,move/moveMax)).toFixed(3):0); }
   function engineClock(el, onTimeout){
     var cfg=null, bank=0, used=0, t0=null, active=false, iv=null;
     function spent(){ return used+(t0!==null?Date.now()-t0:0); }
     function left(){ var ml=cfg.move-spent(); return ml>0?{move:ml,bank:bank,total:ml+bank}:{move:0,bank:Math.max(0,bank+ml),total:Math.max(0,bank+ml)}; }
     function draw(){ if(!el) return; if(!cfg){ el.hidden=true; return; } el.hidden=false;
-      if(active){ var l=left(); el.innerHTML=l.move>0?fmtClock(l.move)+'<small>+'+fmtClock(l.bank)+'</small>':fmtClock(l.bank)+'<small>spare</small>'; el.classList.toggle('low',l.total<15000); }
-      else { el.innerHTML=fmtClock(bank)+'<small>spare</small>'; el.classList.remove('low'); }
+      if(active){ var l=left(); el.innerHTML=l.move>0?fmtClock(l.move)+'<small>+'+fmtClock(l.bank)+'</small>':fmtClock(l.bank)+'<small>spare</small>'; clockLook(el,true,l.move,cfg.move,l.total); }
+      else { el.innerHTML=fmtClock(bank)+'<small>spare</small>'; clockLook(el,false); }
       el.classList.toggle('on',active); }
     function tick(){ draw(); if(cfg && active && t0!==null && left().total<=0){ stop(); if(onTimeout) onTimeout(); } }
     function stop(){ active=false; t0=null; used=0; if(iv){ clearInterval(iv); iv=null; } draw(); }
@@ -155,5 +174,5 @@
   function say(text, ms){ SAY={t:text, until:Date.now()+(ms||2600)}; var l=document.getElementById('tlabel'); if(l) l.textContent=text;
     if(sayT) clearTimeout(sayT); sayT=setTimeout(function(){ SAY.until=0; if(typeof window.updatePill==='function') window.updatePill(); }, (ms||2600)+30); }
   function held(){ return Date.now()<SAY.until?SAY.t:''; }
-  window.NB={ say:say, held:held, clockMode:clockMode, clocks:CLOCKS, engineClock:engineClock, confirm:confirmBox, choose:choose, geom:geom, fit:fit, menu:menu, styleSwatches:styleSwatches, numbersToggle:numbersToggle, theme:theme };
+  window.NB={ clockLook:clockLook, say:say, held:held, clockMode:clockMode, clocks:CLOCKS, engineClock:engineClock, confirm:confirmBox, choose:choose, geom:geom, fit:fit, menu:menu, styleSwatches:styleSwatches, numbersToggle:numbersToggle, theme:theme };
 })();

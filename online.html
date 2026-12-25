@@ -210,7 +210,7 @@
     border-radius:10px;font-size:14px;z-index:120;opacity:0;transition:.2s;pointer-events:none}
   .toast.show{opacity:1}
 </style>
-<link rel="stylesheet" href="board.css">
+<link rel="stylesheet" href="board.css?v=2">
 </head>
 <body>
 <div class="app">
@@ -220,7 +220,7 @@
     <div class="topbar">
       <a class="icbtn" href="home.html" aria-label="Back">‹</a>
       <div class="tbtitle"><div class="ov">Play online</div><div class="sc">Long Narde</div></div>
-      <span class="icbtn" aria-hidden="true">⚙</span>
+      <span class="icbtn" style="visibility:hidden" aria-hidden="true"></span>
     </div>
     <div class="card center">
       <div class="muted" style="margin-bottom:14px">Sign in to play people online.</div>
@@ -233,7 +233,7 @@
     <div class="topbar">
       <span class="icbtn" id="waitBack" aria-label="Back">‹</span>
       <div class="tbtitle"><div class="ov" id="waitOv">Waiting</div><div class="sc">Long Narde</div></div>
-      <span class="icbtn" aria-hidden="true">⚙</span>
+      <span class="icbtn" style="visibility:hidden" aria-hidden="true"></span>
     </div>
 
     <!-- radar search (Quick match) -->
@@ -263,8 +263,8 @@
   <div id="game" class="hide">
     <div class="topbar">
       <span class="icbtn" id="gameBack" aria-label="Back">‹</span>
-      <div class="tbtitle"><div class="ov" id="matchlbl">Match</div><div class="sc tnum">Live</div></div>
-      <span class="icbtn" aria-hidden="true">⚑</span>
+      <div class="tbtitle"><div class="ov" id="matchlbl">Match</div><div class="sc">Long Narde</div></div>
+      <button class="icbtn nbmore" id="menuBtn" aria-label="Game menu">⋯</button>
     </div>
 
     <div class="strip" id="oppbar">
@@ -310,9 +310,6 @@
       <div class="clock" id="myClock" aria-label="Your time">—</div>
     </div>
 
-    <div class="bottomlinks">
-      <span id="resignBtn">Resign</span>
-    </div>
   </div>
 </div>
 
@@ -334,30 +331,12 @@
   </div>
 </div>
 
-<!-- ===================== OPENING ROLL ===================== -->
-<div class="overlay" id="openOverlay">
-  <div class="modal openmodal">
-    <div class="openttl">Opening roll</div>
-    <div class="opensub">Higher die goes first</div>
-    <div class="openrow">
-      <div class="openside" id="openSideW">
-        <div class="opennm" id="openNmW">White</div>
-        <div class="opendice" id="openDieW"></div>
-      </div>
-      <div class="openvs">vs</div>
-      <div class="openside" id="openSideB">
-        <div class="opennm" id="openNmB">Black</div>
-        <div class="opendice" id="openDieB"></div>
-      </div>
-    </div>
-    <div class="openresult" id="openResult">…</div>
-  </div>
-</div>
 
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-<script src="board.js"></script>
+<script src="board.js?v=2"></script>
+<script src="motion.js"></script>
 <script>
 "use strict";
 /* ===================== config ===================== */
@@ -575,7 +554,7 @@ var RATING0=0;
 function enterMatch(row){
   stopSearchUI(); RATING0=MY_RATING;
   MATCH=row; MYCOLOR=(row.white_id===ME.id)?WHITE:BLACK; OPP=-MYCOLOR;
-  lastRollKey='';   // let the first roll of this match animate
+  LASTOPP=[]; lastRollKey='';   // let the first roll of this match animate
   if(qchan){ sb.removeChannel(qchan); qchan=null; }
   $('overlay').classList.remove('show');
   buildBoard();
@@ -605,9 +584,9 @@ function sideClock(color){
   return {move:0, bank:Math.max(0,bank+moveLeft), left:Math.max(0,bank+moveLeft)};
 }
 function drawClock(el,c,active){ if(!el) return;
-  if(!c){ el.textContent='—'; el.classList.remove('low'); return; }
-  if(active && c.move>0){ el.innerHTML=fmt(c.move)+'<span class="bank">+'+fmt(c.bank)+'</span>'; el.classList.toggle('low', c.left<15000); }
-  else { el.textContent=fmt(c.bank); el.classList.toggle('low', active && c.left<15000); }
+  if(!c){ el.textContent='—'; NB.clockLook(el,false); return; }
+  if(active && c.move>0) el.innerHTML=fmt(c.move)+'<span class="bank">+'+fmt(c.bank)+'</span>'; else el.textContent=fmt(c.bank);
+  NB.clockLook(el,active,c.move||0,MATCH&&MATCH.move_ms,c.left);
 }
 function tickClock(){
   if(!MATCH){ return; }
@@ -629,27 +608,30 @@ function maybeShowOpening(row){
   if(!row.open_roll || row.status!=='active') return;
   var key='nd_open_'+row.id;
   try{ if(localStorage.getItem(key)) return; localStorage.setItem(key,'1'); }catch(e){}
-  var ow=row.open_roll.w, ob=row.open_roll.b, starter=(ow>ob)?WHITE:BLACK;
-  $('openNmW').textContent=(MYCOLOR===WHITE?'You':oppNameOr('White'));
-  $('openNmB').textContent=(MYCOLOR===BLACK?'You':oppNameOr('Black'));
-  $('openResult').textContent='…';
-  $('openSideW').classList.remove('win'); $('openSideB').classList.remove('win');
-  $('openOverlay').classList.add('show');
-  var dw=$('openDieW'), db=$('openDieB'), i=0, ticks=9;
-  var iv=setInterval(function(){
-    dw.innerHTML=''; dw.appendChild(buildDie(rnd6(),false,true));
-    db.innerHTML=''; db.appendChild(buildDie(rnd6(),false,true));
-    if(++i>=ticks){ clearInterval(iv);
-      dw.innerHTML=''; dw.appendChild(buildDie(ow,false,false));
-      db.innerHTML=''; db.appendChild(buildDie(ob,false,false));
-      $('openSideW').classList.toggle('win',starter===WHITE);
-      $('openSideB').classList.toggle('win',starter===BLACK);
-      $('openResult').textContent=(starter===MYCOLOR)?'You start':'Opponent starts';
-      setTimeout(function(){ $('openOverlay').classList.remove('show'); }, 1800);
-    }
-  },70);
+  var ow=row.open_roll.w, ob=row.open_roll.b;
+  var me=(MYCOLOR===WHITE)?ow:ob, op=(MYCOLOR===WHITE)?ob:ow;
+  NB.fx.opening(document.querySelector('#board .field'), {me:me, opp:op, meCls:myClass(), oppName:oppNameOr('Opponent')}, function(){ $('board').classList.remove('opening'); if(MATCH && MATCH.id===row.id && G.dice) animateRoll(); });
+  $('board').classList.add('opening');
 }
+/* The server sends the new position, not the moves. In Long Narde checkers only go
+   forward and are never hit, so pairing the points the opponent left with the points
+   they reached, back to front, gives a move that ends in the same place. */
+function oppMoves(prev,next){ var from=[], to=[], out=[];
+  for(var r=24;r>=1;r--){ var p=physIndex(OPP,r), d=Math.max(0,next.pts[p]*OPP)-Math.max(0,prev.pts[p]*OPP); while(d<0){ from.push(r); d++; } while(d>0){ to.push(r); d--; } }
+  for(var k=offN(next,OPP)-offN(prev,OPP);k>0;k--) to.push(0);
+  if(from.length!==to.length || from.length>4) return [];
+  for(var i=0;i<from.length;i++){ if(to[i]>=from[i]) return []; out.push({fromRel:from[i],toRel:to[i],kind:to[i]?'move':'off'}); }
+  return out; }
+var LASTOPP=[];
+function flights(color,moves){ var mine=color===MYCOLOR; return moves.map(function(s){ return { cls:color===WHITE?'w':'b', from:cellEls[physIndex(color,s.fromRel)].el,
+  to:s.kind==='off'?$(mine?'trayMe':'trayOpp'):cellEls[physIndex(color,s.toRel)].el }; }); }
 function onMatchUpdate(row){
+  var before=MATCH&&MATCH.id===row.id&&MATCH.board?boardFromRow(MATCH):null, mv=before&&row.board?oppMoves(before,boardFromRow(row)):[];
+  if(mv.length) LASTOPP=mv;
+  applyUpdate(row);
+  if(mv.length) NB.fx.play(flights(OPP,mv),{slow:true,gap:130});
+}
+function applyUpdate(row){
   MATCH=row;
   if(isFinished()){ syncFromMatch(); tickClock(); showResult(row); return; }
   syncFromMatch(); tickClock();
@@ -744,13 +726,16 @@ function render(){
         c.style[isTop?'top':'bottom']=(k*10.5)+'px';
         var isTip=(k===n-1);
         c.style.zIndex = isTip?30:(k+1);
-        if(isTip && selSource){ c.style.transform='translateX(-50%) translateY(-7px)'; c.style.boxShadow='0 0 0 2.5px #46ac79,0 6px 12px rgba(0,0,0,.55)'; c.style.zIndex=40; }
+        if(isTip && selSource){ c.classList.add('sel'); }
         else if(isTip && glowSource){ c.classList.add('glow'); c.style.zIndex=35; }
         if(isTip && n>=2){ var lab=document.createElement('span'); lab.className='lab'; lab.textContent=n; c.appendChild(lab); }
         cell.appendChild(c);
       }
     }
   }
+  // the opponent's last move stays lit until you start yours
+  var lt={}, lf={}; if(isMyTurn() && !G.prefix.length) LASTOPP.forEach(function(m){ lf[physIndex(OPP,m.fromRel)]=1; if(m.kind!=='off') lt[physIndex(OPP,m.toRel)]=1; });
+  for(var q2=0;q2<24;q2++){ if(!cellEls[q2]) continue; cellEls[q2].el.classList.toggle('lastto',!!lt[q2]); cellEls[q2].el.classList.toggle('lastfrom',!!lf[q2]&&!lt[q2]); }
   $('offMeLab').textContent=offN(bd,MYCOLOR)+'/15';
   $('offOppLab').textContent=offN(bd,OPP)+'/15';
   renderHighlights();
@@ -807,7 +792,7 @@ function updatePill(){
   }
   /* a player on another tab sees it's their move in the tab's title */
   document.title=(isMyTurn() && document.visibilityState==='hidden')?'● Your move · Long Narde':BASE_TITLE;
-  var rb=$('resignBtn'); if(rb) rb.textContent = (MATCH && MATCH.status==='active' && !haveMoved()) ? 'Leave game' : 'Resign';
+  var rb=$('resignBtn'); if(rb) rb.querySelector('span').textContent = (MATCH && MATCH.status==='active' && !haveMoved()) ? 'Leave game' : 'Resign';
   $('oppbar').classList.toggle('active', !!(MATCH && MATCH.status==='active' && MATCH.turn===OPP));
   $('youbar').classList.toggle('active', isMyTurn());
 }
@@ -821,16 +806,14 @@ function renderDice(){ var el=$('dicebox'); if(!el) return; el.innerHTML='';
   if(!G.dice) return;
   var vals=G.dice[0]===G.dice[1]?[G.dice[0],G.dice[0],G.dice[0],G.dice[0]]:[G.dice[0],G.dice[1]];
   var rem={}; G.prefix.forEach(function(s){ rem[s.die]=(rem[s.die]||0)+1; });
-  for(var d=0;d<vals.length;d++){ var v=vals[d], u=false; if(rem[v]>0){ u=true; rem[v]--; } el.appendChild(buildDie(v,u,false)); } }
+  for(var d=0;d<vals.length;d++){ var v=vals[d], u=false; if(rem[v]>0){ u=true; rem[v]--; } el.appendChild(buildDie(v,u,false)); }
+  NB.fx.dress(el,diceLook()); }
 var rolling=false;
-function animateRoll(done){ rolling=true;
-  var el=$('dicebox'), dl=$('dicelayer'); if(!el){ rolling=false; if(done)done(); return; }
-  if(dl) dl.style.display='block';
-  var ub=$('undoBtn'); if(ub) ub.style.display='none';
-  function frame(){ el.innerHTML=''; el.appendChild(buildDie(rnd6(),false,true)); el.appendChild(buildDie(rnd6(),false,true)); }
-  frame();
-  var i=0,ticks=9,iv=setInterval(function(){ frame();
-    if(++i>=ticks){ clearInterval(iv); rolling=false; renderDice(); updateControls(); if(done) done(); } },60); }
+function diceLook(){ var mine=!!(MATCH && MATCH.turn===MYCOLOR); return {cls:mine?myClass():oppClass(), opp:!mine}; }
+var rollNo=0;
+function animateRoll(){ rolling=true; var no=++rollNo;
+  var dl=$('dicelayer'); if(dl) dl.style.display='block';
+  NB.fx.roll($('dicebox'), G.dice, diceLook(), function(){ if(no!==rollNo) return; rolling=false; renderDice(); updateControls(); }); }
 
 /* ===================== controls ===================== */
 function updateControls(){
@@ -858,9 +841,9 @@ function onTrayTap(){
   var e=G._destMap && G._destMap['off'];
   if(e) doChain(e.chain);
 }
-function doChain(chain){
+function doChain(chain,drop){
   for(var i=0;i<chain.length;i++){ G.board=applySub(G.board,MYCOLOR,chain[i]); G.prefix.push(chain[i]); }
-  G.selected=null; render();
+  G.selected=null; render(); NB.fx.play(flights(MYCOLOR,chain),{drop:drop});
   if(G.prefix.length>=G.maxLen || allOff(G.board,MYCOLOR)) submitTurn();
 }
 
@@ -875,34 +858,30 @@ function onPointerDown(phys,ev){
 function onPointerMove(ev){
   if(!drag) return;
   if(!drag.active){
-    if(Math.abs(ev.clientX-drag.x0)+Math.abs(ev.clientY-drag.y0) < 6) return;
+    if(Math.abs(ev.clientX-drag.x0)+Math.abs(ev.clientY-drag.y0) < 8) return;
     if(!isSource(drag.phys)){ drag=null; return; }
     var rel=toRel(MYCOLOR,drag.phys);
     if(G.selected!==rel){ G.selected=rel; render(); }
-    drag.active=true;
-    var g=document.createElement('div'); g.className='dragchk '+myClass(); document.body.appendChild(g); drag.ghost=g;
+    var tip=cellEls[drag.phys].el.querySelector('.chk.sel');
+    drag.active=true; drag.ghost=NB.fx.grab(myClass(),tip&&tip.offsetWidth,ev); document.body.classList.add('nb-drag');
   }
-  drag.ghost.style.left=ev.clientX+'px'; drag.ghost.style.top=ev.clientY+'px';
-  ev.preventDefault();
+  drag.ghost.move(ev); ev.preventDefault();
 }
+function endDrag(){ document.body.classList.remove('nb-drag'); }
 function onPointerUp(ev){
   if(!drag) return;
   if(drag.active){
-    if(drag.ghost) drag.ghost.remove();
-    var el=document.elementFromPoint(ev.clientX, ev.clientY);
-    var pt=el&&el.closest?el.closest('.pt'):null;
-    var tray=el&&el.closest?el.closest('#trayMe'):null;
-    var applied=false;
-    if(pt&&pt.dataset.phys!=null){ var e=G._destMap && G._destMap['r'+toRel(MYCOLOR,+pt.dataset.phys)]; if(e){ drag=null; doChain(e.chain); applied=true; } }
-    else if(tray){ var eo=G._destMap && G._destMap['off']; if(eo){ drag=null; doChain(eo.chain); applied=true; } }
-    if(!applied){ drag=null; render(); }
-    return;
+    drag.ghost.move(ev); var at=drag.ghost.end(), from=drag.phys, map=G._destMap||{}, tray=$('trayMe'); drag=null; endDrag();
+    var els=Object.keys(map).map(function(k){ return k==='off'?tray:cellEls[physIndex(MYCOLOR,map[k].toRel)].el; });
+    var hit=NB.fx.nearest(at,els);
+    if(hit){ var e=hit===tray?map.off:map['r'+toRel(MYCOLOR,+hit.dataset.phys)]; if(e){ doChain(e.chain,at); return; } }
+    render(); NB.fx.back(myClass(),at,cellEls[from].el); return;
   }
   var p=drag.phys; drag=null; handleTap(p);   // treated as a tap
 }
 document.addEventListener('pointermove', onPointerMove, {passive:false});
 document.addEventListener('pointerup', onPointerUp);
-document.addEventListener('pointercancel', function(){ if(drag&&drag.ghost) drag.ghost.remove(); drag=null; });
+document.addEventListener('pointercancel', function(){ if(drag&&drag.ghost) drag.ghost.remove(); drag=null; endDrag(); });
 
 /* ===================== submit / undo / resign ===================== */
 async function submitTurn(){
@@ -917,14 +896,19 @@ async function submitTurn(){
   if(j.finished){ syncFromMatch(); showResult(MATCH); return; }
   syncFromMatch();   // realtime UPDATE will also fire; both are idempotent
 }
-$('undoBtn').onclick=function(){ if(!isMyTurn() || G.submitting || !G.turnStart) return; G.board=cloneBoard(G.turnStart); G.prefix=[]; G.selected=null; render(); };
+$('undoBtn').onclick=function(){ if(!isMyTurn() || G.submitting || !G.turnStart) return; var b=flights(MYCOLOR,G.prefix).reverse().map(function(f){ return {cls:f.cls,from:f.to,to:f.from}; }); G.board=cloneBoard(G.turnStart); G.prefix=[]; G.selected=null; render(); NB.fx.play(b,{gap:60}); };
 $('trayMe').addEventListener('click', onTrayTap);
 function haveMoved(){ return !!(MATCH && MATCH.has_moved && MATCH.has_moved[String(MYCOLOR)]); }
 function concedeText(){ if(!haveMoved()) return ['Leave this game?','You haven’t moved yet, so it won’t count.','Leave'];
   var off=MATCH.board&&MATCH.board.off||{}, mine=off[String(MYCOLOR)]||0, theirs=off[String(OPP)]||0;
   return ['Resign this game?', (mine===0 && theirs>0) ? 'You have none off, so it counts as mars: 2 points to your opponent.' : 'It counts as a loss.', 'Resign']; }
-$('resignBtn').onclick=async function(){ if(isFinished()||!MATCH) return; var c=concedeText(); if(!(await NB.confirm(c[0],c[1],c[2],true))) return; if(isFinished()) return;
-  var j=await call('resign',{match_id:MATCH.id}); if(j&&j.match){ onMatchUpdate(j.match); } };
+NB.menu($('menuBtn'),[
+  {icon:'flag',label:'Resign',id:'resignBtn',danger:true,onClick:concede},
+  '-',
+  {icon:'home',label:'Home',href:'home.html'}
+]);
+async function concede(){ if(isFinished()||!MATCH) return; var c=concedeText(); if(!(await NB.confirm(c[0],c[1],c[2],true))) return; if(isFinished()) return;
+  var j=await call('resign',{match_id:MATCH.id}); if(j&&j.match){ onMatchUpdate(j.match); } }
 
 /* ===================== result ===================== */
 function showResult(row){
@@ -946,6 +930,7 @@ function showResult(row){
   txt = why + txt;
   txt += row.is_rated ? '' : ' Friend game, not rated.';
   $('winText').textContent=txt;
+  document.querySelector('#overlay .emblem').className='emblem '+myClass(); if(iWon) NB.fx.win();
   $('rLabel').textContent = iWon ? 'GAME WON' : 'GAME LOST';
   var am=$('rAvaMe'), ao=$('rAvaOpp');
   am.className='rava '+myClass()+(iWon?' win':''); am.textContent=initial(MY_NAME); am.style.opacity=iWon?'1':'.6';
@@ -962,7 +947,7 @@ function showCalledOff(row){
   var mine=!!(row.has_moved && row.has_moved[String(MYCOLOR)]), txt;
   if(row.end_reason==='no_first_move') txt = !mine ? 'Called off before your first move.' : 'Your opponent didn’t make a first move.';
   else txt='Left unfinished too long, so it was closed.';
-  $('winText').textContent = txt+' No rating change.';
+  $('winText').textContent = txt+' No rating change.'; document.querySelector('#overlay .emblem').className='emblem '+myClass();
   $('rLabel').textContent='NO RESULT';
   var am=$('rAvaMe'), ao=$('rAvaOpp'); am.className='rava '+myClass(); am.textContent=initial(MY_NAME); am.style.opacity='1';
   ao.className='rava '+oppClass(); ao.textContent=initial($('oppName').textContent); ao.style.opacity='1';

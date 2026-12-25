@@ -62,6 +62,7 @@ test('before your first move the button reads "Leave game" and leaving calls the
   await page.signIn();
   await page.goto('/online.html');
   await expect(page.locator('#resignBtn')).toHaveText('Leave game');
+  await page.locator('#menuBtn').click();
   await page.locator('#resignBtn').click();
   await expect(page.locator('.nbconfirm .ct')).toHaveText('Leave this game?');
   await expect(page.locator('.nbconfirm .cx')).toContainText('won’t count');
@@ -76,6 +77,7 @@ test('after your first move, resigning with none off while they bear off warns i
   await page.signIn();
   await page.goto('/online.html');
   await expect(page.locator('#resignBtn')).toHaveText('Resign');
+  await page.locator('#menuBtn').click();
   await page.locator('#resignBtn').click();
   await expect(page.locator('.nbconfirm .cx')).toContainText('mars');
   await page.locator('.nbconfirm .cancel').click();
