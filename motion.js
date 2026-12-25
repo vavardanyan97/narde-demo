@@ -99,7 +99,7 @@
     setTimeout(function(){ if(!el.isConnected) return; if(still()) return el.remove(); el.animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'}).onfinish=function(){ el.remove(); }; },o.ms||PACE.read); }
   /* the words. name: 'You', 'The computer' or the opponent's name. why: 'bar' | 'head' | '' */
   function noMove(name,dice,why){ var me=name==='You', d=dice?(dice[0]===dice[1]?String(dice[0]):dice[0]+' or '+dice[1]):'';
-    return { title:me?'You have no move':name+' has no move', text:(why==='bar'?(me?'Your':'The')+' hit checker can’t come in with '+dice[0]+'-'+dice[1]+'.'
+    return { title:me?'You have no move':name+' has no move', text:(why==='bar'?(me?'Your':'The')+' hit checker can’t come in with '+d+'.'
       :why==='head'?'Only one checker may leave the head in a turn.':d?'No checker can move '+d+'.':'No checker can move with that roll.')+' The turn passes.' }; }
   /* the dice of a roll that were left over after the moves, as a number, or 0 */
   function leftOver(dice,used){ var all=dice[0]===dice[1]?[dice[0],dice[0],dice[0],dice[0]]:dice.slice(); used.forEach(function(v){ var i=all.indexOf(v); if(i>=0) all.splice(i,1); }); return all.length?all[0]:0; }

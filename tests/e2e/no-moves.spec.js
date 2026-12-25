@@ -29,7 +29,7 @@ const SHUT = { 0: 2, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 12: 3 };   // all six home po
 test('backgammon: you cannot come in: dice and reason stay in view, then the turn passes', async ({ page }) => {
   await bg(page); await setBg(page, { 24: 1, 12: 14 }, SHUT, 'you'); await rollBg(page, [6, 5]);
   await expect(note(page)).toBeVisible(); const t0 = Date.now();
-  await expect(note(page)).toContainText('You have no move'); await expect(note(page)).toContainText('Your hit checker can’t come in with 6-5');
+  await expect(note(page)).toContainText('You have no move'); await expect(note(page)).toContainText('Your hit checker can’t come in with 6 or 5.');
   await expect(page.locator('#dicebox .die')).toHaveCount(2); await expect(page.locator('#dicelayer')).not.toHaveClass(/opp/); await expect(page.locator('#tlabel')).toHaveText('You have no move');
   await page.waitForFunction(() => G.turn === ENG); expect(Date.now() - t0).toBeGreaterThan(1900);
   await expect(note(page)).toHaveCount(0);
@@ -37,7 +37,7 @@ test('backgammon: you cannot come in: dice and reason stay in view, then the tur
 test('backgammon: the computer cannot come in: its dice and the reason stay in view before you roll', async ({ page }) => {
   await bg(page); await setBg(page, SHUT, { 24: 1, 12: 14 }, 'comp'); await page.evaluate(() => startBotTurn([4, 4]));
   await expect(note(page)).toContainText('The computer has no move'); const t0 = Date.now();
-  await expect(note(page)).toContainText('The hit checker can’t come in with 4-4'); await expect(page.locator('#dicebox .die')).toHaveCount(4); await expect(page.locator('#dicelayer')).toHaveClass(/opp/);
+  await expect(note(page)).toContainText('The hit checker can’t come in with 4.'); await expect(page.locator('#dicebox .die')).toHaveCount(4); await expect(page.locator('#dicelayer')).toHaveClass(/opp/);
   await page.waitForFunction(() => G.turn === YOU); expect(Date.now() - t0).toBeGreaterThan(1900);
 });
 test('backgammon: only part of a roll fits: the note names the die that is left', async ({ page }) => {
