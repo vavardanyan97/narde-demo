@@ -645,38 +645,41 @@ function flights(color,moves){ var mine=color===MYCOLOR; return moves.map(functi
 function passesIn(prev,row){ if(!prev || prev.id!==row.id || row.status!=='active' || (row.roll_nonce||0)!==(prev.roll_nonce||0)+1) return [];
   var p=row.board&&row.board.passed; if(p&&p.length) return p;
   return row.turn===prev.turn ? [{player:-prev.turn,dice:null}] : []; }
-var restUntil=0; // your own note about a left-over die is up until then
+var restUntil=0; // "No moves" over the rest of your own roll is up until then
 var passing=0;   // a passed roll is on the board: the new dice come after it
-function nameOf(color){ return color===MYCOLOR?'You':oppNameOr('Your opponent'); }
+// dice at rest on their owner's half, the played ones dimmed
+function putDice(d,mine,used){ var el=$('dicebox'), rem=(used||[]).slice(); $('dicelayer').style.display='block'; el.innerHTML='';
+  (d[0]===d[1]?[d[0],d[0],d[0],d[0]]:d).forEach(function(v){ var i=rem.indexOf(v); if(i>=0) rem.splice(i,1); el.appendChild(buildDie(v,i>=0,false)); }); NB.fx.dress(el,{cls:mine?myClass():oppClass(), opp:!mine}); }
 function showPasses(list,row,after,done){ var no=++passing, k=0;
   function gone(){ return no!==passing || !MATCH || MATCH.id!==row.id || (MATCH.roll_nonce||0)!==(row.roll_nonce||0) || isFinished(); }
-  function next(){ if(gone()) return; if(k>=list.length){ passing=0; NB.fx.note($('board'),null); done(); return; }
-    var p=list[k++], me=p.player===MYCOLOR, bd=boardFromRow(row), d=p.dice, head=d&&generate(bd,p.player,d,15).length>0, n=NB.fx.noMove(nameOf(p.player),d,head?'head':'');
-    function tell(ms){ NB.say(n.title,ms); NB.fx.note($('board'),{who:me?'me':'opp',title:n.title,text:n.text,ms:ms}); }
-    // dice unknown: the note alone, next to the new dice, and nobody waits
-    if(!d){ passing=0; tell(NB.fx.pace.read); done(); return; }
+  function next(){ if(gone()) return; if(k>=list.length){ passing=0; NB.fx.noMoves($('board')); done(); return; }
+    var p=list[k++], me=p.player===MYCOLOR, d=p.dice;
+    // dice unknown: just the words where that roll would lie, and nobody waits
+    if(!d){ passing=0; done(); NB.fx.noMoves($('board'),me,NB.fx.pace.read); return; }
     $('dicelayer').style.display='block';
-    NB.fx.roll($('dicebox'), d, {cls:me?myClass():oppClass(), opp:!me}, function(){ if(gone()) return;
-      var el=$('dicebox'); el.innerHTML=''; (d[0]===d[1]?[d[0],d[0],d[0],d[0]]:d).forEach(function(v){ el.appendChild(buildDie(v,false,false)); }); NB.fx.dress(el,{cls:me?myClass():oppClass(), opp:!me});
-      tell(NB.fx.pace.read); setTimeout(next,NB.fx.pace.read); }); }
+    NB.fx.roll($('dicebox'), d, {cls:me?myClass():oppClass(), opp:!me}, function(){ if(gone()) return; putDice(d,me);
+      NB.fx.noMoves($('board'),me,NB.fx.pace.read); setTimeout(next,NB.fx.pace.read); }); }
   setTimeout(next,after); }
 /* the opponent could not play all of their roll: from the pips they moved */
-function oppLeft(prev,next,dice){ if(!dice||offN(prev,OPP)!==offN(next,OPP)) return 0; var used=0; for(var i=0;i<24;i++) used+=((prev.pts[i]*OPP>0?prev.pts[i]*OPP:0)-(next.pts[i]*OPP>0?next.pts[i]*OPP:0))*toRel(OPP,i);
-  var dbl=dice[0]===dice[1], rest=(dbl?4*dice[0]:dice[0]+dice[1])-used; if(used<=0||rest<=0) return 0; return dbl?dice[0]:(rest===dice[0]||rest===dice[1]?rest:0); }
-function tellRest(color,v,dice,bd){ if(!v) return; var n=NB.fx.partMove(nameOf(color),v,dice[0]===dice[1],generate(bd,color,[v,v],15).length?'head':'');
-  NB.fx.note($('board'),{who:'me',title:n.title,text:n.text,ms:NB.fx.pace.partRead}); if(color===MYCOLOR) restUntil=Date.now()+NB.fx.pace.partRead; }
+function oppLeft(prev,next,dice){ if(!dice||offN(prev,OPP)!==offN(next,OPP)) return null; var used=0; for(var i=0;i<24;i++) used+=((prev.pts[i]*OPP>0?prev.pts[i]*OPP:0)-(next.pts[i]*OPP>0?next.pts[i]*OPP:0))*toRel(OPP,i);
+  var a=dice[0], b=dice[1], rest=(a===b?4*a:a+b)-used; if(used<=0||rest<=0) return null;   // else the dice they did play
+  return a===b?Array.from({length:Math.round(used/a)},function(){ return a; }):(rest===a?[b]:rest===b?[a]:null); }
 function onMatchUpdate(row){
   if(sameOrOlderMatch(MATCH,row)){ if((row.roll_nonce||0)===(MATCH.roll_nonce||0)) MATCH=row; return; }
   var before=MATCH&&MATCH.id===row.id&&MATCH.board?boardFromRow(MATCH):null, mv=before&&row.board?oppMoves(before,boardFromRow(row)):[];
   if(before && MATCH.turn===OPP && row.turn===MYCOLOR) keepLast(row,mv);
   // their checkers first, then the lit points and your dice
   var passes=passesIn(MATCH,row), was=MATCH;
-  var rest=row.turn===OPP?Math.max(0,restUntil-Date.now()):0;
+  var rest=row.turn===OPP?Math.max(0,restUntil-Date.now()):0, mine=rest?{d:G.dice,u:G.prefix.map(function(m){ return m.die; })}:null;
   rollLater=null; holdRoll=(mv.length>0&&!NB.fx.still())||passes.length>0||rest>0; LASTWAIT=mv.length>0&&!NB.fx.still(); if(passes.length) passing=-1; else passing=0;
   applyUpdate(row); holdRoll=false; if(isFinished()){ passing=0; return; }
+  if(mine&&mine.d) putDice(mine.d,true,mine.u);   // your dice stay under "No moves" until it is gone
   var ms=mv.length?NB.fx.play(flights(OPP,mv),{slow:true}):0, go=rollLater; rollLater=null;
   if(passes.length) showPasses(passes,row,Math.max(ms,restUntil-Date.now()),function(){ render(); if(go) go(); });
-  else { if(go) setTimeout(go,Math.max(rest,Math.min(1400,ms*.8))); if(before && was.turn===OPP && mv.length) tellRest(OPP,oppLeft(before,boardFromRow(row),was.dice),was.dice,boardFromRow(row)); }
+  else { // the opponent could play only part of their roll: their dice and "No moves" lie there while their checkers move
+    var left=before&&was.turn===OPP&&ms&&go?oppLeft(before,boardFromRow(row),was.dice):null, wait=Math.max(rest,Math.min(1400,ms*.8),left?900:0);
+    if(left){ putDice(was.dice,false,left); NB.fx.noMoves($('board'),false,wait); }
+    if(go) setTimeout(go,wait); }
   if(LASTWAIT) setTimeout(function(){ if(MATCH!==row && MATCH && MATCH.roll_nonce!==row.roll_nonce) return; LASTWAIT=false; showLast(); },ms);
 }
 function applyUpdate(row){
@@ -751,7 +754,7 @@ function syncFromMatch(){
   if(rollKey && rollKey!==lastRollKey){ lastRollKey=rollKey; animateRoll(); }
   // safety net: server almost always hands us a position with a legal move, but
   // if it couldn't (its 6-try fallback), auto-submit the unchanged board as a pass.
-  if(isMyTurn() && G.dice && G.seqs.length===0 && !G.submitting){ var nm=NB.fx.noMove('You',G.dice,''), nn=MATCH.roll_nonce; setTimeout(function(){ if(isMyTurn() && G.seqs.length===0) NB.fx.note($('board'),{who:'me',title:nm.title,text:nm.text}); },700); setTimeout(function(){ if(isMyTurn() && MATCH.roll_nonce===nn && G.seqs.length===0) submitTurn(); }, 700+NB.fx.pace.read); }
+  if(isMyTurn() && G.dice && G.seqs.length===0 && !G.submitting){ var nn=MATCH.roll_nonce; setTimeout(function(){ if(isMyTurn() && G.seqs.length===0) NB.fx.noMoves($('board'),true,NB.fx.pace.read); },700); setTimeout(function(){ if(isMyTurn() && MATCH.roll_nonce===nn && G.seqs.length===0) submitTurn(); }, 700+NB.fx.pace.read); }
 }
 
 /* ===================== render ===================== */
@@ -833,7 +836,7 @@ function updatePill(){
     if(h){ l.textContent=h; }
     else if(G.submitting){ l.textContent='Sending…'; }
     else if(!G.dice){ l.textContent='Your turn'; }
-    else if(G.seqs.length===0){ l.textContent='No moves. Turn passes'; }
+    else if(G.seqs.length===0||passing){ l.textContent='Your turn'; }
     else { var left=G.maxLen-G.prefix.length;
       l.textContent=(G.selected===null?'Tap a glowing checker':'Tap where it goes')+' · '+left+' left'; }
   }
@@ -934,7 +937,7 @@ document.addEventListener('pointercancel', function(){ if(drag&&drag.ghost) drag
 /* ===================== submit / undo / resign ===================== */
 async function submitTurn(){
   if(G.submitting) return; G.submitting=true;
-  if(G.prefix.length && !allOff(G.board,MYCOLOR)) tellRest(MYCOLOR,NB.fx.leftOver(G.dice,G.prefix.map(function(m){ return m.die; })),G.dice,G.board);
+  if(G.prefix.length && !allOff(G.board,MYCOLOR)) { if(NB.fx.leftOver(G.dice,G.prefix.map(function(m){ return m.die; }))){ NB.fx.noMoves($('board'),true,NB.fx.pace.partRead); restUntil=Date.now()+NB.fx.pace.partRead; } }
   updatePill(); updateControls();
   var b=G.board; // already has every chosen sub applied (or unchanged = pass)
   var payload={pts:b.pts.slice(), off:{'1':offN(b,WHITE), '-1':offN(b,BLACK)}};

@@ -787,13 +787,10 @@ function onRoll(preset){
     render(); ECLK.start();
   });
 }
-/* no move at all: the dice stay on the board with a note that says why, then the turn passes */
-function passTurn(pl,dice,next){ G.animating=true; render(); var head=generate(G.board,pl,dice,15).length>0, n=NB.fx.noMove(pl===WHITE?'You':'The computer',dice,head?'head':''); NB.say(n.title,NB.fx.pace.read);
-  NB.fx.note(document.getElementById('board'),{who:pl===WHITE?'me':'opp',title:n.title,text:n.text,ms:NB.fx.pace.read}); later(function(){ G.animating=false; next(); },NB.fx.pace.read); }
-/* part of the roll had no move: say which die, briefly, then go on */
-function restOfRoll(pl,dice,moves,next){ var v=NB.fx.leftOver(dice,moves.map(function(m){ return m.die; })); if(!v||allOff(G.board,pl)) return next();
-  G.animating=true; render(); var n=NB.fx.partMove(pl===WHITE?'You':'The computer',v,dice[0]===dice[1],generate(G.board,pl,[v,v],15).length?'head':''); NB.say(n.title,NB.fx.pace.partRead);
-  NB.fx.note(document.getElementById('board'),{who:pl===WHITE?'me':'opp',title:n.title,text:n.text,ms:NB.fx.pace.partRead}); later(function(){ G.animating=false; next(); },NB.fx.pace.partRead); }
+/* a roll that can't be played, or the rest of one: "No moves" over the dice, then play goes on by itself */
+function sayNoMoves(pl,ms,next){ G.animating=true; render(); NB.fx.noMoves(document.getElementById('board'),pl===WHITE,ms); later(function(){ G.animating=false; next(); },ms); }
+function passTurn(pl,dice,next){ sayNoMoves(pl,NB.fx.pace.read,next); }
+function restOfRoll(pl,dice,moves,next){ if(!NB.fx.leftOver(dice,moves.map(function(m){ return m.die; }))||allOff(G.board,pl)) return next(); sayNoMoves(pl,NB.fx.pace.partRead,next); }
 function onUndo(){ if(!G.turnStart||G.turn!==WHITE) return; var b=flights(WHITE,G.prefix).reverse().map(function(f){ return {cls:f.cls,from:f.to,to:f.from}; });
   G.board=cloneBoard(G.turnStart); G.prefix=[]; G.selected=null; render(); NB.fx.play(b,{gap:60}); }
 /* your finished move is saved before the engine answers, so it can't be taken back by reloading */

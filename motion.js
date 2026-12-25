@@ -88,22 +88,17 @@
   var PACE={ before:450,                                                     // your checker lands, the dice change hands
     think:function(){ return 550+Math.random()*350; },                       // a look at the board after the roll
     next:function(ms,n){ return ms?ms+(n>2?90:200):550; },                   // from one checker to the next, n of them in the turn
-    after:function(ms){ return ms?ms+300:550; }, yours:350,
-    read:2600, partRead:1900 };                                                // how long a "no move" note stays, with the dice in view, before play goes on                // the turn is over; then your dice
-  /* a note on the board next to the dice: why a turn passes, or why part of a roll is left.
-     who: 'me' | 'opp' (whose dice are on the board), ms: how long it stays */
-  function note(board,o){ var old=board.querySelector('.nbnote'); if(old) old.remove(); if(!o) return;
-    var f=board.querySelector('.field')||board, el=document.createElement('div'); el.className='nbnote '+(o.who==='me'?'left':'right'); el.setAttribute('role','status');
-    el.innerHTML='<b></b><span></span>'; el.firstChild.textContent=o.title; el.lastChild.textContent=o.text; f.appendChild(el);
-    if(!still()) el.animate([{opacity:0,transform:'translate(-50%,-50%) translateY(6px)'},{opacity:1,transform:'translate(-50%,-50%)'}],{duration:180,easing:'ease-out'});
-    setTimeout(function(){ if(!el.isConnected) return; if(still()) return el.remove(); el.animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'}).onfinish=function(){ el.remove(); }; },o.ms||PACE.read); }
-  /* the words. name: 'You', 'The computer' or the opponent's name. why: 'bar' | 'head' | '' */
-  function noMove(name,dice,why){ var me=name==='You', d=dice?(dice[0]===dice[1]?String(dice[0]):dice[0]+' or '+dice[1]):'';
-    return { title:me?'You have no move':name+' has no move', text:(why==='bar'?(me?'Your':'The')+' hit checker can’t come in with '+d+'.'
-      :why==='head'?'Only one checker may leave the head in a turn.':d?'No checker can move '+d+'.':'No checker can move with that roll.')+' The turn passes.' }; }
+    after:function(ms){ return ms?ms+300:550; }, yours:350,                  // the turn is over; then your dice
+    read:1700, partRead:1300 };                                              // "No moves" over the dice, before the turn passes
+  /* "No moves", just over the dice, when a roll (or what is left of it) can't be played. The dice
+     stay in view and the turn passes by itself. me: whose dice (yours lie on the right) */
+  function noMoves(board,me,ms){ var old=board.querySelector('.nomoves'); if(old) old.remove(); if(!ms) return;
+    var f=board.querySelector('.field')||board, box=board.querySelector('.dicebox'), el=document.createElement('div'); el.className='nomoves '+(me?'right':'left'); el.setAttribute('role','status'); el.textContent='No moves';
+    el.style.marginTop=-((box?box.offsetHeight/2:20)+9)+'px'; f.appendChild(el);
+    if(!still()) el.animate([{opacity:0,transform:'translate(-50%,-80%)'},{opacity:1,transform:'translate(-50%,-100%)'}],{duration:160,easing:'ease-out'});
+    setTimeout(function(){ el.remove(); },ms); }
   /* the dice of a roll that were left over after the moves, as a number, or 0 */
   function leftOver(dice,used){ var all=dice[0]===dice[1]?[dice[0],dice[0],dice[0],dice[0]]:dice.slice(); used.forEach(function(v){ var i=all.indexOf(v); if(i>=0) all.splice(i,1); }); return all.length?all[0]:0; }
-  function partMove(name,v,dbl,why){ return { title:dbl?'No more moves with '+v:'No move for the '+v, text:(why==='head'?'Only one checker may leave the head in a turn.':(name==='You'?'None of your checkers can move ':'No checker can move ')+v+' now.')+' The turn passes.' }; }
   function flash(el,delay){ var tri=el.querySelector('.tri'); if(tri) tri.animate([{opacity:1},{opacity:.35},{opacity:1}],{duration:260,delay:Math.max(0,delay-20)}); }
 
   /* ---------- dice ---------- */
@@ -192,5 +187,5 @@
       P.forEach(function(p){ p.vy+=620*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.t+=p.w*dt; x.fillStyle=p.c; x.beginPath(); x.ellipse(p.x,p.y,p.r,p.r*Math.max(.25,Math.abs(Math.cos(p.t))),.4,0,6.3); x.fill(); });
       requestAnimationFrame(f); }); }
 
-  NB.fx={ still:still, play:play, groups:groups, pace:PACE, note:note, noMove:noMove, leftOver:leftOver, partMove:partMove, last:last, finish:finish, rehide:rehide, roll:roll, dress:dress, opening:opening, grab:grab, nearest:nearest, back:back, win:win, rollMs:ROLL_MS };
+  NB.fx={ still:still, play:play, groups:groups, pace:PACE, noMoves:noMoves, leftOver:leftOver, last:last, finish:finish, rehide:rehide, roll:roll, dress:dress, opening:opening, grab:grab, nearest:nearest, back:back, win:win, rollMs:ROLL_MS };
 })();
