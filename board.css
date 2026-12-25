@@ -296,6 +296,7 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
   --c-w-edge:rgba(20,30,42,.85); --c-b-edge:rgba(255,255,255,.55);
   --b-last:#ffb400; --b-mark:#22a566; --b-hl:#0fae66; }
 
+.nbswatches{flex-wrap:wrap}.nbsw{flex:1 1 28%}
 /* frame, field and points */
 .b3 .board{background:url(art/grain.webp) 0 0/300px,var(--b-frame)!important;border:none!important;border-radius:14px!important;
   box-shadow:inset 0 1px 0 rgba(255,226,180,.28),inset 0 -2px 3px rgba(0,0,0,.5),0 16px 34px rgba(0,0,0,.5)!important}
