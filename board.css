@@ -12,7 +12,7 @@
 :root[data-board="felt"]{
   --b-frame:#0f241b; --b-field:#1d4634; --b-pt-a:#d8c59c; --b-pt-b:#11301f;
   --b-bar-a:#0b1b14; --b-bar-b:#2f5a45; --b-tray:rgba(0,0,0,.28);
-  --b-last:#ffe08a; --b-mark:#ffe08a;
+  --b-last:#a9dcff; --b-mark:#ffe08a;
 }
 :root[data-board="night"]{
   --b-frame:#0f1116; --b-field:#1c2029; --b-pt-a:#5d6a80; --b-pt-b:#323a49;
@@ -153,7 +153,7 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 .lastmove .lm-head{fill:rgba(12,8,4,.62)}
 .lastmove .lm-from{fill:none;stroke:var(--b-last);stroke-width:2;stroke-dasharray:4 3.5}
 .board .pt.lastfrom::after{display:none}
-.board .lastroll{position:absolute;left:calc(25% - 6px);top:50%;transform:translate(-50%,-50%) scale(.86);display:flex;gap:7px;opacity:.9;pointer-events:none;z-index:2}
+.board .lastroll{position:absolute;transform:translate(-50%,-50%) scale(.84);display:flex;gap:7px;pointer-events:none;z-index:38}
 .board.picking .lastmove{opacity:.38}
 .board.picking .pt.lastto .tri,.board.picking .pt.lastfrom .tri{filter:none}
 
