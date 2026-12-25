@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [ { part: nomove, spec: nomove, theme: ararat }, { part: nomove2, spec: nomove, theme: felt }, { part: more, spec: more, theme: ararat } ]
+        include: [ { part: nomove, spec: nomove, theme: ararat }, { part: nomove2, spec: nomove, theme: walnut }, { part: more, spec: nomove, theme: wood } ]
     defaults: { run: { working-directory: tests } }
     env: { SITE: '${{ matrix.site && ''../base/tests'' || ''.'' }}', THEME: '${{ matrix.theme }}' }
     steps:
