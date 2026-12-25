@@ -2,7 +2,7 @@ import { test } from './lib.js';
 import { waitMyTurn } from '../helpers/play.js';
 const only = (info) => test.skip(info.project.name !== 'phone');
 const guest = p => p.addInitScript(() => { sessionStorage.setItem('narde_guest', '1'); });
-const MY = () => { if (typeof isMyTurn === 'function') return isMyTurn() && G.seqs.length > 0 && !document.querySelector('.flychk') && !!document.querySelector('.lastmove'); const me = window.YOU !== undefined ? YOU : 1; return window.gameOver || (G.turn === me && G.dice && G.seqs.length > 0 && !G.animating && !document.querySelector('.flychk')); };
+const MY = () => { if (typeof isMyTurn === 'function') return isMyTurn() && G.seqs.length > 0 && !document.querySelector('.flychk'); const me = window.YOU !== undefined ? YOU : 1; return window.gameOver || (G.turn === me && G.dice && G.seqs.length > 0 && !G.animating && !document.querySelector('.flychk')); };
 // play the turn on the board, the way a player taps
 const turn = async (page, f, think) => { for (let i = 0; i < 4; i++) { const st = await page.evaluate(MY); if (!st) return;
     await page.evaluate(() => window.__n = (G.log || []).length + G.prefix.length * 100);
