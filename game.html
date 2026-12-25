@@ -658,7 +658,7 @@ function updatePill(){
   if(G.turn===BLACK){ p.classList.add('engine'); l.textContent=h||"Computer’s turn"; }
   else { p.classList.remove('engine');
     if(h){ l.textContent=h; }
-    else if(!G.dice){ l.textContent="Your turn"; }
+    else if(!G.dice||G.animating||!G.maxLen){ l.textContent="Your turn"; }
     else { var left=G.maxLen-G.prefix.length; l.textContent=(G.selected===null?"Tap a glowing checker":"Tap where it goes")+" · "+left+" left"; } }
   document.getElementById('oppbar').classList.toggle('active', G.turn===BLACK);
   document.getElementById('youbar').classList.toggle('active', G.turn===WHITE);
@@ -855,7 +855,7 @@ function endGame(winner, opts){
     var resign=!!(opts&&opts.resign), timeout=!!(opts&&opts.timeout); G.endReason=timeout?'timeout':(resign?'resign':'bear_off');
     var loser=-winner, mars = resign ? (G.board.off[loser]===0 && G.board.off[winner]>0) : (G.board.off[loser]===0), youWon=winner===WHITE, pts=mars?2:1;
     if(youWon) SCORE_YOU+=pts; else SCORE_ENG+=pts;
-    var matchOver = SCORE_YOU>=MATCH_TARGET || SCORE_ENG>=MATCH_TARGET, matchWon = SCORE_YOU>=MATCH_TARGET;
+    var single = MATCH_TARGET===1, matchOver = !single && (SCORE_YOU>=MATCH_TARGET || SCORE_ENG>=MATCH_TARGET), matchWon = SCORE_YOU>=MATCH_TARGET;
     var t=document.getElementById('winTitle');
     t.textContent = matchOver ? (matchWon?"Match won!":"Match lost")
       : youWon ? (mars?"Mars!":"You won") : (timeout?"Out of time":(resign?"You resigned":(mars?"Mars. You lost":"You lost")));
@@ -872,7 +872,7 @@ function endGame(winner, opts){
     document.getElementById('rAvaW').style.opacity = youWon?"1":".65";
     document.getElementById('rAvaB').style.opacity = youWon?".65":"1";
     var sc=document.getElementById('score'); if(sc) sc.textContent=SCORE_YOU+" — "+SCORE_ENG;
-    var ab=document.getElementById('againBtn'); if(ab) ab.textContent = matchOver ? "New match" : "Next game";
+    var ab=document.getElementById('againBtn'); if(ab) ab.textContent = single ? "Play again" : matchOver ? "New match" : "Next game"; document.querySelector("#overlay .rscore").style.display = single ? "none" : "";
     saveResult(youWon, mars);
     saveLog(youWon, mars, resign);
     /* keep this game for the Review page (analysed there by Engine v3) */
