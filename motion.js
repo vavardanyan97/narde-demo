@@ -78,7 +78,7 @@
   function cube(v,cls,fromBelow,i,ms){ var w=document.createElement('div'); w.className='cubewrap'; var c=document.createElement('div'); c.className='cube '+cls; w.appendChild(c);
     for(var f=1;f<=6;f++){ var e=document.createElement('i'); e.className='f f'+f; c.appendChild(e); }
     var r=REST[v], s=fromBelow?1:-1, dx=(i?1:-1)*(10+Math.random()*16), dy=s*(90+Math.random()*20), rx=r[0]+s*(420+Math.random()*120), ry=r[1]+(i?-1:1)*(240+Math.random()*120);
-    var tr=function(x,y,a,b){ return 'translate3d('+x+'px,'+y+'px,0) translateZ(calc(var(--die)/-2)) rotateX('+a+'deg) rotateY('+b+'deg)'; };
+    var tr=function(x,y,a,b){ return 'translate3d('+x+'px,'+y+'px,0) rotateX('+a+'deg) rotateY('+b+'deg)'; };
     c.style.transform=tr(0,0,r[0],r[1]);
     w.animate([{opacity:0},{opacity:1}],{duration:70,delay:i*30,fill:'backwards'});   // on the wrapper: fading the cube itself would flatten it
     c.animate([{transform:tr(dx,dy,rx,ry),easing:'cubic-bezier(.2,.6,.4,1)'},
