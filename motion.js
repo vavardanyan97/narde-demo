@@ -107,6 +107,8 @@
     w.animate([{transform:'translate3d('+dx+'px,'+dy+'px,0)'},{transform:'translate3d(0,0,0)'}],t);
     w.animate([{opacity:0},{opacity:1,offset:.2},{opacity:1}],{duration:t.duration,delay:t.delay,fill:'backwards'});   // on the wrapper: fading the cube itself would flatten it
     c.animate([{transform:rot(rx,ry)},{transform:rot(r[0],r[1])}],t);
+    // the sides are gone by the time they stand edge-on, so no thin line shows beside the rounded corners
+    for(f=0;f<c.children.length;f++) if(!c.children[f].classList.contains('v'+v)) c.children[f].animate([{opacity:1},{opacity:1,offset:.42},{opacity:0,offset:.6},{opacity:0}],{duration:t.duration,delay:t.delay,fill:'both'});
     return w; }
   var ROLL_MS=600, OPP_ROLL_MS=720;
   /* roll(box, [a,b], {cls, opp}, done): the dice come from the side of the player who rolls */

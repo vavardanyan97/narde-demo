@@ -190,15 +190,17 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 .cubeat,.cube{position:relative;width:100%;height:100%;transform-style:preserve-3d}
 .cubeat{transform:translateZ(calc(var(--die)/-2))}   /* at rest the front of the cube lies exactly where the still die will be */
 .cube{will-change:transform}
-.cube .f{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.cube .in{position:absolute;inset:.5px;border-radius:24%;background:#d3c6a6}.cube.b .in{background:var(--c-b-b)}
-.cube .in2{transform:rotateY(90deg)}.cube .in3{transform:rotateX(90deg)}
-.cube .f1{transform:translateZ(calc(var(--die)/2))}
-.cube .f6{transform:rotateY(180deg) translateZ(calc(var(--die)/2))}
-.cube .f3{transform:rotateY(90deg) translateZ(calc(var(--die)/2))}
-.cube .f4{transform:rotateY(-90deg) translateZ(calc(var(--die)/2))}
-.cube .f2{transform:rotateX(90deg) translateZ(calc(var(--die)/2))}
-.cube .f5{transform:rotateX(-90deg) translateZ(calc(var(--die)/2))}
+.cube .f,.cube .in{position:absolute;left:-50%;top:-50%;width:200%;height:200%}   /* drawn at twice the size, so a side stays sharp while it turns */
+.cube .f{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.cube .nbface.nbface.nbface{border-width:2px!important}
+.cube .in{border-radius:24%;background:#d3c6a6}.cube.b .in{background:var(--c-b-b)}
+.cube .in1{transform:scale(.49)}.cube .in2{transform:rotateY(90deg) scale(.49)}.cube .in3{transform:rotateX(90deg) scale(.49)}
+.cube .f1{transform:translateZ(calc(var(--die)/2)) scale(.5)}
+.cube .f6{transform:rotateY(180deg) translateZ(calc(var(--die)/2)) scale(.5)}
+.cube .f3{transform:rotateY(90deg) translateZ(calc(var(--die)/2)) scale(.5)}
+.cube .f4{transform:rotateY(-90deg) translateZ(calc(var(--die)/2)) scale(.5)}
+.cube .f2{transform:rotateX(90deg) translateZ(calc(var(--die)/2)) scale(.5)}
+.cube .f5{transform:rotateX(-90deg) translateZ(calc(var(--die)/2)) scale(.5)}
 
 /* the opening roll, on the board */
 .board.opening .dicelayer{visibility:hidden}
