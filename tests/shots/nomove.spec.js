@@ -33,3 +33,5 @@ test('online passes', async ({ page, sb }) => { await page.addInitScript(t => lo
   await note(page); await page.shot('o1-you-pass'); await page.waitForTimeout(3200); await page.shot('o2-then-their-roll');
   await page.evaluate(() => { onMatchUpdate(Object.assign({}, MATCH, { board: { off: { '1': 0, '-1': 0 }, pts: MATCH.board.pts.slice(), passed: [{ player: -1, dice: [4, 3] }] }, turn: 1, dice: [1, 2], roll_nonce: 6, turn_started_at: new Date(Date.now() + 3400).toISOString() })); });
   await note(page); await page.shot('o3-opp-pass'); await page.waitForTimeout(3600); await page.shot('o4-your-roll'); });
+test('settings', async ({ page }) => { await page.goto('/bg_game.html?lvl=easy&to=1'); await waitMyTurn(page); await page.locator('#menuBtn').click(); await page.waitForTimeout(400); await page.shot('s1-menu');
+  await page.signIn(); await page.goto('/profile.html'); await page.locator('#boardSec').scrollIntoViewIfNeeded(); await page.evaluate(() => document.getElementById('boardSec').scrollIntoView()); await page.waitForTimeout(500); await page.shot('s2-profile'); });
