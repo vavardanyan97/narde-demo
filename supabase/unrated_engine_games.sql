@@ -14,8 +14,11 @@ begin
   if uid is null then raise exception 'not authenticated'; end if;
   select * into prof from public.profiles where id = uid for update;
   if not found then raise exception 'no profile for user'; end if;
-  -- light anti-spam: one recorded engine game every 20 seconds
-  if exists (select 1 from public.games where user_id = uid and rating_delta = 0 and created_at > now() - interval '20 seconds') then
+  -- light anti-spam: one recorded Narde engine game every 20 seconds. Only Narde
+  -- engine rows count: a backgammon or casual online game that just ended (also
+  -- rating change 0) must not swallow this result.
+  if exists (select 1 from public.games where user_id = uid and rating_delta = 0 and opponent like 'Narde Engine%'
+             and created_at > now() - interval '20 seconds') then
     return json_build_object('delta', 0, 'new_rating', prof.rating, 'rated', false, 'recorded', false);
   end if;
   update public.profiles set

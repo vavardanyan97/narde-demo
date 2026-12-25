@@ -649,7 +649,18 @@ function maybeShowOpening(row){
     }
   },70);
 }
+/* The same row change can reach us twice: in the reply to our own move and again
+   through realtime. If the turn came straight back to us (the opponent had no
+   move), the late echo must not wipe the checkers we have already moved, and an
+   older row must never replace a newer one. */
+function sameOrOlderMatch(cur,row){
+  if(!cur||!row||cur.id!==row.id||cur.status!==row.status) return false;
+  var a=cur.roll_nonce||0, b=row.roll_nonce||0;
+  if(b<a) return true;
+  return b===a && row.turn===cur.turn && JSON.stringify(row.dice||null)===JSON.stringify(cur.dice||null);
+}
 function onMatchUpdate(row){
+  if(sameOrOlderMatch(MATCH,row)){ if((row.roll_nonce||0)===(MATCH.roll_nonce||0)) MATCH=row; return; }
   MATCH=row;
   if(isFinished()){ syncFromMatch(); tickClock(); showResult(row); return; }
   syncFromMatch(); tickClock();
@@ -912,6 +923,8 @@ async function submitTurn(){
   var j=await call('move',{match_id:MATCH.id, board:payload});
   if(!j){ // rejected/failed — roll back to start of turn so the user can retry
     G.board=cloneBoard(G.turnStart); G.prefix=[]; G.selected=null; G.submitting=false; render(); return; }
+  // realtime may already have brought this same row (and you may have started the next turn)
+  if(j.match && sameOrOlderMatch(MATCH,j.match)){ G.submitting=false; updatePill(); updateControls(); return; }
   if(j.match){ MATCH=j.match; }
   G.submitting=false;
   if(j.finished){ syncFromMatch(); showResult(MATCH); return; }
