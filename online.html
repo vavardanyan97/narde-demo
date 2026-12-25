@@ -643,7 +643,8 @@ function onMatchUpdate(row){
   if(sameOrOlderMatch(MATCH,row)){ if((row.roll_nonce||0)===(MATCH.roll_nonce||0)) MATCH=row; return; }
   var before=MATCH&&MATCH.id===row.id&&MATCH.board?boardFromRow(MATCH):null, mv=before&&row.board?oppMoves(before,boardFromRow(row)):[];
   if(before && MATCH.turn===OPP && row.turn===MYCOLOR) keepLast(row,mv,MATCH.dice);
-  applyUpdate(row);
+  rollAfter=mv.length&&!NB.fx.still()?320:0;   // their checkers first, then your dice
+  applyUpdate(row); rollAfter=0;
   if(mv.length) NB.fx.play(flights(OPP,mv),{slow:true});
 }
 function applyUpdate(row){
@@ -826,10 +827,11 @@ function renderDice(){ var el=$('dicebox'); if(!el) return; el.innerHTML='';
   NB.fx.dress(el,diceLook()); }
 var rolling=false;
 function diceLook(){ var mine=!!(MATCH && MATCH.turn===MYCOLOR); return {cls:mine?myClass():oppClass(), opp:!mine}; }
-var rollNo=0;
+var rollNo=0, rollAfter=0;
 function animateRoll(){ rolling=true; var no=++rollNo;
   var dl=$('dicelayer'); if(dl) dl.style.display='block';
-  NB.fx.roll($('dicebox'), G.dice, diceLook(), function(){ if(no!==rollNo) return; rolling=false; renderDice(); updateControls(); }); }
+  function go(){ if(no!==rollNo) return; if(!G.dice){ rolling=false; renderDice(); return; } NB.fx.roll($('dicebox'), G.dice, diceLook(), function(){ if(no!==rollNo) return; rolling=false; renderDice(); updateControls(); }); }
+  if(rollAfter){ $('dicebox').innerHTML=''; setTimeout(go,rollAfter); } else go(); }
 
 /* ===================== controls ===================== */
 function updateControls(){
