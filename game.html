@@ -605,11 +605,8 @@ function render(){
       }
     }
   }
-  var lt={}, lf={}; if(G.lastBot && G.turn===WHITE && !G.prefix.length) G.lastBot.forEach(function(m){ var fp=physIndex(BLACK,m.fromRel);
-    if(lt[fp]) lt[fp]--; else lf[fp]=1;   // a checker moved twice: mark where it started and where it ended, not the stop between
-    if(m.kind!=='off'){ var tp=physIndex(BLACK,m.toRel); lt[tp]=(lt[tp]||0)+1; } });
-  for(var q2=0;q2<24;q2++){ cellEls[q2].el.classList.toggle('lastto',!!lt[q2]); cellEls[q2].el.classList.toggle('lastfrom',!!lf[q2]&&!lt[q2]); }
-  NB.fx.last(document.getElementById('board'), (G.turn===WHITE && !G.prefix.length && !gameOver && lastRoll()) ? {moves:flights(BLACK,G.lastBot||[]), dice:lastRoll(), cls:'b', key:G.log.length} : null);
+  // the computer's last move stays lit until you start yours
+  NB.fx.last(document.getElementById('board'), (G.turn===WHITE && !G.prefix.length && !gameOver && G.lastBot) ? {moves:flights(BLACK,G.lastBot), key:G.log.length} : null);
   setPip('youPip',pip(G.board,WHITE)); setPip('oppPip',pip(G.board,BLACK));
   document.getElementById('whiteOff').textContent=G.board.off[WHITE]+'/15';
   document.getElementById('blackOff').textContent=G.board.off[BLACK]+'/15';
@@ -685,8 +682,6 @@ function animateRoll(done){ G.animating=true;
   var ub=document.getElementById('undoBtn'); if(ub) ub.style.display='none';
   var g=GEN; NB.fx.roll(document.getElementById('dicebox'), G.dice, diceLook(), function(){ if(g!==GEN) return; G.animating=false; renderDice(); done(); }); }
 function diceLook(){ return G.turn===WHITE?{cls:'w',opp:false}:{cls:'b',opp:true}; }
-/* what the computer rolled last, shown with its last move while you think */
-function lastRoll(){ for(var i=G.log.length-1;i>=0;i--) if(G.log[i].p==='engine') return G.log[i].d; return null; }
 /* the moves as flights between points and trays, for motion.js */
 function flights(pl,moves){ return moves.map(function(s){ return { cls:pl===WHITE?'w':'b', from:cellEls[physIndex(pl,s.fromRel)].el,
   to:s.kind==='off'?document.getElementById(pl===WHITE?'trayW':'trayB'):cellEls[physIndex(pl,s.toRel)].el }; }); }
@@ -795,30 +790,30 @@ function onRoll(preset){
 function onUndo(){ if(!G.turnStart||G.turn!==WHITE) return; var b=flights(WHITE,G.prefix).reverse().map(function(f){ return {cls:f.cls,from:f.to,to:f.from}; });
   G.board=cloneBoard(G.turnStart); G.prefix=[]; G.selected=null; render(); NB.fx.play(b,{gap:60}); }
 /* your finished move is saved before the engine answers, so it can't be taken back by reloading */
-function finishHumanTurn(){ ECLK.finishTurn(); G.hasMoved[WHITE]=true; if(allOff(G.board,WHITE)) return endGame(WHITE); G.turn=BLACK; G.dice=null; G.seqs=[]; G.prefix=[]; saveProgress(); render(); later(startBotTurn,360); }
+function finishHumanTurn(){ ECLK.finishTurn(); G.hasMoved[WHITE]=true; if(allOff(G.board,WHITE)) return endGame(WHITE); G.turn=BLACK; G.dice=null; G.seqs=[]; G.prefix=[]; saveProgress(); render(); later(startBotTurn,NB.fx.pace.before); }
 function startBotTurn(preset){
   var dice=preset||roll(); G.dice=dice; G.lastBot=null; G.botDone=[]; saveProgress(); showThinking(true);
   animateRoll(function(){
     var hl=headLimitFor(G.hasMoved,BLACK,dice); G.hasMoved[BLACK]=true;
-    var g0=GEN; later(function(){ whenEngineReady(function(){ if(g0!==GEN) return;
+    var g0=GEN, seen=Date.now(), think=NB.fx.pace.think(); later(function(){ whenEngineReady(function(){ if(g0!==GEN) return;
       var chosen=chooseBotMove(G.board,BLACK,dice,hl);
-      showThinking(false);
+      later(function(){ showThinking(false);
       if(!chosen){ NB.say("Computer can’t move. Your turn", 1800); logTurn(BLACK,dice,[]); afterBot(); return; }
       logTurn(BLACK,dice,chosen.moves);
       G.lastBot=chosen.moves;
-      playBotSequence(chosen.moves, afterBot);
+      playBotSequence(chosen.moves, afterBot); }, Math.max(0,think-(Date.now()-seen)));
     }); }, 60);
   });
 }
-/* the computer's turn, checker by checker, in one flow */
+/* the computer's turn, one checker after another */
 function playBotSequence(moves,done){ G.animating=true; var i=0, runs=NB.fx.groups(moves,function(a,b){ return a.kind!=='off' && a.toRel===b.fromRel; });
   function step(){ if(i>=runs.length){ G.animating=false; done(); return; } var run=runs[i], fl;
     run.forEach(function(s){ G.board=applySub(G.board,BLACK,s); G.botDone.push(s); }); render();
     fl=flights(BLACK,run); var ms=NB.fx.play(fl,{slow:true,keep:true});
     if(allOff(G.board,BLACK)){ G.animating=false; return endGame(BLACK); }
-    var nx=runs[++i]; later(step, nx?NB.fx.nextIn(ms,fl[fl.length-1],flights(BLACK,nx)[0]):Math.max(300,ms+40)); }
-  later(step,120); }
-function afterBot(){ if(allOff(G.board,BLACK)) return endGame(BLACK); G.turn=WHITE; G.dice=null; G.seqs=[]; G.prefix=[]; saveProgress(); render(); later(maybeAutoRoll,180); }
+    later(step, ++i<runs.length?NB.fx.pace.next(ms,runs.length):NB.fx.pace.after(ms)); }
+  step(); }
+function afterBot(){ if(allOff(G.board,BLACK)) return endGame(BLACK); G.turn=WHITE; G.dice=null; G.seqs=[]; G.prefix=[]; saveProgress(); render(); later(maybeAutoRoll,NB.fx.pace.yours); }
 /* A game in progress is kept on this device after every roll and every move,
    so leaving the page doesn't lose it: Home and Play offer to continue it.
    It stays until it is finished or resigned. A game with no moves yet isn't

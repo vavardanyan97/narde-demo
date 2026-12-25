@@ -56,27 +56,26 @@ test('online: the opponent\'s move is shown and stays lit until you move', async
     return document.querySelectorAll('.flychk').length; });
   expect(seen).toBeGreaterThan(0);
   await settled(page);
-  expect(await page.locator('.pt.lastto').count()).toBeGreaterThan(0);
-  await expect(page.locator('.lastmove .lm-tip')).toHaveCount(1);          // 24/15 is one checker, so one arrow
-  await expect(page.locator('.lastroll .die')).toHaveCount(2);
-  expect(await page.locator('.lastroll .pip').count()).toBe(9);            // the 6 and the 3 they rolled
+  const lit = async () => {   // 24/15 is one checker, so one ring where it stood and one where it stands
+    await expect(page.locator('.lastmove .lm-to')).toHaveCount(1); await expect(page.locator('.lastmove .lm-from')).toHaveCount(1);
+    await expect(page.locator('.pt.lastto')).toHaveCount(1); await expect(page.locator('.pt.lastfrom')).toHaveCount(1); };
+  await lit();
   expect(await page.locator('#board').evaluate(e => e.getBoundingClientRect().height)).toBe(h0);   // the board doesn't jump at a turn change
+  await expect(page.locator('#dicebox .die')).toHaveCount(2);              // your own dice came after it
   // still there after the page is opened again
   sb.matches = [await page.evaluate(() => MATCH)];
   await page.reload(); await expect(page.locator('#game')).toBeVisible();
-  await expect(page.locator('.lastmove .lm-tip')).toHaveCount(1);
-  await expect(page.locator('.lastroll .die')).toHaveCount(2);
+  await lit();
 });
 
 for (const url of ['/game.html?lvl=easy&to=1', '/bg_game.html?lvl=easy&to=1']) for (const reduced of [false, true]) {
-  test(`the computer's last move is drawn until you play: ${url}${reduced ? ' (reduce motion)' : ''}`, async ({ page }) => {
+  test(`the computer's last move stays lit until you play: ${url}${reduced ? ' (reduce motion)' : ''}`, async ({ page }) => {
     if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(url); await playOneTurn(page); await waitMyTurn(page); await settled(page);
-    const said = await page.evaluate(() => { const t = G.log.filter(x => x.p === 'engine').pop(); return { moves: G.lastBot.length, dice: t.d, pips: t.d[0] + t.d[1] }; });
-    if (said.moves) expect(await page.locator('.lastmove .lm-tip').count()).toBeGreaterThan(0);
-    await expect(page.locator('.lastroll .die')).toHaveCount(2);
-    expect(await page.locator('.lastroll .pip').count()).toBe(said.pips);
-    // the arrow never catches a tap, and it goes with your first checker and comes back with undo
+    if (!await page.evaluate(() => G.lastBot && G.lastBot.length)) return;   // it had no move
+    expect(await page.locator('.lastmove .lm-to').count()).toBeGreaterThan(0);
+    expect(await page.locator('.lastmove path, .lastmove polygon').count()).toBe(0);   // light only, no arrows
+    // it never catches a tap, and it goes with your first checker
     await page.evaluate(() => { if (G.selected === null) { const c = document.querySelector('.pt:has(.chk.glow)'); if (c) c.click(); } });
     if (await page.locator('.pt .marker').count()) {
       const b = await page.locator('.pt:has(.marker)').first().boundingBox();
@@ -86,3 +85,15 @@ for (const url of ['/game.html?lvl=easy&to=1', '/bg_game.html?lvl=easy&to=1']) f
     }
   });
 }
+
+test('the computer moves one checker at a time, at an unhurried pace', async ({ page }) => {
+  await page.goto('/game.html?lvl=easy&to=1'); await waitMyTurn(page);
+  await page.evaluate(() => { window.__air = 0; window.__t0 = 0; window.__took = [];
+    (function f() { const bot = G.turn === BLACK; if (bot && !__t0) __t0 = performance.now(); if (!bot && __t0) { __took.push(performance.now() - __t0); __t0 = 0; }
+      if (bot && G.botDone && G.botDone.length) __air = Math.max(__air, document.querySelectorAll('.flychk').length); requestAnimationFrame(f); })(); });
+  for (let i = 0; i < 3; i++) await playOneTurn(page);
+  await waitMyTurn(page);
+  const r = await page.evaluate(() => ({ air: __air, took: __took }));
+  expect(r.air).toBeLessThanOrEqual(1);
+  expect(Math.min(...r.took)).toBeGreaterThan(1700);   // dice, a look at the board, a move
+});
