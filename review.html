@@ -225,10 +225,9 @@
   var NAMES = {best:["Best","b-best","!"],good:["Good","b-good","✓"],inacc:["Inaccuracy","b-inacc","?!"],mist:["Mistake","b-mist","?"],blun:["Blunder","b-blun","??"]};
   var $ = function(id){ return document.getElementById(id); };
   /* One line under the accuracy: accuracy is only part of a backgammon-family game, the dice are the rest.
-     It names the dice when you won with less accuracy, or lost with more (not after a resignation). */
-  function luckLine(g, a, b){ if(a != null && b != null && !g.resign){
-      if(g.youWon && a < b) return 'You won with less accuracy: the dice helped.';
-      if(!g.youWon && a > b) return 'You played better, but the dice decided it.'; }
+     A win is never put down to the dice. A loss with more accuracy says the dice decided it
+     (not after a resignation). */
+  function luckLine(g, a, b){ if(a != null && b != null && !g.resign && !g.youWon && a > b) return 'You played better, but the dice decided it.';
     return 'Accuracy is only part of it. Dice matter too.'; }
   window.reviewLuck = luckLine;   // for the tests
   var game = null; try{ game = JSON.parse(localStorage.getItem('narde_last_game')||'null'); }catch(e){}

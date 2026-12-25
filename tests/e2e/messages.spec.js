@@ -132,10 +132,10 @@ for (const [name, url] of [['Long Narde', '/game.html?lvl=easy&to=1'], ['backgam
 }
 
 for (const p of ['/review.html', '/bg_review.html']) {
-  test(`${p}: the line under the accuracy names the dice when the result and the accuracy disagree`, async ({ page }) => {
+  test(`${p}: the line under the accuracy names the dice only for a loss with more accuracy`, async ({ page }) => {
     await page.goto(p);
     const line = (g, a, b) => page.evaluate(([g, a, b]) => window.reviewLuck(g, a, b), [g, a, b]);
-    expect(await line({ youWon: true }, 61, 74)).toBe('You won with less accuracy: the dice helped.');
+    expect(await line({ youWon: true }, 61, 74)).toBe('Accuracy is only part of it. Dice matter too.');   // a win is never put down to the dice
     expect(await line({ youWon: false }, 82, 70)).toBe('You played better, but the dice decided it.');
     expect(await line({ youWon: true }, 80, 70)).toBe('Accuracy is only part of it. Dice matter too.');
     expect(await line({ youWon: false }, 60, 75)).toBe('Accuracy is only part of it. Dice matter too.');
