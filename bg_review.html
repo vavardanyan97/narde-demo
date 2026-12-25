@@ -233,7 +233,7 @@
 </div>
 
 <script src="board.js?v=2"></script>
-<script src="bg_engine.js?v=2"></script>
+<script src="bg_engine.js?v=3"></script>
 <script>
 /* Backgammon review: replays your last game move by move on the board, the same
    way as the Long Narde review (review.html). Every move that had a choice is
@@ -315,7 +315,7 @@
     if(d[0] === d[1]){ var x = document.createElement('div'); x.className = 'dbl'; x.textContent = '×2'; el.appendChild(x); } }
   function box(el){ var b = $('board').getBoundingClientRect(), r = el.getBoundingClientRect(); return { x:r.left-b.left, y:r.top-b.top, w:r.width, h:r.height }; }
   function tipPoint(b, s, ph){ var r;
-    if(ph === 24){ r = box($(s===YOU?'barBot':'barTop')); return { x:r.x+r.w/2, y:s===YOU?r.y+r.h-14:r.y+14 }; }
+    if(ph === 24){ var bar = $(s===YOU?'barBot':'barTop'); r = box(bar.querySelector('.barchk')||bar); return { x:r.x+r.w/2, y:bar.querySelector('.barchk')?r.y+r.h/2:s===YOU?r.y+20:r.y+r.h-20 }; }
     var info = cellEls[ph]; r = box(info.el); var n = Math.max(1, b.c[YOU][ph]||b.c[ENG][23-ph]), g = NB.geom(r.w, r.h, n);
     return { x:r.x + r.w/2, y: info.top ? r.y + (n-1)*g.step + g.size/2 : r.y + r.h - (n-1)*g.step - g.size/2 }; }
   function trayPoint(s){ var r = box($(s === YOU ? 'trayW' : 'trayB')); return { x:r.x + r.w/2, y:r.y + r.h/2 }; }
@@ -398,7 +398,7 @@
   select(0, 'mine'); progress();
 
   // ---- grade: yours first, a little at a time so the board keeps moving ----
-  BG.load('bg_engine.json?v=2').then(function(){
+  BG.load('bg_engine.json?v=3').then(function(){
     var order = []; [YOU, ENG].forEach(function(s){ turns.forEach(function(t, i){ if(t.s === s && res[i] === undefined) order.push(i); }); });
     var k = 0;
     (function step(){ if(k >= order.length){ progress(); return; }
