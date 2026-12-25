@@ -2,7 +2,7 @@ import { test } from './lib.js';
 import { waitMyTurn } from '../helpers/play.js';
 const only = (info) => test.skip(info.project.name !== 'phone');
 const guest = p => p.addInitScript(() => { sessionStorage.setItem('narde_guest', '1'); });
-const MY = () => { const me = window.YOU !== undefined ? YOU : 1; return window.gameOver || (G.turn === me && G.dice && G.seqs.length > 0 && !G.animating && !document.querySelector('.flychk')); };
+const MY = () => { if (typeof isMyTurn === 'function') return isMyTurn() && G.seqs.length > 0 && !document.querySelector('.flychk'); const me = window.YOU !== undefined ? YOU : 1; return window.gameOver || (G.turn === me && G.dice && G.seqs.length > 0 && !G.animating && !document.querySelector('.flychk')); };
 // play the turn on the board, the way a player taps
 const turn = async (page, f, think) => { for (let i = 0; i < 4; i++) { const st = await page.evaluate(MY); if (!st) return;
     await page.evaluate(() => window.__n = G.log.length + G.prefix.length * 100);
@@ -14,7 +14,7 @@ test('film narde', async ({ page }, info) => { only(info);
   await page.clock.install(); await guest(page); await page.goto('/game.html?lvl=hard&to=1'); await waitMyTurn(page);
   await page.evaluate(() => { GEN++; G.lastBot = null; const a = Array(24).fill(0); Object.assign(a, { 23: 7, 19: 1, 17: 2, 15: 2, 13: 1, 9: 1, 7: 1, 11: -8, 8: -1, 5: -2, 3: -2, 1: -1, 20: -1 }); G.board = mkBoard(a, 0, 0); G.dice = null; G.seqs = []; G.prefix = []; G.selected = null; G.turn = WHITE; G.animating = false; render(); });
   await page.waitForTimeout(500);
-  await page.film('narde', async f => { await f.run(250); await page.evaluate(() => { G.dice = [5, 2]; animateRoll(() => { if (typeof beginHumanMoves === 'function') beginHumanMoves([5, 2]); else onRoll([5, 2]); }); });
+  await page.film('narde', async f => { await f.run(250); await page.evaluate(() => { onRoll([5, 2]); });
     await f.until(MY); await f.run(500); await turn(page, f); await f.until(MY); await f.run(1700); await turn(page, f); await f.until(MY); await f.run(1700); });
 });
 test('film backgammon', async ({ page }, info) => { only(info);
