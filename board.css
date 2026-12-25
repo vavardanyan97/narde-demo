@@ -328,7 +328,6 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 .b3 .lastmove .lm-to{stroke-width:3.6}.b3 .lastmove .lm-from{stroke-width:2.2;fill-opacity:.3}
 .b3 .board .dicebox{--die:clamp(36px,calc(var(--chk,22px)*1.28),64px)}
 .b3 .board .dicebox.four{--die:clamp(32px,calc(var(--chk,22px)*1.12),54px)}
-.b3 .board .die.b{box-shadow:0 4px 9px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,240,214,.3)!important}
 
 /* walnut: a thin brass line set into each half, brass hinges on the bar */
 [data-board="walnut"] .board .half .bar::after{content:"";position:absolute;left:50%;width:min(70%,14px);height:26px;transform:translateX(-50%);border-radius:2px;pointer-events:none;
