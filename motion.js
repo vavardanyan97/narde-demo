@@ -121,7 +121,7 @@
   function place(box,o){ var l=box.parentNode; if(l) l.classList.toggle('opp',!!o.opp); }
   /* put the dice on whole pixels: a turning die may stand between two, a still one may not */
   function snap(box){ var l=box.parentNode, d=window.devicePixelRatio||1; if(!l||!l.style) return; l.style.marginLeft=l.style.marginTop='0px'; var r=box.getBoundingClientRect();
-    l.style.marginLeft=(Math.round(r.left*d)/d-r.left)+'px'; l.style.marginTop=(Math.round(r.top*d)/d-r.top)+'px'; }
+    l.style.marginLeft=(Math.round(r.left*d)/d-r.left+.04)+'px'; l.style.marginTop=(Math.round(r.top*d)/d-r.top+.04)+'px'; }   // a hair past the edge, so it always rounds the same way
   /* dress(box, {cls, opp}): colour and place the dice a page has just drawn */
   function dress(box,o){ if(!box) return; place(box,o); var k=box.children; for(var i=0;i<k.length;i++){ k[i].classList.add(o.cls); face(k[i],k[i].querySelectorAll('.pip').length); }
     var age=performance.now()-(box._two||-1e9); if(k.length===4&&age<220&&!still()) for(i=2;i<4;i++) k[i].animate([{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'}).currentTime=age;
