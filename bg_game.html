@@ -466,7 +466,7 @@ function onTrayTap(){ if(G.turn!==YOU||G.selected===null||G.animating) return; v
 function doChain(chain,drop){ chain.forEach(function(m){ G.board=BG.applySub(G.board,YOU,m); G.prefix.push(m); });
   G.selected=null; render(); NB.fx.play(flights(YOU,chain),{drop:drop});
   if(BG.result(G.board,YOU)){ logTurn(YOU,G.dice,G.prefix); return endGame(YOU); }
-  if(G.prefix.length>=G.maxLen){ logTurn(YOU,G.dice,G.prefix); ECLK.finishTurn(); restOfRoll(YOU,G.dice,G.prefix,finishHumanTurn); } }
+  if(G.prefix.length>=G.maxLen){ logTurn(YOU,G.dice,G.prefix); ECLK.finishTurn(); saveTurnOver(); restOfRoll(YOU,G.dice,G.prefix,finishHumanTurn); } }
 var drag=null;
 function onPointerDown(idx,ev){ if(G.turn!==YOU||!G.dice||G.animating||gameOver) return; drag={idx:idx,x0:ev.clientX,y0:ev.clientY,active:false,ghost:null}; }
 function onPointerMove(ev){ if(!drag) return;
@@ -511,10 +511,12 @@ function startHumanTurn(dice){ G.dice=dice; renderDice(); beginHumanMoves(dice);
 function beginHumanMoves(dice){ G.prefix=[]; G.selected=null; G.turnStart=BG.clone(G.board);
   /* every legal move order, so each legal checker stays tappable after every partial move (BG.generate keeps one order per position) */
   G.seqs=BG.turns(G.board,YOU,dice[0],dice[1]); G.maxLen=G.seqs.length?G.seqs[0].moves.length:0;
-  if(!G.seqs.length){ logTurn(YOU,dice,[]); passTurn(YOU,dice,function(){ G.turn=ENG; G.dice=null; saveProgress(); render(); later(startBotTurn,NB.fx.pace.before); }); return; }
+  if(!G.seqs.length){ logTurn(YOU,dice,[]); saveTurnOver(); passTurn(YOU,dice,function(){ G.turn=ENG; G.dice=null; saveProgress(); render(); later(startBotTurn,NB.fx.pace.before); }); return; }
   render(); ECLK.start(); }
 function onUndo(){ if(!G.turnStart||G.turn!==YOU) return; var back=flights(YOU,G.prefix).reverse().map(function(f){ return {cls:f.cls,from:f.to,to:f.from}; }); G.board=BG.clone(G.turnStart); G.prefix=[]; G.selected=null; render(); NB.fx.play(back,{gap:60}); }
 /* your finished move is saved before the engine answers, so reloading can't take it back */
+// your turn is over once it is played: save it so before "No moves" is shown, so leaving then can't take it back
+function saveTurnOver(){ if(BG.result(G.board,YOU)) return; var d=G.dice; G.turn=ENG; G.dice=null; saveProgress(); G.turn=YOU; G.dice=d; }
 function finishHumanTurn(){ ECLK.finishTurn(); G.turn=ENG; G.dice=null; G.seqs=[]; G.prefix=[]; saveProgress(); render(); later(startBotTurn,NB.fx.pace.before); }
 function startBotTurn(given){ var dice=given||[rnd6(),rnd6()]; G.dice=dice; G.lastBot=null; G.botDone=[]; saveProgress(); showThinking(true);
   var go=function(){ var seen=Date.now(), think=NB.fx.pace.think(); later(function(){ var chosen=chooseBotMove(G.board,ENG,dice); later(function(){ showThinking(false);
