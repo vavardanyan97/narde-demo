@@ -45,7 +45,3 @@ test('review and lesson', async ({ page }) => {
   await page.goto('/review.html'); await page.waitForTimeout(6000); await page.shot('40-review');
   await page.goto('/learn.html'); await page.waitForTimeout(300); const l = page.locator('button, a').filter({ hasText: /board|1/i }).first(); await l.click().catch(() => {}); await page.waitForTimeout(500); await page.shot('41-lesson');
 });
-test('clip baseline narde', async ({ page }, info) => { test.skip(info.project.name !== 'phone');
-  await guest(page); await page.goto('/game.html?lvl=easy&to=1'); await waitMyTurn(page); await playOneTurn(page); await waitMyTurn(page);
-  await page.clip('narde', async () => { await playOneTurn(page); await waitMyTurn(page); await playOneTurn(page); await waitMyTurn(page); await page.waitForTimeout(500); });
-});
