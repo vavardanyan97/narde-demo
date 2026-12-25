@@ -514,9 +514,8 @@ function showOpening(youDie,engDie,starter,done){ var ov=document.getElementById
 function onRoll(){ if(G.turn!==YOU||G.dice||G.animating) return; var d=[rnd6(),rnd6()]; G.dice=d; saveProgress(); animateRoll(function(){ beginHumanMoves(d); }); }
 function startHumanTurn(dice){ G.dice=dice; renderDice(); beginHumanMoves(dice); }
 function beginHumanMoves(dice){ G.prefix=[]; G.selected=null; G.turnStart=BG.clone(G.board);
-  /* BG.generate keeps one move order per final position, so with 4-2 a turn that starts with the 2 could be missing.
-     Generating with the dice both ways round lets you play them in either order. */
-  G.seqs=dice[0]===dice[1]?BG.generate(G.board,YOU,dice[0],dice[1]):BG.generate(G.board,YOU,dice[0],dice[1]).concat(BG.generate(G.board,YOU,dice[1],dice[0])); G.maxLen=G.seqs.length?G.seqs[0].moves.length:0;
+  /* every legal move order, so each legal checker stays tappable after every partial move (BG.generate keeps one order per position) */
+  G.seqs=BG.turns(G.board,YOU,dice[0],dice[1]); G.maxLen=G.seqs.length?G.seqs[0].moves.length:0;
   if(!G.seqs.length){ logTurn(YOU,dice,[]); NB.say('No moves with '+dice[0]+'-'+dice[1]+'. Turn passes',1800); G.turn=ENG; G.dice=null; saveProgress(); G.dice=dice; render(); later(function(){ G.dice=null; startBotTurn(); },1300); return; }
   // the bar checker is the only one that can move: select it for you
   if(G.board.c[YOU][24]) G.selected=24;
