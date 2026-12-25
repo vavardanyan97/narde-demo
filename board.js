@@ -1,15 +1,16 @@
 /* Shared board helpers for every page that draws a board.
-   - Board style (wood / felt / night) and point numbers, kept on this device.
+   - Board style (six boards, Walnut unless the player picks another) and point numbers,
+     kept on this device.
    - Checker size and stacking from the real size of each point, so checkers are
      as big as the board allows on a phone and on a computer. Pages keep drawing
      their checkers as before; this re-lays them out right after each change.
    - NB.menu(...) builds the in-game ⋯ menu. */
 (function(){
   'use strict';
-  var KEY_T='board_theme', KEY_N='board_numbers', THEMES=['wood','felt','night','walnut','ararat','club'], NEW=/^(walnut|ararat|club)$/;
+  var KEY_T='board_theme', KEY_N='board_numbers', THEMES=['walnut','ararat','club','wood','felt','night'], NEW=/^(walnut|ararat|club)$/;
   function get(k,d){ try{ var v=localStorage.getItem(k); return v===null?d:v; }catch(e){ return d; } }
   function set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-  function theme(){ var t=get(KEY_T,'wood'); return THEMES.indexOf(t)>=0?t:'wood'; }
+  function theme(){ var t=get(KEY_T,'walnut'); return THEMES.indexOf(t)>=0?t:'walnut'; }
   function applyTheme(){ var t=theme(); if(t==='wood') document.documentElement.removeAttribute('data-board'); else document.documentElement.setAttribute('data-board',t); document.documentElement.classList.toggle('b3',NEW.test(t)); }
   applyTheme();
 
@@ -70,12 +71,21 @@
     book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6.5c3-1.5 6-1.5 9 .5 3-2 6-2 9-.5V19c-3-1.5-6-1.5-9 .5-3-2-6-2-9-.5z"/><path d="M12 7v12.5"/></svg>',
     home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>'
   };
-  var SW={ wood:['Wood','linear-gradient(90deg,#c99a5e 0 33%,#6e4124 33% 66%,#3a2716 66%)'],
-           felt:['Felt','linear-gradient(90deg,#d8c59c 0 33%,#11301f 33% 66%,#1d4634 66%)'],
-           night:['Night','linear-gradient(90deg,#5d6a80 0 33%,#c4505a 33% 66%,#1c2029 66%)'],
-           walnut:['Walnut','linear-gradient(90deg,#ddb87f 0 33%,#5e2f1c 33% 66%,#8a5d3a 66%)'],
-           ararat:['Ararat','linear-gradient(90deg,#f0dcb0 0 33%,#97291f 33% 66%,#c99762 66%)'],
-           club:['Club','linear-gradient(90deg,#3f6386 0 33%,#cf7f55 33% 66%,#e4dac5 66%)'] };
+  /* name, then the colours of its small picture: frame, field, points a and b, bar, white and black checkers */
+  var SW={ walnut:['Walnut','#3d2314','#99683f','#ddb87f','#6b3822','#4a2a18','#f6ecd4','#1c1d21'],
+           ararat:['Ararat','#3a1d12','#c99762','#efd9a8','#97291f','#4b2416','#f8efdb','#1c1d21'],
+           club:['Club','#23303f','#e4dac5','#3f6386','#cf7f55','#2a3a4b','#ffffff','#1c1d21'],
+           wood:['Wood','#21160d','#3a2716','#c99a5e','#6e4124','#5b4026','#efe3c6','#24252a'],
+           felt:['Felt','#0f241b','#1d4634','#d8c59c','#11301f','#2f5a45','#efe3c6','#24252a'],
+           night:['Night','#0f1116','#1c2029','#5d6a80','#323a49','#3c4558','#efe3c6','#9c303c'] };
+  /* a small picture of a board, drawn from its colours */
+  function thumb(t){ var c=SW[t], s='', W=6.5, L=6, R=51, i, x;
+    for(i=0;i<12;i++){ x=(i<6?L:R)+(i%6)*W; s+='<path fill="'+c[i%2?4:3]+'" d="M'+x+' 6h'+W+'l-'+W/2+' 22z"/><path fill="'+c[i%2?3:4]+'" d="M'+x+' 62h'+W+'l-'+W/2+' -22z"/>'; }
+    if(t==='ararat') s+='<g fill="none" stroke="#7a4a26" stroke-width=".9"><circle cx="25.5" cy="34" r="6"/><circle cx="70.5" cy="34" r="6"/><path d="M25.5 28q4 3 0 6t0 6M19.5 34q3-4 6 0t6 0M70.5 28q4 3 0 6t0 6M64.5 34q3-4 6 0t6 0"/></g>';
+    s+='<rect x="45" y="6" width="6" height="56" fill="'+c[5]+'"/>'; if(t==='walnut') s+='<path fill="#d9b25a" d="M46.6 18h2.8v6h-2.8zM46.6 44h2.8v6h-2.8z"/>';
+    function men(x,y,d,n,k){ for(var q=0;q<n;q++) s+='<circle cx="'+x+'" cy="'+(y+d*q*6)+'" r="3.1" fill="'+c[k]+'" stroke="'+(k===6?'#5b4a30':'#d9ccb4')+'" stroke-width=".6"/>'; }
+    men(L+W/2,9.4,1,4,6); men(L+W/2,58.6,-1,4,7); men(L+4.5*W,9.4,1,2,7); men(L+4.5*W,58.6,-1,2,6); men(R+W/2,9.4,1,3,7); men(R+W/2,58.6,-1,3,6);
+    return '<svg viewBox="0 0 96 68" aria-hidden="true"><rect width="96" height="68" rx="6" fill="'+c[1]+'"/><rect x="6" y="6" width="84" height="56" fill="'+c[2]+'"/>'+s+'</svg>'; }
   /* items: [{icon,label,onClick,danger,href}] ; adds board style and point numbers at the end */
   function menu(button, items){
     var wrap=document.createElement('div'); wrap.className='nbmenu'; wrap.setAttribute('role','dialog'); wrap.setAttribute('aria-label','Game menu');
@@ -97,10 +107,11 @@
     button.addEventListener('click',function(){ wrap.classList.add('show'); button.setAttribute('aria-expanded','true'); });
     return { close:close, el:wrap };
   }
-  function styleSwatches(){ var box=document.createElement('div'); box.className='nbswatches';
+  function styleSwatches(){ var box=document.createElement('div'); box.className='nbswatches'; box.setAttribute('role','radiogroup'); box.setAttribute('aria-label','Board');
     THEMES.forEach(function(t){ var b=document.createElement('button'); b.className='nbsw'+(theme()===t?' on':''); b.type='button';
-      b.innerHTML='<i style="background:'+SW[t][1]+'"></i><span></span>'; b.querySelector('span').textContent=SW[t][0];
-      b.addEventListener('click',function(){ set(KEY_T,t); applyTheme(); fit(); box.querySelectorAll('.nbsw').forEach(function(x){ x.classList.toggle('on',x===b); }); });
+      b.setAttribute('data-board-pick',t); b.setAttribute('role','radio'); b.setAttribute('aria-checked',theme()===t?'true':'false');
+      b.innerHTML=thumb(t)+'<span></span>'; b.querySelector('span').textContent=SW[t][0];
+      b.addEventListener('click',function(){ set(KEY_T,t); applyTheme(); fit(); box.querySelectorAll('.nbsw').forEach(function(x){ x.classList.toggle('on',x===b); x.setAttribute('aria-checked',x===b?'true':'false'); }); });
       box.appendChild(b); }); return box; }
   function numbersToggle(){ var b=document.createElement('button'); b.type='button'; b.className='nbtoggle'+(get(KEY_N,'0')==='1'?' on':'');
     b.innerHTML='<span>Point numbers</span><span class="sw"></span>'; b.setAttribute('role','switch'); b.setAttribute('aria-checked',get(KEY_N,'0')==='1'?'true':'false');
