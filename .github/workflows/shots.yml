@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [ { part: boards, spec: boards } ]
+        include: [ { part: boards, spec: boards }, { part: dice, spec: dice } ]
     defaults: { run: { working-directory: tests } }
     env: { SITE: '${{ matrix.site && ''../base/tests'' || ''.'' }}' }
     steps:
