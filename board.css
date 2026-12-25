@@ -140,6 +140,8 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 .board .pt.pt.pt.dest .tri{background:color-mix(in srgb,var(--b-mark) 62%,var(--b-field))!important;opacity:1}
 .board .marker{border-width:2.5px!important;background:color-mix(in srgb,var(--b-mark) 48%,transparent)!important;z-index:43!important}
 @keyframes ndpulse{0%,100%{opacity:.82;transform:translateX(-50%) scale(.94)}50%{opacity:1;transform:translateX(-50%) scale(1.04)}}
+[data-board="felt"] .board .pt.pt.pt.dest .tri{background:#f0a02c!important}
+[data-board="felt"] .board .marker{border-color:#fff3cf!important;background:rgba(240,160,44,.75)!important}
 /* while you choose, the other side's last move steps back */
 .board.picking .pt.lastfrom::after{opacity:0}
 .board.picking .pt.lastto .tri,.board.picking .pt.lastfrom .tri{filter:none}
@@ -166,7 +168,7 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 .board .die.b{background:linear-gradient(155deg,var(--c-b-a),var(--c-b-b))!important;border-color:var(--c-b-rim)!important;box-shadow:0 4px 10px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.18)!important}
 .board .die.b .pip{background:var(--c-b-ink)!important}
 .board .die.used{opacity:.32;transition:opacity .15s}
-.cubewrap{width:var(--die);height:var(--die);perspective:420px}
+.cubewrap{width:var(--die);height:var(--die);perspective:420px;transform:scale(.96)}   /* the near face of the cube then matches the flat die */
 .cube{position:relative;width:100%;height:100%;transform-style:preserve-3d;will-change:transform;--ink:#28261f;--fa:#f6efdf;--fb:#e2d6bb;--rim:#cabf9d}
 .cube.b{--ink:var(--c-b-ink);--fa:var(--c-b-a);--fb:var(--c-b-b);--rim:var(--c-b-rim)}
 .cube .f{position:absolute;inset:0;border-radius:17%;border:1px solid var(--rim);backface-visibility:hidden;-webkit-backface-visibility:hidden;
@@ -204,8 +206,8 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 .turnpill:not(.engine){animation:nbturn .32s ease-out}
 @keyframes nbturn{0%{transform:scale(.94)}55%{transform:scale(1.05)}100%{transform:scale(1)}}
 
-/* clocks */
-.clock{position:relative;overflow:hidden}
+/* clocks: always the same height, so the board never jumps when the turn changes */
+.clock{position:relative;overflow:hidden;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
 .clock::after{content:"";position:absolute;left:0;bottom:0;width:100%;height:3px;background:#0e1411;opacity:.55;transform-origin:0 50%;transform:scaleX(var(--left,0));transition:transform .5s linear}
 .strip.active .clock.spare{background:#e3a83f;border-color:#e3a83f;color:#1d1608;box-shadow:none}
 .strip.active .clock.low{background:#d6584f!important;border-color:#d6584f!important;color:#fff!important;animation:nbbeat 1s ease-in-out infinite}
