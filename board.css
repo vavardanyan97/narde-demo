@@ -144,12 +144,13 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
    steps back while you hold a checker, and goes when you play one */
 .board .pt.lastfrom .tri{filter:brightness(1.2)}.board .pt.lastto .tri{filter:brightness(1.35)}
 @supports (background:color-mix(in srgb,red,blue)){
-  .board .pt.lastfrom .tri{filter:none;background:color-mix(in srgb,var(--b-last) 38%,var(--b-pt-b))!important}
-  .board .pt.lastto .tri{filter:none;background:color-mix(in srgb,var(--b-last) 72%,var(--b-pt-b))!important}
+  .board .pt.pt.pt.lastfrom:not(.dest) .tri{filter:none;background:color-mix(in srgb,var(--b-last) 48%,var(--b-pt-b))!important}
+  .board .pt.pt.pt.lastto:not(.dest) .tri{filter:none;background:color-mix(in srgb,var(--b-last) 80%,var(--b-pt-b))!important}
 }
 .board .lastmove{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:37;overflow:visible;transition:opacity .16s linear}
 .lastmove .lm-from{fill:var(--b-last);fill-opacity:.16;stroke:var(--b-last);stroke-width:2;stroke-dasharray:4 3.5}
-.lastmove .lm-to{fill:none;stroke:var(--b-last);stroke-width:3;filter:drop-shadow(0 0 4px var(--b-last))}
+.lastmove .lm-to{fill:none;stroke:var(--b-last);stroke-width:3.2}
+.lastmove .lm-glow{fill:none;stroke:var(--b-last);stroke-width:4;opacity:.28}
 .board .lastoff{box-shadow:inset 0 0 0 2px var(--b-last)}
 .board.picking:not(.frombar) .lastmove{opacity:.45}
 
