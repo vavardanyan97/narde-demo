@@ -137,7 +137,8 @@
       var d='M'+s.x+' '+s.y+'Q'+c.x+' '+c.y+' '+b.x+' '+b.y, pts=e.x+','+e.y+' '+(b.x+n.x*h*.6)+','+(b.y+n.y*h*.6)+' '+(b.x-n.x*h*.6)+','+(b.y-n.y*h*.6);
       el('path',{d:d,'stroke-width':w+3},'lm-edge'); el('polygon',{points:pts,'stroke-width':3},'lm-edge lm-head'); el('path',{d:d,'stroke-width':w},'lm-line'); el('polygon',{points:pts},'lm-tip'); });
     if(o.dice&&o.dice.length===2){ var f=board.querySelector('.field')||board, box=document.createElement('div'); box.className='lastroll'; o.dice.forEach(function(v){ box.appendChild(flat(v,o.cls)); }); var F=f.getBoundingClientRect(); box.style.left=(F.left-B.left+F.width*.25-6)+'px'; box.style.top=(F.top-B.top+F.height/2)+'px'; board.appendChild(box); od=box; }
-    if(!still()) [sv,od].forEach(function(x){ if(x) x.animate([{opacity:0},{opacity:getComputedStyle(x).opacity}],{duration:220,delay:x===sv?o.wait||0:0,fill:'backwards'}); }); }
+    if(still()) return; sv.animate([{opacity:0},{opacity:1}],{duration:220,delay:o.wait||0,fill:'backwards'});
+    if(od){ var at='translate(-50%,-50%) scale('; od.animate([{opacity:o.wait?1:.32,transform:at+'1)'},{opacity:1,transform:at+'.84)'}],{duration:260,easing:'ease-out'}); } }   // the dice they just played step aside
   window.addEventListener('resize',function(){ if(LAST){ var l=LAST; requestAnimationFrame(function(){ requestAnimationFrame(function(){ if(LAST===l) last(l.board,l.o); }); }); } });
 
   /* opening roll, on the board itself: one die each, the higher one starts */
