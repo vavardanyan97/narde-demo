@@ -108,7 +108,7 @@
     w.animate([{opacity:0},{opacity:1,offset:.2},{opacity:1}],{duration:t.duration,delay:t.delay,fill:'backwards'});   // on the wrapper: fading the cube itself would flatten it
     c.animate([{transform:rot(rx,ry)},{transform:rot(r[0],r[1])}],t);
     // the sides are gone by the time they stand edge-on, so no thin line shows beside the rounded corners
-    for(f=0;f<c.children.length;f++) if(!c.children[f].classList.contains('v'+v)) c.children[f].animate([{opacity:1},{opacity:1,offset:.42},{opacity:0,offset:.6},{opacity:0}],{duration:t.duration,delay:t.delay,fill:'both'});
+    for(f=0;f<c.children.length;f++){ var side=c.children[f], q=side.classList.contains('in')?[.34,.42]:[.44,.6]; if(!side.classList.contains('v'+v)) side.animate([{opacity:1},{opacity:1,offset:q[0]},{opacity:0,offset:q[1]},{opacity:0}],{duration:t.duration,delay:t.delay,fill:'both'}); }
     return w; }
   var ROLL_MS=600, OPP_ROLL_MS=720;
   /* roll(box, [a,b], {cls, opp}, done): the dice come from the side of the player who rolls */
@@ -116,12 +116,16 @@
     if(still()){ vals.forEach(function(v){ box.appendChild(flat(v,o.cls)); }); setTimeout(done,90); return; }
     var ms=o.opp?OPP_ROLL_MS:ROLL_MS; vals.slice(0,2).forEach(function(v,i){ box.appendChild(cube(v,o.cls,!o.opp,i,ms)); }); var dbl=vals[0]===vals[1]; box.classList.toggle('four',dbl);
     if(dbl){ for(var k=0;k<2;k++){ var h=flat(vals[0],o.cls); h.style.visibility='hidden'; box.appendChild(h); } box._dbl=1; }   // the other two of a double join when these stop
+    snap(box);
     setTimeout(function(){ if(box._dbl){ box._dbl=0; box._two=performance.now(); } done(); },ms+10); }
   function place(box,o){ var l=box.parentNode; if(l) l.classList.toggle('opp',!!o.opp); }
+  /* put the dice on whole pixels: a turning die may stand between two, a still one may not */
+  function snap(box){ var l=box.parentNode, d=window.devicePixelRatio||1; if(!l||!l.style) return; l.style.marginLeft=l.style.marginTop='0px'; var r=box.getBoundingClientRect();
+    l.style.marginLeft=(Math.round(r.left*d)/d-r.left)+'px'; l.style.marginTop=(Math.round(r.top*d)/d-r.top)+'px'; }
   /* dress(box, {cls, opp}): colour and place the dice a page has just drawn */
   function dress(box,o){ if(!box) return; place(box,o); var k=box.children; for(var i=0;i<k.length;i++){ k[i].classList.add(o.cls); face(k[i],k[i].querySelectorAll('.pip').length); }
     var age=performance.now()-(box._two||-1e9); if(k.length===4&&age<220&&!still()) for(i=2;i<4;i++) k[i].animate([{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'}).currentTime=age;
-    box.classList.toggle('four',k.length>2); }
+    box.classList.toggle('four',k.length>2); snap(box); }
 
   /* ---------- the other side's last move ---------- */
   /* last(board, {moves, key}) while you think: the points a checker left and reached are
