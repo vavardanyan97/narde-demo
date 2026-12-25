@@ -32,26 +32,35 @@
     if(f.anim){ f.anim.onfinish=null; f.anim.cancel(); } f.ghost.remove();
     if(f.cell){ var p=pieces(f.cell)[f.idx]; if(p) p.classList.remove('nbhide'); } if(f.onLand) f.onLand(); }
   function finish(){ while(FLY.length) land(FLY[0]); }
-  function legMs(a,b,slow){ var d=Math.hypot(a.x-b.x,a.y-b.y); return slow?Math.min(400,230+d*.4):Math.min(210,120+d*.2); }
-  /* fly one checker along pts; returns when it lands (ms from now) */
+  function wayMs(len,slow){ return slow?Math.max(380,Math.min(680,330+len*.5)):Math.max(230,Math.min(430,190+len*.38)); }
+  /* the way as points an equal distance apart, with rounded corners, so a checker that
+     plays both dice passes its stop without halting */
+  function way(pts){ if(pts.length===2) return {len:Math.hypot(pts[1].x-pts[0].x,pts[1].y-pts[0].y),at:pts};
+    var fine=[], out=[], i, k, R=.34;
+    function mix(a,b,t){ return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}; }
+    for(i=0;i<pts.length-1;i++){ var a=i?mix(pts[i],pts[i+1],R):pts[i], b=i<pts.length-2?mix(pts[i+1],pts[i],R):pts[i+1];
+      for(k=0;k<=10;k++) fine.push(mix(a,b,k/10));
+      if(i<pts.length-2){ var c=pts[i+1], d=mix(pts[i+1],pts[i+2],R); for(k=1;k<10;k++){ var t=k/10; fine.push(mix(mix(b,c,t),mix(c,d,t),t)); } } }
+    var L=[0]; for(i=1;i<fine.length;i++) L.push(L[i-1]+Math.hypot(fine[i].x-fine[i-1].x,fine[i].y-fine[i-1].y));
+    var len=L[L.length-1]; for(k=0,i=0;k<=24;k++){ var w=len*k/24; while(i<L.length-2&&L[i+1]<w) i++; out.push(mix(fine[i],fine[i+1],(w-L[i])/((L[i+1]-L[i])||1))); }
+    return {len:len,at:out}; }
+  /* fly one checker along pts; returns when it lands (ms from now). Three layers move
+     apart, each on one unbroken curve: the way, the lift, and the shadow under it. */
   function fly(cls,pts,delay,slow,cell,idx,onLand){ var size=0; pts.forEach(function(p){ size=Math.max(size,p.s); }); if(!size) size=22;
-    var g=document.createElement('div'); g.className='flychk '+cls; g.style.width=g.style.height=size+'px'; layer().appendChild(g);
-    var ms=[], total=0; for(var i=1;i<pts.length;i++){ var m=legMs(pts[i-1],pts[i],slow); ms.push(m); total+=m; } total=Math.max(total,90);
-    function at(p,sc){ return 'translate3d('+(p.x-size/2)+'px,'+(p.y-size/2)+'px,0) scale('+sc+')'; }
-    var end=function(p){ return p.s?p.s/size:.8; }, kf=[{transform:at(pts[0],pts[0].lift||end(pts[0])),offset:0,easing:'cubic-bezier(.35,.05,.3,1)'}], t=0;
-    for(i=1;i<pts.length;i++){ var a=pts[i-1], b=pts[i], mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
-      if(pts.length===2) kf.push({transform:at(mid,1.14),offset:.5,easing:'cubic-bezier(.3,0,.25,1)'});
-      t+=ms[i-1]; kf.push({transform:at(b,end(b)*(i<pts.length-1?1.08:1)),offset:Math.min(1,t/total),easing:'cubic-bezier(.35,.05,.3,1)'}); }
-    kf[kf.length-1].offset=1;
-    if(pts.length===2){ kf[0].easing='ease-in'; kf[1].easing='ease-out'; }
+    var g=document.createElement('div'); g.className='flychk'; g.style.width=g.style.height=size+'px'; g.innerHTML='<b></b><i class="'+cls+'"></i>'; layer().appendChild(g);
+    var A=pts[0], Z=pts[pts.length-1], w=way(pts), ms=Math.round(wayMs(w.len,slow)), t={duration:ms,delay:delay,fill:'both'}, end=function(p){ return p.lift||(p.s?p.s/size:.8); };
     var f={ghost:g,cell:cell,idx:idx,onLand:onLand,done:false}; FLY.push(f);
-    f.anim=g.animate(kf,{duration:total,delay:delay,fill:'both'}); f.anim.onfinish=function(){ land(f); };
-    return delay+total; }
-  /* play(moves, {slow, gap, drop}) after the new position is on the board.
+    f.anim=g.animate(w.at.map(function(p){ return {transform:'translate3d('+(p.x-size/2)+'px,'+(p.y-size/2)+'px,0)'}; }),Object.assign({easing:'cubic-bezier(.45,.05,.25,1)'},t));
+    g.lastChild.animate([{transform:'scale('+end(A)+')',easing:'cubic-bezier(.3,0,.5,1)'},{transform:'scale(1.15)',offset:.42,easing:'cubic-bezier(.5,0,.3,1)'},{transform:'scale('+end(Z)+')'}],t);
+    g.firstChild.animate([{opacity:A.lift?1:0},{opacity:1,offset:.4},{opacity:0}],t);
+    f.anim.onfinish=function(){ land(f); };
+    return delay+ms; }
+  /* play(moves, {slow, gap, drop, keep}) after the new position is on the board.
      moves: [{cls:'w'|'b', from:el, to:el, hitBar:el}] with el a point, a bar or a tray.
-     The same checker moving twice in a row is one flight with a stop.
+     The same checker moving twice in a row is one flight. keep lets checkers already in
+     the air finish their way.
      Returns how long the whole thing takes, in ms (0 when nothing moves). */
-  function play(moves,o){ o=o||{}; finish(); if(still()||!moves.length||document.visibilityState==='hidden') return 0;
+  function play(moves,o){ o=o||{}; if(!o.keep) finish(); if(still()||!moves.length||document.visibilityState==='hidden') return 0;
     var runs=[]; moves.forEach(function(m){ var l=runs[runs.length-1];
       if(l && l.cls===m.cls && l.path[l.path.length-1]===m.from && !l.hits.length && kindOf(m.from)==='pt'){ l.path.push(m.to); if(m.hitBar) l.hits.push({at:l.path.length-1,bar:m.hitBar}); }
       else runs.push({cls:m.cls,path:[m.from,m.to],hits:m.hitBar?[{at:1,bar:m.hitBar}]:[]}); });
@@ -66,9 +75,16 @@
       var landAt=fly(r.cls,pts,start,o.slow,Z,iZ,function(){ bump(Z,iZ); });
       r.hits.forEach(function(h){ var P=r.path[h.at], nB=pieces(h.bar).length, iB=Math.max(0,nB-1), a=spot(P,0,1), b=spot(h.bar,iB,nB);
         flash(P,landAt); last=Math.max(last,fly(r.cls==='w'?'b':'w',[a,b],landAt-30,true,h.bar,iB)); });
-      last=Math.max(last,landAt); start+=o.gap!=null?o.gap:(landAt-start); });
+      last=Math.max(last,landAt);
+      /* the next checker lifts off before this one is down, unless it leaves from where this one lands */
+      var nx=runs[ri+1]; start+=o.gap!=null?o.gap:(landAt-start)*(nx&&nx.path[0]===Z?1:.66); });
     rehide(); return last; }
-  function bump(el,idx){ if(kindOf(el)==='tray'){ el.animate([{transform:'scale(1)'},{transform:'scale(1.05)'},{transform:'scale(1)'}],{duration:180}); return; } }
+  function bump(el,idx){ if(kindOf(el)==='tray'){ el.animate([{transform:'scale(1)'},{transform:'scale(1.04)'},{transform:'scale(1)'}],{duration:240,easing:'ease-in-out'}); return; }
+    var p=pieces(el)[idx], l=p&&p.querySelector('.lab'); if(l) l.animate([{opacity:0},{opacity:1}],{duration:140}); }
+  /* a whole turn of the other side, checker by checker, each lifting off while the last one
+     settles. groups(): the moves of one checker in a row belong together. */
+  function groups(moves,joins){ var out=[]; moves.forEach(function(s){ var g=out[out.length-1]; if(g&&joins(g[g.length-1],s)) g.push(s); else out.push([s]); }); return out; }
+  function nextIn(ms,here,next){ if(!ms) return 380; return next&&here.to===next.from?ms+20:Math.round(ms*.66); }
   function flash(el,delay){ var tri=el.querySelector('.tri'); if(tri) tri.animate([{opacity:1},{opacity:.35},{opacity:1}],{duration:260,delay:Math.max(0,delay-20)}); }
 
   /* ---------- dice ---------- */
@@ -77,21 +93,51 @@
   var REST={1:[0,0],6:[0,180],3:[0,-90],4:[0,90],2:[-90,0],5:[90,0]};   // turn of the cube that brings this face to the front
   function cube(v,cls,fromBelow,i,ms){ var w=document.createElement('div'); w.className='cubewrap'; var c=document.createElement('div'); c.className='cube '+cls; w.appendChild(c);
     for(var f=1;f<=6;f++){ var e=document.createElement('i'); e.className='f f'+f; c.appendChild(e); }
-    var r=REST[v], s=fromBelow?1:-1, dx=(i?1:-1)*(10+Math.random()*16), dy=s*(90+Math.random()*20), rx=r[0]+s*(420+Math.random()*120), ry=r[1]+(i?-1:1)*(240+Math.random()*120);
-    var tr=function(x,y,a,b){ return 'translate3d('+x+'px,'+y+'px,0) rotateX('+a+'deg) rotateY('+b+'deg)'; };
-    c.style.transform=tr(0,0,r[0],r[1]);
-    w.animate([{opacity:0},{opacity:1}],{duration:70,delay:i*30,fill:'backwards'});   // on the wrapper: fading the cube itself would flatten it
-    c.animate([{transform:tr(dx,dy,rx,ry),easing:'cubic-bezier(.2,.6,.4,1)'},
-      {transform:tr(dx*.15,-s*7,r[0]+(rx-r[0])*.13,r[1]+(ry-r[1])*.13),offset:.72,easing:'ease-in-out'},{transform:tr(0,0,r[0],r[1])}],{duration:ms-i*30,delay:i*30,fill:'backwards'});
+    var r=REST[v], s=fromBelow?1:-1, dx=(i?1:-1)*(6+Math.random()*14), dy=s*(104+Math.random()*16), rx=r[0]+s*(300+Math.random()*70), ry=r[1]+(i?-1:1)*(150+Math.random()*80);
+    var rot=function(a,b){ return 'rotateX('+a+'deg) rotateY('+b+'deg)'; }, t={duration:ms-i*40,delay:i*40,fill:'backwards',easing:'cubic-bezier(.16,.72,.24,1)'};   // one curve: rolls out and comes to rest
+    c.style.transform=rot(r[0],r[1]);
+    w.animate([{transform:'translate3d('+dx+'px,'+dy+'px,0) scale(.96)'},{transform:'translate3d(0,0,0) scale(.96)'}],t);
+    w.animate([{opacity:0},{opacity:1,offset:.2},{opacity:1}],{duration:t.duration,delay:t.delay,fill:'backwards'});   // on the wrapper: fading the cube itself would flatten it
+    c.animate([{transform:rot(rx,ry)},{transform:rot(r[0],r[1])}],t);
     return w; }
-  var ROLL_MS=440;
+  var ROLL_MS=560;
   /* roll(box, [a,b], {cls, opp}, done): the dice come from the side of the player who rolls */
   function roll(box,vals,o,done){ if(!box){ if(done) done(); return; } box.innerHTML=''; place(box,o);
     if(still()){ vals.forEach(function(v){ box.appendChild(flat(v,o.cls)); }); setTimeout(done,90); return; }
-    vals.slice(0,2).forEach(function(v,i){ box.appendChild(cube(v,o.cls,!o.opp,i,ROLL_MS)); }); box.classList.remove('four'); setTimeout(done,ROLL_MS+10); }
+    vals.slice(0,2).forEach(function(v,i){ box.appendChild(cube(v,o.cls,!o.opp,i,ROLL_MS)); }); var dbl=vals[0]===vals[1]; box.classList.toggle('four',dbl);
+    if(dbl){ for(var k=0;k<2;k++){ var h=flat(vals[0],o.cls); h.style.visibility='hidden'; box.appendChild(h); } box._dbl=1; }   // the other two of a double join when these stop
+    setTimeout(function(){ if(box._dbl){ box._dbl=0; box._two=performance.now(); } done(); },ROLL_MS+10); }
   function place(box,o){ var l=box.parentNode; if(l) l.classList.toggle('opp',!!o.opp); }
   /* dress(box, {cls, opp}): colour and place the dice a page has just drawn */
-  function dress(box,o){ if(!box) return; place(box,o); var k=box.children; for(var i=0;i<k.length;i++){ k[i].classList.add(o.cls); } box.classList.toggle('four',k.length>2); }
+  function dress(box,o){ if(!box) return; place(box,o); var k=box.children; for(var i=0;i<k.length;i++){ k[i].classList.add(o.cls); }
+    var age=performance.now()-(box._two||-1e9); if(k.length===4&&age<220&&!still()) for(i=2;i<4;i++) k[i].animate([{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'}).currentTime=age;
+    box.classList.toggle('four',k.length>2); }
+
+  /* ---------- the other side's last move ---------- */
+  /* last(board, {moves, dice, cls, key, wait}) while you think: an arrow from where each
+     checker stood to where it went, and the dice they rolled, on their side of the board.
+     last(board, null) once you start your own move. Drawn once for each position (key). */
+  var LAST=null, NS='http://www.w3.org/2000/svg';
+  function last(board,o){ if(!board) return; var old=board.querySelector('.lastmove'), od=board.querySelector('.lastroll');
+    if(!o){ LAST=null; if(old) old.remove(); if(od) od.remove(); return; }
+    var key=o.key+'|'+board.clientWidth+'x'+board.clientHeight; if(LAST&&LAST.key===key&&old&&old.isConnected) return;
+    if(old) old.remove(); if(od) od.remove(); LAST={key:key,board:board,o:o};
+    var sv=document.createElementNS(NS,'svg'); sv.setAttribute('class','lastmove'); sv.setAttribute('aria-hidden','true'); board.appendChild(sv);
+    var B=sv.getBoundingClientRect(), runs=[], left=new Map(), seen={}, chk=parseFloat(board.style.getPropertyValue('--chk'))||22;
+    (o.moves||[]).forEach(function(q){ var l=runs[runs.length-1]; if(l&&l.to===q.from&&kindOf(q.from)==='pt') l.to=q.to; else runs.push({from:q.from,to:q.to}); });
+    function el(n,at,cls){ var e=document.createElementNS(NS,n); for(var k in at) e.setAttribute(k,at[k]); if(cls) e.setAttribute('class',cls); sv.appendChild(e); return e; }
+    runs.forEach(function(r){ var nF=pieces(r.from).length, up=left.get(r.from)||0; left.set(r.from,up+1); var nT=pieces(r.to).length;
+      var p=kindOf(r.from)==='pt'?spot(r.from,nF+up,nF+up+1):spot(r.from,0,1), q=spot(r.to,Math.max(0,nT-1),nT); p={x:p.x-B.left,y:p.y-B.top}; q={x:q.x-B.left,y:q.y-B.top};
+      if(kindOf(r.from)==='pt') el('circle',{cx:p.x,cy:p.y,r:chk/2-1.5},'lm-from');
+      var id=Math.round(p.x)+','+Math.round(q.x)+','+Math.round(q.y); if(seen[id]) return; seen[id]=1;
+      var dx=q.x-p.x, dy=q.y-p.y, len=Math.hypot(dx,dy)||1, bow=Math.min(30,len*.16), side=dx<0?-1:1, c={x:(p.x+q.x)/2-dy/len*bow*side,y:(p.y+q.y)/2+dx/len*bow*side};
+      function cut(a,b,by){ var l=Math.hypot(b.x-a.x,b.y-a.y)||1; return {x:a.x+(b.x-a.x)*by/l,y:a.y+(b.y-a.y)*by/l}; }
+      var s=cut(p,c,Math.min(chk/2,len*.3)), e=cut(q,c,Math.min(chk/2+2,len*.3)), w=Math.max(3,chk*.13), h=w*2.9, b=cut(e,c,h*.8), n={x:-(e.y-b.y)/(h*.8),y:(e.x-b.x)/(h*.8)};
+      var d='M'+s.x+' '+s.y+'Q'+c.x+' '+c.y+' '+b.x+' '+b.y, pts=e.x+','+e.y+' '+(b.x+n.x*h*.55)+','+(b.y+n.y*h*.55)+' '+(b.x-n.x*h*.55)+','+(b.y-n.y*h*.55);
+      el('path',{d:d,'stroke-width':w+3},'lm-edge'); el('polygon',{points:pts,'stroke-width':3},'lm-edge lm-head'); el('path',{d:d,'stroke-width':w},'lm-line'); el('polygon',{points:pts},'lm-tip'); });
+    if(o.dice&&o.dice.length===2){ var f=board.querySelector('.field')||board, box=document.createElement('div'); box.className='lastroll'; o.dice.forEach(function(v){ box.appendChild(flat(v,o.cls)); }); f.appendChild(box); od=box; }
+    if(!still()) [sv,od].forEach(function(x){ if(x) x.animate([{opacity:0},{opacity:getComputedStyle(x).opacity}],{duration:220,delay:o.wait||0,fill:'backwards'}); }); }
+  window.addEventListener('resize',function(){ if(LAST){ var l=LAST; requestAnimationFrame(function(){ requestAnimationFrame(function(){ if(LAST===l) last(l.board,l.o); }); }); } });
 
   /* opening roll, on the board itself: one die each, the higher one starts */
   function opening(field,o,done){ var old=field.querySelector('.openroll'); if(old) old.remove();
@@ -123,5 +169,5 @@
       P.forEach(function(p){ p.vy+=620*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.t+=p.w*dt; x.fillStyle=p.c; x.beginPath(); x.ellipse(p.x,p.y,p.r,p.r*Math.max(.25,Math.abs(Math.cos(p.t))),.4,0,6.3); x.fill(); });
       requestAnimationFrame(f); }); }
 
-  NB.fx={ still:still, play:play, finish:finish, rehide:rehide, roll:roll, dress:dress, opening:opening, grab:grab, nearest:nearest, back:back, win:win, rollMs:ROLL_MS };
+  NB.fx={ still:still, play:play, groups:groups, nextIn:nextIn, last:last, finish:finish, rehide:rehide, roll:roll, dress:dress, opening:opening, grab:grab, nearest:nearest, back:back, win:win, rollMs:ROLL_MS };
 })();

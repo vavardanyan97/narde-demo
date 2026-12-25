@@ -123,8 +123,8 @@ body[data-nums] .board{padding-top:11px!important;padding-bottom:11px!important}
 
 /* ===================== board, second pass (Dec 25) ===================== */
 /* checkers have a turned groove, so a stack reads as separate pieces */
-.board .chk.w,.board .barchk.w,.dragchk.w,.flychk.w{background:radial-gradient(circle at 50% 50%,transparent 50%,rgba(94,72,34,.2) 52% 57%,transparent 60%),radial-gradient(circle at 36% 30%,var(--c-w-a),var(--c-w-b) 80%)!important}
-.board .chk.b,.board .barchk.b,.dragchk.b,.flychk.b{background:radial-gradient(circle at 50% 50%,transparent 50%,rgba(255,255,255,.1) 52% 57%,transparent 60%),radial-gradient(circle at 36% 30%,var(--c-b-a),var(--c-b-b) 82%)!important}
+.board .chk.w,.board .barchk.w,.dragchk.w,.flychk i.w{background:radial-gradient(circle at 50% 50%,transparent 50%,rgba(94,72,34,.2) 52% 57%,transparent 60%),radial-gradient(circle at 36% 30%,var(--c-w-a),var(--c-w-b) 80%)!important}
+.board .chk.b,.board .barchk.b,.dragchk.b,.flychk i.b{background:radial-gradient(circle at 50% 50%,transparent 50%,rgba(255,255,255,.1) 52% 57%,transparent 60%),radial-gradient(circle at 36% 30%,var(--c-b-a),var(--c-b-b) 82%)!important}
 .nbhide{visibility:hidden}
 @media (max-width:480px){
   body.nb-play .app{padding-left:7px!important;padding-right:7px!important}
@@ -142,10 +142,20 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 @keyframes ndpulse{0%,100%{opacity:.82;transform:translateX(-50%) scale(.94)}50%{opacity:1;transform:translateX(-50%) scale(1.04)}}
 [data-board="felt"] .board .pt.pt.pt.dest .tri{background:#f0a02c!important}
 [data-board="felt"] .board .marker{border-color:#fff3cf!important;background:rgba(240,160,44,.75)!important}
-/* while you choose, the other side's last move steps back */
-.board.picking .pt.lastfrom::after{opacity:0}
+/* lit points fade in and out instead of switching */
+.board .tri{transition:background-color .16s linear,filter .2s linear}
+/* the other side's last move: an arrow for each checker, and the dice they rolled. It stays
+   while you think, steps back while you hold a checker, and goes when you play one */
+.board .lastmove{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:37;overflow:visible;transition:opacity .16s linear}
+.lastmove .lm-line{fill:none;stroke:var(--b-last);stroke-linecap:round}
+.lastmove .lm-tip{fill:var(--b-last)}
+.lastmove .lm-edge{fill:none;stroke:rgba(12,8,4,.62);stroke-linecap:round;stroke-linejoin:round}
+.lastmove .lm-head{fill:rgba(12,8,4,.62)}
+.lastmove .lm-from{fill:none;stroke:var(--b-last);stroke-width:2;stroke-dasharray:4 3.5}
+.board .pt.lastfrom::after{display:none}
+.board .lastroll{position:absolute;left:calc(25% - 6px);top:50%;transform:translate(-50%,-50%) scale(.82);display:flex;gap:7px;opacity:.72;pointer-events:none;z-index:2}
+.board.picking .lastmove{opacity:.38}
 .board.picking .pt.lastto .tri,.board.picking .pt.lastfrom .tri{filter:none}
-.board.picking .pt.lastto .chk.nbtip:not(.sel){box-shadow:0 2px 3px rgba(0,0,0,.45)!important}
 
 /* the bar runs through the middle in one piece */
 .board .bar.top{border-radius:3px 3px 0 0;margin-bottom:-5.5px}.board .bar.bot{border-radius:0 0 3px 3px;margin-top:-5.5px}
@@ -168,7 +178,7 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 .board .die.b{background:linear-gradient(155deg,var(--c-b-a),var(--c-b-b))!important;border-color:var(--c-b-rim)!important;box-shadow:0 4px 10px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.18)!important}
 .board .die.b .pip{background:var(--c-b-ink)!important}
 .board .die.used{opacity:.32;transition:opacity .15s}
-.cubewrap{width:var(--die);height:var(--die);perspective:420px;transform:scale(.96)}   /* the near face of the cube then matches the flat die */
+.cubewrap{width:var(--die);height:var(--die);perspective:420px;transform:scale(.96);border-radius:22%;box-shadow:0 4px 10px rgba(0,0,0,.45)}   /* the near face of the cube then matches the flat die */
 .cube{position:relative;width:100%;height:100%;transform-style:preserve-3d;will-change:transform;--ink:#28261f;--fa:#f6efdf;--fb:#e2d6bb;--rim:#cabf9d}
 .cube.b{--ink:var(--c-b-ink);--fa:var(--c-b-a);--fb:var(--c-b-b);--rim:var(--c-b-rim)}
 .cube .f{position:absolute;inset:0;border-radius:17%;border:1px solid var(--rim);backface-visibility:hidden;-webkit-backface-visibility:hidden;
@@ -195,16 +205,19 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 
 /* moving pieces live on their own layer over the page */
 .nbfx{position:fixed;inset:0;pointer-events:none;z-index:80;overflow:hidden}
-.flychk{position:absolute;left:0;top:0;border-radius:50%;will-change:transform;box-shadow:0 7px 14px rgba(0,0,0,.5)}
-.flychk.w{border:1px solid var(--c-w-rim)}.flychk.b{border:1px solid var(--c-b-rim)}
+.flychk{position:absolute;left:0;top:0;will-change:transform}
+.flychk i,.flychk b{position:absolute;inset:0;border-radius:50%;will-change:transform,opacity}
+.flychk i{box-shadow:0 2px 3px rgba(0,0,0,.45)}
+.flychk b{box-shadow:0 10px 18px rgba(0,0,0,.55)}
+.flychk i.w{border:1px solid var(--c-w-rim)}.flychk i.b{border:1px solid var(--c-b-rim)}
 .dragchk{position:fixed;left:0!important;top:0!important;transform:none;will-change:transform;box-shadow:0 12px 22px rgba(0,0,0,.55),0 0 0 2.5px #7fdca8!important}
 .nbwin{position:fixed;inset:0;width:100%;height:100%;z-index:120;pointer-events:none}
 
-/* whose turn it is: colours change softly, and your turn gives the line one small beat */
+/* whose turn it is: colours change softly, and the line for your turn fades in */
 .strip .av,.strip .clock{transition:background-color .2s,color .2s,border-color .2s,box-shadow .2s}
 .turnpill{transition:background-color .2s,border-color .2s}
 .turnpill:not(.engine){animation:nbturn .32s ease-out}
-@keyframes nbturn{0%{transform:scale(.94)}55%{transform:scale(1.05)}100%{transform:scale(1)}}
+@keyframes nbturn{from{opacity:.35}to{opacity:1}}
 
 /* clocks: always the same height, so the board never jumps when the turn changes */
 .clock{position:relative;overflow:hidden;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
@@ -248,5 +261,5 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 @media (prefers-reduced-motion:reduce){
   @view-transition{navigation:none}
   .turnpill,.turnpill .tdot,.board .marker,.strip.active .clock.low,.overlay.show,.overlay.show .modal,.nbmenu.show,.nbmenu.show .sheet{animation:none!important}
-  .clock::after,.openroll .od,.strip .av,.strip .clock,.turnpill{transition:none}
+  .board .tri,.board .lastmove,.clock::after,.openroll .od,.strip .av,.strip .clock,.turnpill{transition:none}
 }

@@ -399,6 +399,7 @@ function render(){
   var lt={}, lf={}; if(G.lastBot && G.turn===YOU && !G.prefix.length) G.lastBot.forEach(function(m){ if(m.from<24){ var fp=23-m.from; if(lt[fp]) lt[fp]--; else lf[fp]=1; }
     if(m.to>=0){ var tp=23-m.to; lt[tp]=(lt[tp]||0)+1; } });
   for(var q2=0;q2<24;q2++){ cellEls[q2].el.classList.toggle('lastto',!!lt[q2]); cellEls[q2].el.classList.toggle('lastfrom',!!lf[q2]&&!lt[q2]); }
+  NB.fx.last(document.getElementById('board'), (G.turn===YOU && !G.prefix.length && !gameOver && lastRoll()) ? {moves:flights(ENG,G.lastBot||[]), dice:lastRoll(), cls:'b', key:G.log.length} : null);
   setPip('youPip',BG.pip(G.board,YOU)); setPip('oppPip',BG.pip(G.board,ENG));
   document.getElementById('whiteOff').textContent=BG.off(G.board,YOU)+'/15';
   document.getElementById('blackOff').textContent=BG.off(G.board,ENG)+'/15';
@@ -442,6 +443,8 @@ function animateRoll(done){ G.animating=true; var dl=document.getElementById('di
   var ub=document.getElementById('undoBtn'); if(ub) ub.style.display='none';
   var g=GEN; NB.fx.roll(document.getElementById('dicebox'), G.dice, diceLook(), function(){ if(g!==GEN) return; G.animating=false; renderDice(); done(); }); }
 function diceLook(){ return G.turn===YOU?{cls:'w',opp:false}:{cls:'b',opp:true}; }
+/* what the computer rolled last, shown with its last move while you think */
+function lastRoll(){ for(var i=G.log.length-1;i>=0;i--) if(G.log[i].p==='engine') return G.log[i].d; return null; }
 /* the moves as flights between points, the bar and the trays, for motion.js */
 function flights(s,moves){ var you=s===YOU, bar=document.getElementById(you?'barBot':'barTop'), other=document.getElementById(you?'barTop':'barBot');
   function at(i){ return i===24?bar:cellEls[you?i:23-i].el; }
@@ -512,17 +515,20 @@ function beginHumanMoves(dice){ G.prefix=[]; G.selected=null; G.turnStart=BG.clo
   render(); ECLK.start(); }
 function onUndo(){ if(!G.turnStart||G.turn!==YOU) return; var back=flights(YOU,G.prefix).reverse().map(function(f){ return {cls:f.cls,from:f.to,to:f.from}; }); G.board=BG.clone(G.turnStart); G.prefix=[]; G.selected=G.board.c[YOU][24]?24:null; render(); NB.fx.play(back,{gap:60}); }
 /* your finished move is saved before the engine answers, so reloading can't take it back */
-function finishHumanTurn(){ ECLK.finishTurn(); G.turn=ENG; G.dice=null; G.seqs=[]; G.prefix=[]; saveProgress(); render(); later(startBotTurn,320); }
+function finishHumanTurn(){ ECLK.finishTurn(); G.turn=ENG; G.dice=null; G.seqs=[]; G.prefix=[]; saveProgress(); render(); later(startBotTurn,360); }
 function startBotTurn(given){ var dice=given||[rnd6(),rnd6()]; G.dice=dice; G.lastBot=null; G.botDone=[]; saveProgress(); showThinking(true);
   var go=function(){ later(function(){ var chosen=chooseBotMove(G.board,ENG,dice); showThinking(false);
       if(!chosen){ NB.say('Computer can’t move. Your turn',1800); logTurn(ENG,dice,[]); afterBot(); return; } logTurn(ENG,dice,chosen.moves); G.lastBot=chosen.moves; playBotSequence(chosen.moves,afterBot); },60); };
   if(given){ render(); go(); } else animateRoll(go); }
-function playBotSequence(moves,done){ G.animating=true; var i=0;
-  function step(){ if(i>=moves.length){ G.animating=false; done(); return; } var s=moves[i]; G.board=BG.applySub(G.board,ENG,s); G.botDone.push(s); render();
-    var ms=NB.fx.play(flights(ENG,[s]),{slow:true});
-    if(BG.result(G.board,ENG)){ G.animating=false; return endGame(ENG); } i++; later(step,Math.max(380,ms+90)); }
-  later(step,140); }
-function afterBot(){ if(BG.result(G.board,ENG)) return endGame(ENG); G.turn=YOU; G.dice=null; G.seqs=[]; G.prefix=[]; saveProgress(); render(); later(maybeAutoRoll,240); }
+/* the computer's turn, checker by checker, in one flow */
+function playBotSequence(moves,done){ G.animating=true; var i=0, runs=NB.fx.groups(moves,function(a,b){ return a.to>=0 && a.to===b.from; });
+  function step(){ if(i>=runs.length){ G.animating=false; done(); return; } var run=runs[i], fl;
+    run.forEach(function(s){ G.board=BG.applySub(G.board,ENG,s); G.botDone.push(s); }); render();
+    fl=flights(ENG,run); var ms=NB.fx.play(fl,{slow:true,keep:true});
+    if(BG.result(G.board,ENG)){ G.animating=false; return endGame(ENG); }
+    var nx=runs[++i]; later(step, nx?NB.fx.nextIn(ms,fl[fl.length-1],flights(ENG,nx)[0]):Math.max(300,ms+40)); }
+  later(step,120); }
+function afterBot(){ if(BG.result(G.board,ENG)) return endGame(ENG); G.turn=YOU; G.dice=null; G.seqs=[]; G.prefix=[]; saveProgress(); render(); later(maybeAutoRoll,180); }
 /* the game in progress is kept on this device after every roll and every move, until it is
    finished or resigned; a game with no moves yet isn't kept and can be dropped freely */
 var SAVE_KEY='bg_saved';

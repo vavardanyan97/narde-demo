@@ -57,5 +57,32 @@ test('online: the opponent\'s move is shown and stays lit until you move', async
   expect(seen).toBeGreaterThan(0);
   await settled(page);
   expect(await page.locator('.pt.lastto').count()).toBeGreaterThan(0);
+  await expect(page.locator('.lastmove .lm-tip')).toHaveCount(1);          // 24/15 is one checker, so one arrow
+  await expect(page.locator('.lastroll .die')).toHaveCount(2);
+  expect(await page.locator('.lastroll .pip').count()).toBe(9);            // the 6 and the 3 they rolled
   expect(await page.locator('#board').evaluate(e => e.getBoundingClientRect().height)).toBe(h0);   // the board doesn't jump at a turn change
+  // still there after the page is opened again
+  sb.matches = [await page.evaluate(() => MATCH)];
+  await page.reload(); await expect(page.locator('#game')).toBeVisible();
+  await expect(page.locator('.lastmove .lm-tip')).toHaveCount(1);
+  await expect(page.locator('.lastroll .die')).toHaveCount(2);
 });
+
+for (const url of ['/game.html?lvl=easy&to=1', '/bg_game.html?lvl=easy&to=1']) for (const reduced of [false, true]) {
+  test(`the computer's last move is drawn until you play: ${url}${reduced ? ' (reduce motion)' : ''}`, async ({ page }) => {
+    if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(url); await playOneTurn(page); await waitMyTurn(page); await settled(page);
+    const said = await page.evaluate(() => { const t = G.log.filter(x => x.p === 'engine').pop(); return { moves: G.lastBot.length, dice: t.d, pips: t.d[0] + t.d[1] }; });
+    if (said.moves) expect(await page.locator('.lastmove .lm-tip').count()).toBeGreaterThan(0);
+    await expect(page.locator('.lastroll .die')).toHaveCount(2);
+    expect(await page.locator('.lastroll .pip').count()).toBe(said.pips);
+    // the arrow never catches a tap, and it goes with your first checker and comes back with undo
+    await page.evaluate(() => { if (G.selected === null) { const c = document.querySelector('.pt:has(.chk.glow)'); if (c) c.click(); } });
+    if (await page.locator('.pt .marker').count()) {
+      const b = await page.locator('.pt:has(.marker)').first().boundingBox();
+      await page.evaluate(() => { window.__gone = 0; new MutationObserver(l => l.forEach(m => m.removedNodes.forEach(n => { if (n.classList && n.classList.contains('lastmove')) window.__gone++; }))).observe(document.getElementById('board'), { childList: true }); });
+      await page.mouse.click(b.x + b.width / 2, b.y + (b.y > 400 ? b.height - 12 : 12));
+      await page.waitForFunction(() => window.__gone > 0);
+    }
+  });
+}
