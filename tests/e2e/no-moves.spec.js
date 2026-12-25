@@ -41,10 +41,9 @@ test('backgammon: the computer cannot come in: its dice and the reason stay in v
   await page.waitForFunction(() => G.turn === YOU); expect(Date.now() - t0).toBeGreaterThan(1900);
 });
 test('backgammon: only part of a roll fits: the note names the die that is left', async ({ page }) => {
-  await bg(page); await setBg(page, { 24: 1, 12: 14 }, { 0: 2, 1: 2, 2: 2, 4: 2, 5: 2, 9: 5 }, 'you'); await rollBg(page, [4, 1]); await waitMyTurn(page);
-  await page.evaluate(() => { while (G.prefix.length < G.maxLen) { const s = nextSubs()[0]; doChain([s]); } });
-  const left = await page.evaluate(() => { const u = G.log[G.log.length - 1].m.map(x => x.d); return NB.fx.leftOver([4, 1], u); });
-  if (left) await expect(note(page)).toContainText('No move for the ' + left); else await expect(note(page)).toHaveCount(0);
+  await bg(page); await setBg(page, { 24: 1, 12: 14 }, { 0: 2, 1: 2, 2: 2, 4: 2, 5: 2, 12: 5 }, 'you'); await rollBg(page, [4, 1]); await waitMyTurn(page);
+  await page.evaluate(() => doChain([nextSubs()[0]]));   // the 4 brings it in; the 1 is blocked everywhere
+  await expect(note(page)).toContainText('No move for the 1');
   await page.waitForFunction(() => G.turn === ENG);
 });
 
@@ -68,7 +67,7 @@ test('narde: the head rule is given as the reason when it is the reason', async 
 });
 
 // ---------- online ----------
-const START = () => { const p = Array(24).fill(0); p[23] = 15; p[11] = -13; p[5] = -2; return p; };
+const START = () => { const p = Array(24).fill(0); p[23] = 15; p[11] = -11; p[17] = -2; p[5] = -2; return p; };
 const game = o => Object.assign({ id: 'm1', invite_code: null, is_rated: true, status: 'active', creator_id: 'u2', white_id: 'u1', black_id: 'u2', board: { off: { '1': 0, '-1': 0 }, pts: START() }, turn: -1, dice: [6, 3], roll_nonce: 4,
   has_moved: { '1': true, '-1': true }, winner: null, mars: false, open_roll: null, move_ms: 12000, bank: { '1': 120000, '-1': 120000 }, turn_started_at: new Date().toISOString() }, o);
 const open = async (page, sb, o) => { sb.matches = [game(o)]; await page.signIn(); await page.goto('/online.html'); await expect(page.locator('#game')).toBeVisible(); await page.waitForFunction(() => MATCH && G.board); };
