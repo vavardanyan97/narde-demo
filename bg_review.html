@@ -233,7 +233,7 @@
 </div>
 
 <script src="board.js?v=2"></script>
-<script src="bg_engine.js?v=2"></script>
+<script src="bg_engine.js?v=3"></script>
 <script>
 /* Backgammon review: replays your last game move by move on the board, the same
    way as the Long Narde review (review.html). Every move that had a choice is
@@ -398,7 +398,7 @@
   select(0, 'mine'); progress();
 
   // ---- grade: yours first, a little at a time so the board keeps moving ----
-  BG.load('bg_engine.json?v=2').then(function(){
+  BG.load('bg_engine.json?v=3').then(function(){
     var order = []; [YOU, ENG].forEach(function(s){ turns.forEach(function(t, i){ if(t.s === s && res[i] === undefined) order.push(i); }); });
     var k = 0;
     (function step(){ if(k >= order.length){ progress(); return; }
