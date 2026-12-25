@@ -153,7 +153,7 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 .lastmove .lm-head{fill:rgba(12,8,4,.62)}
 .lastmove .lm-from{fill:none;stroke:var(--b-last);stroke-width:2;stroke-dasharray:4 3.5}
 .board .pt.lastfrom::after{display:none}
-.board .lastroll{position:absolute;left:calc(25% - 6px);top:50%;transform:translate(-50%,-50%) scale(.82);display:flex;gap:7px;opacity:.72;pointer-events:none;z-index:2}
+.board .lastroll{position:absolute;left:calc(25% - 6px);top:50%;transform:translate(-50%,-50%) scale(.86);display:flex;gap:7px;opacity:.9;pointer-events:none;z-index:2}
 .board.picking .lastmove{opacity:.38}
 .board.picking .pt.lastto .tri,.board.picking .pt.lastfrom .tri{filter:none}
 

@@ -93,7 +93,7 @@
   var REST={1:[0,0],6:[0,180],3:[0,-90],4:[0,90],2:[-90,0],5:[90,0]};   // turn of the cube that brings this face to the front
   function cube(v,cls,fromBelow,i,ms){ var w=document.createElement('div'); w.className='cubewrap'; var c=document.createElement('div'); c.className='cube '+cls; w.appendChild(c);
     for(var f=1;f<=6;f++){ var e=document.createElement('i'); e.className='f f'+f; c.appendChild(e); }
-    var r=REST[v], s=fromBelow?1:-1, dx=(i?1:-1)*(6+Math.random()*14), dy=s*(104+Math.random()*16), rx=r[0]+s*(300+Math.random()*70), ry=r[1]+(i?-1:1)*(150+Math.random()*80);
+    var r=REST[v], s=fromBelow?1:-1, dx=(i?1:-1)*(22+Math.random()*16), dy=s*(104+Math.random()*16), rx=r[0]+s*(300+Math.random()*70), ry=r[1]+(i?-1:1)*(150+Math.random()*80);
     var rot=function(a,b){ return 'rotateX('+a+'deg) rotateY('+b+'deg)'; }, t={duration:ms-i*40,delay:i*40,fill:'backwards',easing:'cubic-bezier(.16,.72,.24,1)'};   // one curve: rolls out and comes to rest
     c.style.transform=rot(r[0],r[1]);
     w.animate([{transform:'translate3d('+dx+'px,'+dy+'px,0) scale(.96)'},{transform:'translate3d(0,0,0) scale(.96)'}],t);
@@ -130,13 +130,14 @@
       var p=kindOf(r.from)==='pt'?spot(r.from,nF+up,nF+up+1):spot(r.from,0,1), q=spot(r.to,Math.max(0,nT-1),nT); p={x:p.x-B.left,y:p.y-B.top}; q={x:q.x-B.left,y:q.y-B.top};
       if(kindOf(r.from)==='pt') el('circle',{cx:p.x,cy:p.y,r:chk/2-1.5},'lm-from');
       var id=Math.round(p.x)+','+Math.round(q.x)+','+Math.round(q.y); if(seen[id]) return; seen[id]=1;
-      var dx=q.x-p.x, dy=q.y-p.y, len=Math.hypot(dx,dy)||1, bow=Math.min(30,len*.16), side=dx<0?-1:1, c={x:(p.x+q.x)/2-dy/len*bow*side,y:(p.y+q.y)/2+dx/len*bow*side};
+      var dx=q.x-p.x, dy=q.y-p.y, len=Math.hypot(dx,dy)||1, bow=Math.min(30,Math.max(10,len*.16)), mx=(p.x+q.x)/2, my=(p.y+q.y)/2, flatWay=Math.abs(dx)>Math.abs(dy);
+      var side=(flatWay?(my<B.height/2?1:-1)*(dx<0?-1:1):(mx<B.width/2?-1:1)*(dy<0?-1:1)), c={x:mx-dy/len*bow*side,y:my+dx/len*bow*side};   // bends towards the middle of the board, where there is room
       function cut(a,b,by){ var l=Math.hypot(b.x-a.x,b.y-a.y)||1; return {x:a.x+(b.x-a.x)*by/l,y:a.y+(b.y-a.y)*by/l}; }
-      var s=cut(p,c,Math.min(chk/2,len*.3)), e=cut(q,c,Math.min(chk/2+2,len*.3)), w=Math.max(3,chk*.13), h=w*2.9, b=cut(e,c,h*.8), n={x:-(e.y-b.y)/(h*.8),y:(e.x-b.x)/(h*.8)};
-      var d='M'+s.x+' '+s.y+'Q'+c.x+' '+c.y+' '+b.x+' '+b.y, pts=e.x+','+e.y+' '+(b.x+n.x*h*.55)+','+(b.y+n.y*h*.55)+' '+(b.x-n.x*h*.55)+','+(b.y-n.y*h*.55);
+      var s=cut(p,c,Math.min(chk/2,len*.3)), e=cut(q,c,Math.min(chk/2+2,len*.3)), w=Math.max(3,chk*.13), h=w*3.6, b=cut(e,c,h*.8), n={x:-(e.y-b.y)/(h*.8),y:(e.x-b.x)/(h*.8)};
+      var d='M'+s.x+' '+s.y+'Q'+c.x+' '+c.y+' '+b.x+' '+b.y, pts=e.x+','+e.y+' '+(b.x+n.x*h*.6)+','+(b.y+n.y*h*.6)+' '+(b.x-n.x*h*.6)+','+(b.y-n.y*h*.6);
       el('path',{d:d,'stroke-width':w+3},'lm-edge'); el('polygon',{points:pts,'stroke-width':3},'lm-edge lm-head'); el('path',{d:d,'stroke-width':w},'lm-line'); el('polygon',{points:pts},'lm-tip'); });
     if(o.dice&&o.dice.length===2){ var f=board.querySelector('.field')||board, box=document.createElement('div'); box.className='lastroll'; o.dice.forEach(function(v){ box.appendChild(flat(v,o.cls)); }); f.appendChild(box); od=box; }
-    if(!still()) [sv,od].forEach(function(x){ if(x) x.animate([{opacity:0},{opacity:getComputedStyle(x).opacity}],{duration:220,delay:o.wait||0,fill:'backwards'}); }); }
+    if(!still()) [sv,od].forEach(function(x){ if(x) x.animate([{opacity:0},{opacity:getComputedStyle(x).opacity}],{duration:220,delay:x===sv?o.wait||0:0,fill:'backwards'}); }); }
   window.addEventListener('resize',function(){ if(LAST){ var l=LAST; requestAnimationFrame(function(){ requestAnimationFrame(function(){ if(LAST===l) last(l.board,l.o); }); }); } });
 
   /* opening roll, on the board itself: one die each, the higher one starts */
