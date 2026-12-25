@@ -1,0 +1,17 @@
+name: Stress
+on: { push: { branches: ['motion-ux-shots*'] } }
+permissions: { contents: read }
+jobs:
+  stress:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { vt: ['on', 'off'] } }
+    defaults: { run: { working-directory: tests } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci || npm install
+      - run: npx playwright install --with-deps chromium
+      - if: matrix.vt == 'off'
+        run: sed -i 's/@view-transition{navigation:auto}//' ../auth.html ../ui.css ../board.css
+      - run: npx playwright test --repeat-each=60 --retries=0 -g "right password goes home|guest" --reporter=line

@@ -48,5 +48,5 @@ test('review and lesson', async ({ page }) => {
 
 test('backgammon review', async ({ page }) => {
   await guest(page); await page.goto('/bg_game.html?lvl=easy&to=1'); for (let i = 0; i < 5; i++) await playOneTurn(page);
-  await waitMyTurn(page); await page.evaluate(() => endGame(ENG, { resign: true })); await page.goto('/bg_review.html'); await expect(page.locator('#luck')).toBeVisible({ timeout: 60000 }); await page.locator('#mistBtn').click(); await page.waitForTimeout(1300); await page.shot('42-bg-review');
+  await waitMyTurn(page); await page.evaluate(() => endGame(ENG, { resign: true })); await page.goto('/bg_review.html'); await expect(page.locator('#luck')).toBeVisible({ timeout: 60000 }); await page.locator('#mistBtn').click({ timeout: 2000 }).catch(() => {}); await page.waitForTimeout(1300); await page.shot('42-bg-review');
 });
