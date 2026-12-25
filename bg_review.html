@@ -126,7 +126,7 @@
   .ctrls button:disabled{opacity:.35}
 
   /* dice, arrows, moving checker */
-  .bdice{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:7px;z-index:60;pointer-events:none}
+  .bdice{position:absolute;left:69%;top:50%;transform:translate(-50%,-50%);display:flex;gap:7px;z-index:60;pointer-events:none}
   .die{width:30px;height:30px;border-radius:8px;background:linear-gradient(155deg,#f6efdf,#e2d6bb);border:1px solid #cabf9d;
     display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:4px;box-sizing:border-box;
     box-shadow:0 4px 10px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.65)}
@@ -167,6 +167,7 @@
   .ctrls button{height:46px;white-space:nowrap;padding:0 4px}.ctrls button.mist{flex:1.35}
   @media (max-height:700px){ .board{height:38vh} }
   .ghost{left:0;top:0;width:var(--chk,22px);height:var(--chk,22px);will-change:transform;transition:transform .75s cubic-bezier(.45,.05,.25,1)}
+  .bdice.opp{left:24%}   /* the middle of the board is for hit checkers: each side rolls on its own half, as in the game */
   .bdice .die.b{background:linear-gradient(155deg,var(--c-b-a),var(--c-b-b));border-color:var(--c-b-rim)}.bdice .die.b .pip{background:var(--c-b-ink)}
   @media (prefers-reduced-motion:reduce){ .ghost{transition:none} }
   .bar{width:22px;flex:0 0 22px;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0}
@@ -309,7 +310,7 @@
   var cur = 0, view = 'mine', token = 0, paused = false;
   var COLORS = { best:'#46ac79', good:'#7fc095', inacc:'#d8a23e', mist:'#d77f3a', blun:'#d6584f' }, BEST_C = '#7fb7ff';
   var PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
-  function showDice(d, s){ var el = $('bdice'); el.innerHTML = ''; if(!d || d.length !== 2) return;
+  function showDice(d, s){ var el = $('bdice'); el.innerHTML = ''; el.classList.toggle('opp', s===ENG); if(!d || d.length !== 2) return;
     d.forEach(function(v){ var die = document.createElement('div'); die.className = 'die '+(s===YOU?'w':'b');
       for(var q=0;q<9;q++){ var sp = document.createElement('span'); if(PIPS[v].indexOf(q) >= 0) sp.className = 'pip'; die.appendChild(sp); } el.appendChild(die); });
     if(d[0] === d[1]){ var x = document.createElement('div'); x.className = 'dbl'; x.textContent = '×2'; el.appendChild(x); } }
