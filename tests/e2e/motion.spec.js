@@ -103,11 +103,11 @@ test('a die has one shape: rolling and at rest, both colours', async ({ page }) 
   // the same number drawn by the rolling cube, seen from the front, and by the die that lies still
   const r = await page.evaluate(async () => { const box = document.getElementById('dicebox'), out = [];
     const read = e => { const s = getComputedStyle(e), b = e.getBoundingClientRect(); return { radius: s.borderTopLeftRadius, bg: s.backgroundImage, pos: s.backgroundPosition, size: s.backgroundSize, rim: s.borderTopColor, w: Math.round(b.width * 10) / 10, x: Math.round(b.x * 10) / 10, y: Math.round(b.y * 10) / 10 }; };
-    for (const cls of ['w', 'b']) for (const v of [[1, 2], [3, 4], [5, 6]]) {
+    for (const cls of ['w', 'b']) for (const v of [[1, 2], [3, 4], [5, 6], [2, 2]]) {
       await new Promise(done => NB.fx.roll(box, v, { cls, opp: cls === 'b' }, done));
       const cubes = [...box.querySelectorAll('.cube')].map((c, i) => read(c.querySelector('.f' + v[i])));
-      box.innerHTML = ''; v.forEach(n => { const d = document.createElement('div'); d.className = 'die'; for (let i = 0; i < n; i++) { const p = document.createElement('span'); p.className = 'pip'; d.appendChild(p); } box.appendChild(d); }); NB.fx.dress(box, { cls, opp: cls === 'b' });
-      out.push([cubes, [...box.querySelectorAll('.die')].map(read)]); }
+      box.innerHTML = ''; (v[0] === v[1] ? [2, 2, 2, 2] : v).forEach(n => { const d = document.createElement('div'); d.className = 'die'; for (let i = 0; i < n; i++) { const p = document.createElement('span'); p.className = 'pip'; d.appendChild(p); } box.appendChild(d); }); NB.fx.dress(box, { cls, opp: cls === 'b' });
+      out.push([cubes, [...box.querySelectorAll('.die')].slice(0, 2).map(read)]); }
     return out; });
   for (const [rolled, still] of r) expect(rolled).toEqual(still);
 });
