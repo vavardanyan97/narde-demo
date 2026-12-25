@@ -3,6 +3,7 @@ import fs from 'node:fs';
 export { expect };
 export const test = base.extend({ page: async ({ page }, use, info) => {
   await page.unroute(/fonts\.(googleapis|gstatic)\.com/);
+  if (process.env.THEME) await page.addInitScript(t => localStorage.setItem('board_theme', t), process.env.THEME);
   const dir = 'out/' + info.project.name; fs.mkdirSync(dir, { recursive: true });
   page.shot = async (n, o) => { await page.waitForTimeout(250); await page.screenshot(Object.assign({ path: `${dir}/${n}.png` }, o || {})); };
   // frames with their real times, so the clip plays at the speed it really had
