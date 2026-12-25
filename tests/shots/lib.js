@@ -13,10 +13,14 @@ export const test = base.extend({ page: async ({ page }, use, info) => {
   // animation are moved on by hand, one frame at a time
   page.film = async (n, fn) => { const s = await page.context().newCDPSession(page), d = `${dir}/film-${n}`; fs.mkdirSync(d, { recursive: true }); let k = 0, at = 0;
     await page.clock.pauseAt(await page.evaluate(() => Date.now() + 40)); await page.evaluate(() => { window.__an = new Map(); });
+    const wide = b => { for (let i = 2; i < b.length;) { if (b[i] === 0xff && b[i + 1] >= 0xc0 && b[i + 1] <= 0xc2) return b.readUInt16BE(i + 7); i += 2 + b.readUInt16BE(i + 2); } return 0; };
+    const v = page.viewportSize(), cdp = async o => Buffer.from((await s.send('Page.captureScreenshot', Object.assign({ format: 'jpeg', quality: 92 }, o))).data, 'base64');
+    const ways = [['clip2', () => cdp({ clip: { x: 0, y: 0, width: v.width, height: v.height, scale: 2 } })], ['page', () => page.screenshot({ type: 'jpeg', quality: 92, animations: 'allow', caret: 'initial', timeout: 5000 })], ['clip1', () => cdp({ clip: { x: 0, y: 0, width: v.width, height: v.height, scale: 1 } })]];
+    let snap = null; for (const [name, w] of ways) { const t = Date.now(), got = await w().then(wide, () => -1); console.log('LOG snap ' + name + ' ' + got + ' px ' + (Date.now() - t) + ' ms'); if (!snap && got === v.width * 2) snap = w; } snap = snap || ways[0][1];
     const frame = async () => { const ms = Math.round((k + 1) * 1000 / 60) - at; at += ms; await page.clock.runFor(ms);
       await page.evaluate(ms => { for (const a of document.getAnimations()) { if (a.playState === 'finished') continue; if (!__an.has(a)) { const t = +a.currentTime || 0; a.pause(); a.currentTime = Math.min(t, 16); __an.set(a, +a.currentTime); continue; }
         const t = __an.get(a) + ms; __an.set(a, t); if (t >= a.effect.getComputedTiming().endTime) a.finish(); else a.currentTime = t; } }, ms);
-      const r = await s.send('Page.captureScreenshot', { format: 'jpeg', quality: 90, optimizeForSpeed: true }); fs.writeFileSync(`${d}/${String(k++).padStart(4, '0')}.jpg`, Buffer.from(r.data, 'base64')); };
+      fs.writeFileSync(`${d}/${String(k++).padStart(4, '0')}.jpg`, await snap()); };
     const f = { run: async ms => { for (let i = Math.round(ms * 60 / 1000); i > 0; i--) await frame(); },
       until: async (fn, max = 9000) => { for (let i = max * 60 / 1000; i > 0; i--) { if (await page.evaluate(fn)) return; await frame(); } console.log('LOG film ' + n + ': waited too long'); },
       tap: async (sel, top) => { const b = await page.locator(sel).first().boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + (top === undefined ? b.height / 2 : top ? 12 : b.height - 12)); } };
