@@ -124,7 +124,7 @@
   </div>
 </div>
 
-<script src="bg_engine.js?v=2"></script>
+<script src="bg_engine.js?v=3"></script>
 <script>
 /* Backgammon review: replays your last game against the engine and grades
    every non-forced move with the backgammon engine (its net plus a look at
@@ -190,7 +190,7 @@
   }
   draw();
   if(!ok){ $('progress').textContent = 'This game can’t be replayed.'; return; }
-  BG.load('bg_engine.json?v=2').then(function(){
+  BG.load('bg_engine.json?v=3').then(function(){
     var order = []; turns.forEach(function(t, i){ if(t.s === YOU) order.push(i); }); turns.forEach(function(t, i){ if(t.s === ENG) order.push(i); });
     var k = 0;
     (function step(){ var t0 = Date.now();
