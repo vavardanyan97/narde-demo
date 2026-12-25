@@ -503,13 +503,10 @@ function showOpening(youDie,engDie,starter,done){ var g=GEN;
   NB.fx.opening(document.querySelector('#board .field'), {me:youDie, opp:engDie, meCls:'w', oppName:'Computer'}, function(){ if(g===GEN && done) done(); }); }
 /* dice are saved the moment they are rolled, so reloading can't buy a better roll */
 function onRoll(){ if(G.turn!==YOU||G.dice||G.animating) return; var d=[rnd6(),rnd6()]; G.dice=d; saveProgress(); animateRoll(function(){ beginHumanMoves(d); }); }
-/* no move at all: the dice stay on the board with a note that says why, then the turn passes */
-function passTurn(s,dice,next){ var bar=G.board.c[s][24]>0; G.animating=true; render(); var n=NB.fx.noMove(s===YOU?'You':'The computer',dice,bar?'bar':''); NB.say(n.title,NB.fx.pace.read);
-  NB.fx.note(document.getElementById('board'),{who:s===YOU?'me':'opp',title:n.title,text:n.text,ms:NB.fx.pace.read}); later(function(){ G.animating=false; next(); },NB.fx.pace.read); }
-/* part of the roll had no move: say which die, briefly, then go on */
-function restOfRoll(s,dice,moves,next){ var v=NB.fx.leftOver(dice,moves.map(function(m){ return m.die; })); if(!v||BG.result(G.board,s)) return next();
-  G.animating=true; render(); var n=NB.fx.partMove(s===YOU?'You':'The computer',v,dice[0]===dice[1]); NB.say(n.title,NB.fx.pace.partRead);
-  NB.fx.note(document.getElementById('board'),{who:s===YOU?'me':'opp',title:n.title,text:n.text,ms:NB.fx.pace.partRead}); later(function(){ G.animating=false; next(); },NB.fx.pace.partRead); }
+/* a roll that can't be played, or the rest of one: "No moves" over the dice, then play goes on by itself */
+function sayNoMoves(s,ms,next){ G.animating=true; render(); NB.fx.noMoves(document.getElementById('board'),s===YOU,ms); later(function(){ G.animating=false; next(); },ms); }
+function passTurn(s,dice,next){ sayNoMoves(s,NB.fx.pace.read,next); }
+function restOfRoll(s,dice,moves,next){ if(!NB.fx.leftOver(dice,moves.map(function(m){ return m.die; }))||BG.result(G.board,s)) return next(); sayNoMoves(s,NB.fx.pace.partRead,next); }
 function startHumanTurn(dice){ G.dice=dice; renderDice(); beginHumanMoves(dice); }
 function beginHumanMoves(dice){ G.prefix=[]; G.selected=null; G.turnStart=BG.clone(G.board);
   /* every legal move order, so each legal checker stays tappable after every partial move (BG.generate keeps one order per position) */
