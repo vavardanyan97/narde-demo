@@ -613,6 +613,16 @@ function maybeShowOpening(row){
   NB.fx.opening(document.querySelector('#board .field'), {me:me, opp:op, meCls:myClass(), oppName:oppNameOr('Opponent')}, function(){ $('board').classList.remove('opening'); if(MATCH && MATCH.id===row.id && G.dice) animateRoll(); });
   $('board').classList.add('opening');
 }
+/* The same row change can reach us twice: in the reply to our own move and again
+   through realtime. If the turn came straight back to us (the opponent had no
+   move), the late echo must not wipe the checkers we have already moved, and an
+   older row must never replace a newer one. */
+function sameOrOlderMatch(cur,row){
+  if(!cur||!row||cur.id!==row.id||cur.status!==row.status) return false;
+  var a=cur.roll_nonce||0, b=row.roll_nonce||0;
+  if(b<a) return true;
+  return b===a && row.turn===cur.turn && JSON.stringify(row.dice||null)===JSON.stringify(cur.dice||null);
+}
 /* The server sends the new position, not the moves. In Long Narde checkers only go
    forward and are never hit, so pairing the points the opponent left with the points
    they reached, back to front, gives a move that ends in the same place. */
@@ -626,6 +636,7 @@ var LASTOPP=[];
 function flights(color,moves){ var mine=color===MYCOLOR; return moves.map(function(s){ return { cls:color===WHITE?'w':'b', from:cellEls[physIndex(color,s.fromRel)].el,
   to:s.kind==='off'?$(mine?'trayMe':'trayOpp'):cellEls[physIndex(color,s.toRel)].el }; }); }
 function onMatchUpdate(row){
+  if(sameOrOlderMatch(MATCH,row)){ if((row.roll_nonce||0)===(MATCH.roll_nonce||0)) MATCH=row; return; }
   var before=MATCH&&MATCH.id===row.id&&MATCH.board?boardFromRow(MATCH):null, mv=before&&row.board?oppMoves(before,boardFromRow(row)):[];
   if(mv.length) LASTOPP=mv;
   applyUpdate(row);
@@ -891,6 +902,8 @@ async function submitTurn(){
   var j=await call('move',{match_id:MATCH.id, board:payload});
   if(!j){ // rejected/failed — roll back to start of turn so the user can retry
     G.board=cloneBoard(G.turnStart); G.prefix=[]; G.selected=null; G.submitting=false; render(); return; }
+  // realtime may already have brought this same row (and you may have started the next turn)
+  if(j.match && sameOrOlderMatch(MATCH,j.match)){ G.submitting=false; updatePill(); updateControls(); return; }
   if(j.match){ MATCH=j.match; }
   G.submitting=false;
   if(j.finished){ syncFromMatch(); showResult(MATCH); return; }

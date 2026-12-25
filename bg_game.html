@@ -422,7 +422,7 @@ function updatePill(){ var p=document.getElementById('turnpill'), l=document.get
   if(G.turn===ENG){ p.classList.add('engine'); l.textContent=h||"Computer’s turn"; }
   else { p.classList.remove('engine');
     if(h) l.textContent=h;
-    else if(!G.dice) l.textContent="Your turn";
+    else if(!G.dice||G.animating||!G.maxLen) l.textContent="Your turn";
     else { var left=G.maxLen-G.prefix.length; l.textContent=(G.board.c[YOU][24]&&G.selected===null?"Enter from the bar first":(G.selected===null?"Tap a glowing checker":"Tap where it goes"))+" · "+left+" left"; } }
   document.getElementById('oppbar').classList.toggle('active',G.turn===ENG); document.getElementById('youbar').classList.toggle('active',G.turn===YOU); }
 
@@ -556,7 +556,7 @@ function endGame(winner,opts){ if(gameOver) return; gameOver=true; GEN++; clearP
   try{ var resign=!!(opts&&opts.resign), timeout=!!(opts&&opts.timeout), youWon=winner===YOU; G.endReason=timeout?'timeout':(resign?'resign':'bear_off');
     var pts=resign?resignPoints(G.board,1-winner):Math.abs(BG.result(G.board,winner));
     if(youWon) SCORE_YOU+=pts; else SCORE_ENG+=pts;
-    var matchOver=SCORE_YOU>=MATCH_TARGET||SCORE_ENG>=MATCH_TARGET, matchWon=SCORE_YOU>=MATCH_TARGET;
+    var single=MATCH_TARGET===1, matchOver=!single&&(SCORE_YOU>=MATCH_TARGET||SCORE_ENG>=MATCH_TARGET), matchWon=SCORE_YOU>=MATCH_TARGET;
     var kind=pts===3?'Backgammon':(pts===2?'Gammon':'');
     var t=document.getElementById('winTitle');
     t.textContent=matchOver?(matchWon?'Match won!':'Match lost'):youWon?(kind?kind+'!':'You won'):(timeout?'Out of time':resign?'You resigned':(kind?kind+'. You lost':'You lost'));
@@ -572,7 +572,7 @@ function endGame(winner,opts){ if(gameOver) return; gameOver=true; GEN++; clearP
     document.getElementById('rLabel').textContent=matchOver?(matchWon?'MATCH WON':'MATCH LOST'):(youWon?'GAME WON':'GAME LOST');
     document.getElementById('rAvaW').style.opacity=youWon?'1':'.65'; document.getElementById('rAvaB').style.opacity=youWon?'.65':'1';
     var sc=document.getElementById('score'); if(sc) sc.textContent=SCORE_YOU+' — '+SCORE_ENG;
-    var ab=document.getElementById('againBtn'); if(ab) ab.textContent=matchOver?'New match':'Next game';
+    var ab=document.getElementById('againBtn'); if(ab) ab.textContent=single?'Play again':matchOver?'New match':'Next game'; document.querySelector('#overlay .rscore').style.display=single?'none':'';
     saveResult(youWon,pts,resign);
     saveLog(youWon,pts,resign);
     try{ localStorage.setItem('bg_last_game',JSON.stringify({ log:G.log, youWon:youWon, points:pts, resign:resign, level:BOT_LEVEL, at:Date.now() })); }catch(e){}

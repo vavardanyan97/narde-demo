@@ -137,7 +137,7 @@ body[data-nums] .board{padding-top:11px!important;padding-bottom:11px!important}
 .board .chk.sel{transform:translateX(-50%) scale(1.14)!important;z-index:44!important}
 body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 /* where it can go: the whole point lights up, not only a thin ring */
-.board .pt.dest .tri{background:color-mix(in srgb,var(--b-mark) 62%,var(--b-field))!important;opacity:1}
+.board .pt.pt.pt.dest .tri{background:color-mix(in srgb,var(--b-mark) 62%,var(--b-field))!important;opacity:1}
 .board .marker{border-width:2.5px!important;background:color-mix(in srgb,var(--b-mark) 48%,transparent)!important;z-index:43!important}
 @keyframes ndpulse{0%,100%{opacity:.82;transform:translateX(-50%) scale(.94)}50%{opacity:1;transform:translateX(-50%) scale(1.04)}}
 /* while you choose, the other side's last move steps back */
@@ -145,6 +145,8 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 .board.picking .pt.lastto .tri,.board.picking .pt.lastfrom .tri{filter:none}
 .board.picking .pt.lastto .chk.nbtip:not(.sel){box-shadow:0 2px 3px rgba(0,0,0,.45)!important}
 
+/* the bar runs through the middle in one piece */
+.board .bar.top{border-radius:3px 3px 0 0;margin-bottom:-5.5px}.board .bar.bot{border-radius:0 0 3px 3px;margin-top:-5.5px}
 /* borne-off checkers lie in the tray */
 .board .traycell{position:relative;overflow:hidden;justify-content:center;transition:border-color .15s}
 .board .traycell .slabs{position:absolute;left:4px;right:4px;top:5px;bottom:22px;display:flex;flex-direction:column;gap:1.5px}
@@ -152,7 +154,7 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 .board .slabs.w .slab{background:linear-gradient(180deg,var(--c-w-a),var(--c-w-b))}
 .board .slabs.b .slab{background:linear-gradient(180deg,var(--c-b-a),var(--c-b-b));border:.5px solid rgba(255,255,255,.14)}
 .board .traycell.has .disc,.board .traycell.has .bdisc{visibility:hidden}
-.board .traycell.has .traylab{position:absolute;bottom:5px;left:0;right:0;text-align:center;font-size:10.5px}
+.board .traycell.has .traylab{position:absolute;bottom:5px;left:0;right:0;text-align:center;font-size:9.5px;letter-spacing:-.03em}
 .board .traycell.canoff{border-color:var(--b-mark)!important;box-shadow:inset 0 0 0 1.5px var(--b-mark),inset 0 0 18px color-mix(in srgb,var(--b-mark) 45%,transparent)!important}
 
 /* dice: yours on your right, the other side's on theirs, each in the colour of its checkers */

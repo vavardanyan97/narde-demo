@@ -96,6 +96,16 @@
   .app.form .tagline{display:none}
   .app{min-height:100vh;min-height:100dvh}
   .footer{margin-top:auto;padding-top:14px}
+  /* a look at the game before anything is asked: one checker keeps travelling */
+  .peek{border-radius:14px;overflow:hidden;box-shadow:0 0 0 5px #21160d,0 14px 30px rgba(0,0,0,.45);margin:5px 5px 8px;line-height:0}
+  .peek svg{width:100%;height:auto;display:block}
+  .hop{animation:hop 5.6s cubic-bezier(.4,0,.2,1) infinite}
+  @keyframes hop{0%,14%{transform:translate(57.1px,-57.7px);opacity:1}26%,40%{transform:translate(0,-57.7px)}52%,88%{transform:translate(0,0);opacity:1}94%{transform:translate(0,0);opacity:0}95%{transform:translate(57.1px,-57.7px);opacity:0}100%{transform:translate(57.1px,-57.7px);opacity:1}}
+  @media (prefers-reduced-motion:reduce){ .hop{animation:none} }
+  @media (max-height:600px){ .peek{display:none} }
+  @view-transition{navigation:auto}
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:.15s}
+  @media (prefers-reduced-motion:reduce){ @view-transition{navigation:none} }
 </style>
 </head>
 <body>
@@ -108,6 +118,7 @@
 
   <!-- first visit: play straight away, or sign in. The form only opens when asked for. -->
   <div class="welcome" id="welcome">
+    <div class="peek" id="peek" aria-hidden="true"></div>
     <button class="btn primary" id="guest">Play now</button>
     <div class="wnote">No account needed. Your games stay on this phone.</div>
     <button class="btn ghost" id="google">
@@ -172,6 +183,13 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+<script src="ui.js"></script>
+<script>
+(function(){ var p=[0,0,2,1,0,3,-1,0,0,0,0,-6,-2,0,1,0,-1,0,0,2,1,0,1,4], e=document.getElementById('peek'); if(!e||!window.UI) return;
+  e.innerHTML=UI.miniBoard(p,132,72); var c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  [['cx',37.4],['cy',64.87],['r',4.13],['fill','#f3ead6'],['stroke','#b9a377'],['stroke-width',.6],['class','hop']].forEach(function(a){ c.setAttribute(a[0],a[1]); });
+  e.querySelector('svg').appendChild(c); })();
+</script>
 <script>
   var SB_URL = "https://seisnfpeyptawraxagvb.supabase.co";
   var SB_KEY = "sb_publishable_WAmKFRa_cGn-Jl-5dHed5w_b_7ll990";

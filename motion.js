@@ -16,7 +16,7 @@
   function layer(){ if(!layerEl||!layerEl.isConnected){ layerEl=document.createElement('div'); layerEl.className='nbfx'; layerEl.setAttribute('aria-hidden','true'); document.body.appendChild(layerEl); } return layerEl; }
 
   /* ---------- where things are ---------- */
-  function kindOf(el){ return el.classList.contains('pt')?'pt':(el.classList.contains('bar')?'bar':'tray'); }
+  function kindOf(el){ return el.classList.contains('pt')?'pt':(el.classList.contains('bar')||el.classList.contains('mid')?'bar':'tray'); }
   function pieces(el){ var k=kindOf(el); return el.querySelectorAll(k==='pt'?'.chk':(k==='bar'?'.barchk':'.slab')); }
   /* centre of the idx-th checker of a stack of n on a point, on the bar, or in the tray */
   function spot(el,idx,n){ var r=el.getBoundingClientRect(), k=kindOf(el), top;
@@ -80,8 +80,9 @@
     var r=REST[v], s=fromBelow?1:-1, dx=(i?1:-1)*(10+Math.random()*16), dy=s*(90+Math.random()*20), rx=r[0]+s*(420+Math.random()*120), ry=r[1]+(i?-1:1)*(240+Math.random()*120);
     var tr=function(x,y,a,b){ return 'translate3d('+x+'px,'+y+'px,0) translateZ(calc(var(--die)/-2)) rotateX('+a+'deg) rotateY('+b+'deg)'; };
     c.style.transform=tr(0,0,r[0],r[1]);
-    c.animate([{transform:tr(dx,dy,rx,ry),opacity:0,easing:'cubic-bezier(.2,.6,.4,1)'},{opacity:1,offset:.12},
-      {transform:tr(dx*.15,-s*7,r[0]+(rx-r[0])*.13,r[1]+(ry-r[1])*.13),offset:.72,easing:'ease-in-out'},{transform:tr(0,0,r[0],r[1]),opacity:1}],{duration:ms-i*30,delay:i*30,fill:'backwards'});
+    w.animate([{opacity:0},{opacity:1}],{duration:70,delay:i*30,fill:'backwards'});   // on the wrapper: fading the cube itself would flatten it
+    c.animate([{transform:tr(dx,dy,rx,ry),easing:'cubic-bezier(.2,.6,.4,1)'},
+      {transform:tr(dx*.15,-s*7,r[0]+(rx-r[0])*.13,r[1]+(ry-r[1])*.13),offset:.72,easing:'ease-in-out'},{transform:tr(0,0,r[0],r[1])}],{duration:ms-i*30,delay:i*30,fill:'backwards'});
     return w; }
   var ROLL_MS=440;
   /* roll(box, [a,b], {cls, opp}, done): the dice come from the side of the player who rolls */
