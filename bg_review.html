@@ -166,7 +166,7 @@
   .ctrls{position:sticky;bottom:0;margin:0 -12px;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:var(--bg);z-index:90}
   .ctrls button{height:46px;white-space:nowrap;padding:0 4px}.ctrls button.mist{flex:1.35}
   @media (max-height:700px){ .board{height:38vh} }
-  .ghost{width:var(--chk,22px);height:var(--chk,22px)}
+  .ghost{left:0;top:0;width:var(--chk,22px);height:var(--chk,22px);will-change:transform;transition:transform .75s cubic-bezier(.45,.05,.25,1)}
   .bdice .die.b{background:linear-gradient(155deg,var(--c-b-a),var(--c-b-b));border-color:var(--c-b-rim)}.bdice .die.b .pip{background:var(--c-b-ink)}
   @media (prefers-reduced-motion:reduce){ .ghost{transition:none} }
   .bar{width:22px;flex:0 0 22px;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0}
@@ -348,8 +348,8 @@
       var mid = BG.clone(b); mid.c[t.s][m.from]--;
       // while a checker travels, the tray must not count it as borne off
       draw(mid, -1, fromPh, -1); $(t.s===YOU?'whiteOff':'blackOff').textContent = BG.off(b,t.s)+'/15'; NB.fit();
-      var gh = document.createElement('div'); gh.className = 'ghost ' + (t.s === YOU ? 'w' : 'b'); gh.style.left = p.x + 'px'; gh.style.top = p.y + 'px'; $('board').appendChild(gh);
-      setTimeout(function(){ if(my !== token){ gh.remove(); return; } gh.style.left = q.x + 'px'; gh.style.top = q.y + 'px'; }, 30);
+      var gh = document.createElement('div'); gh.className = 'ghost ' + (t.s === YOU ? 'w' : 'b'); gh.style.transform = 'translate3d('+p.x+'px,'+p.y+'px,0) translate(-50%,-50%)'; $('board').appendChild(gh);
+      setTimeout(function(){ if(my !== token){ gh.remove(); return; } gh.style.transform = 'translate3d('+q.x+'px,'+q.y+'px,0) translate(-50%,-50%)'; }, 30);
       setTimeout(function(){ gh.remove(); if(my !== token) return; b = b2; draw(b, toPh, fromPh, m.to < 0 ? t.s : -1); setTimeout(step, 380); }, 830);
     }
     setTimeout(step, 600);

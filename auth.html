@@ -216,7 +216,8 @@
   tabs.forEach(function(t){ t.addEventListener("click", function(){ setMode(t.dataset.mode); }); });
   var appEl = document.querySelector(".app");
   function showForm(m){ setMode(m); appEl.classList.add("form"); document.getElementById("welcome").classList.add("hide"); document.getElementById("formCard").classList.remove("hide");
-    setTimeout(function(){ var el = document.getElementById(m === "signup" ? "name" : "email"); if (el) el.focus(); }, 50); }
+    /* straight away: an iPhone opens its keyboard only for a focus made during the tap, and a late one can steal what is being typed */
+    var el = document.getElementById(m === "signup" ? "name" : "email"); if (el) el.focus(); }
   function showWelcome(){ appEl.classList.remove("form"); document.getElementById("welcome").classList.remove("hide"); document.getElementById("formCard").classList.add("hide"); }
   document.getElementById("goSignin").addEventListener("click", function(){ showForm("signin"); });
   document.getElementById("goSignup").addEventListener("click", function(){ showForm("signup"); });
