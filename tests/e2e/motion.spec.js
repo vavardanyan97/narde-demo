@@ -51,7 +51,7 @@ test('online: the opponent\'s move is shown and stays lit until you move', async
     has_moved: { '1': true, '-1': true }, winner: null, mars: false, open_roll: null, move_ms: 12000, bank: { '1': 120000, '-1': 120000 }, turn_started_at: new Date().toISOString() }];
   await page.signIn(); await page.goto('/online.html'); await expect(page.locator('#game')).toBeVisible();
   const h0 = await page.locator('#board').evaluate(e => e.getBoundingClientRect().height);
-  const seen = await page.evaluate(() => { const p = MATCH.board.pts.slice(); p[11]++; p[5]--; p[2]--; p[5]++; p[5]--;
+  const seen = await page.evaluate(() => { const p = MATCH.board.pts.slice(); p[11]++; p[2]--;   // 24/15 with the 6-3
     onMatchUpdate(Object.assign({}, MATCH, { board: { off: { '1': 0, '-1': 0 }, pts: p }, turn: 1, dice: [5, 2], roll_nonce: 5, turn_started_at: new Date().toISOString() }));
     return document.querySelectorAll('.flychk').length; });
   expect(seen).toBeGreaterThan(0);
