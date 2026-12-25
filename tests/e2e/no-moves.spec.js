@@ -101,3 +101,10 @@ test('online: only part of your roll fits: your dice stay under the words, then 
   await over(page, 2); await expect(page.locator('#dicelayer')).not.toHaveClass(/opp/);
   await expect(page.locator('#dicelayer')).toHaveClass(/opp/); await expect(note(page)).toHaveCount(0);
 });
+test('leaving while "No moves" is up does not take the turn back', async ({ page }) => {
+  await bg(page); await setBg(page, { 24: 1, 12: 14 }, { 0: 2, 1: 2, 2: 2, 4: 2, 5: 2, 12: 5 }, 'you'); await rollBg(page, [4, 1]); await waitMyTurn(page);
+  const s = await page.evaluate(() => { doChain([nextSubs()[0]]); return JSON.parse(localStorage.getItem('bg_saved')); });
+  expect([s.turn, s.dice, s.c[0][24], s.log.length]).toEqual([1, null, 0, 1]); await expect(note(page)).toBeVisible();
+  await page.goto('/game.html?lvl=easy&to=1'); await waitMyTurn(page); await setNarde(page, { 23: 15, 18: -2, 17: -2, 11: -11 }, 1); await page.evaluate(() => onRoll([6, 5])); await expect(note(page)).toBeVisible();
+  const n = await page.evaluate(() => JSON.parse(localStorage.getItem('narde_saved'))); expect([n.turn, n.dice, n.log.length]).toEqual([-1, null, 1]);
+});

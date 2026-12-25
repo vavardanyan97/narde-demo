@@ -717,7 +717,7 @@ function doChain(chain,drop){
   for(var i=0;i<chain.length;i++){ G.board=applySub(G.board,WHITE,chain[i]); G.prefix.push(chain[i]); }
   G.selected=null; render(); NB.fx.play(flights(WHITE,chain),{drop:drop});
   if(allOff(G.board,WHITE)){ logTurn(WHITE,G.dice,G.prefix); return endGame(WHITE); }
-  if(G.prefix.length>=G.maxLen){ logTurn(WHITE,G.dice,G.prefix); ECLK.finishTurn(); restOfRoll(WHITE,G.dice,G.prefix,finishHumanTurn); }
+  if(G.prefix.length>=G.maxLen){ logTurn(WHITE,G.dice,G.prefix); ECLK.finishTurn(); saveTurnOver(); restOfRoll(WHITE,G.dice,G.prefix,finishHumanTurn); }
 }
 
 /* ================= DRAG & DROP ================= */
@@ -783,7 +783,7 @@ function onRoll(preset){
   animateRoll(function(){
     G.seqs=generate(G.board,WHITE,G.dice,headLimitFor(G.hasMoved,WHITE,G.dice));
     G.maxLen=G.seqs.length?G.seqs[0].moves.length:0;
-    if(G.seqs.length===0){ var d0=G.dice; logTurn(WHITE,d0,[]); passTurn(WHITE,d0,function(){ G.hasMoved[WHITE]=true; G.turn=BLACK; G.dice=null; saveProgress(); render(); later(startBotTurn,NB.fx.pace.before); }); return; }
+    if(G.seqs.length===0){ var d0=G.dice; logTurn(WHITE,d0,[]); saveTurnOver(); passTurn(WHITE,d0,function(){ G.hasMoved[WHITE]=true; G.turn=BLACK; G.dice=null; saveProgress(); render(); later(startBotTurn,NB.fx.pace.before); }); return; }
     render(); ECLK.start();
   });
 }
@@ -794,6 +794,8 @@ function restOfRoll(pl,dice,moves,next){ if(!NB.fx.leftOver(dice,moves.map(funct
 function onUndo(){ if(!G.turnStart||G.turn!==WHITE) return; var b=flights(WHITE,G.prefix).reverse().map(function(f){ return {cls:f.cls,from:f.to,to:f.from}; });
   G.board=cloneBoard(G.turnStart); G.prefix=[]; G.selected=null; render(); NB.fx.play(b,{gap:60}); }
 /* your finished move is saved before the engine answers, so it can't be taken back by reloading */
+// your turn is over once it is played: save it so before "No moves" is shown, so leaving then can't take it back
+function saveTurnOver(){ if(allOff(G.board,WHITE)) return; var d=G.dice, h=G.hasMoved[WHITE]; G.turn=BLACK; G.dice=null; G.hasMoved[WHITE]=true; saveProgress(); G.turn=WHITE; G.dice=d; G.hasMoved[WHITE]=h; }
 function finishHumanTurn(){ ECLK.finishTurn(); G.hasMoved[WHITE]=true; if(allOff(G.board,WHITE)) return endGame(WHITE); G.turn=BLACK; G.dice=null; G.seqs=[]; G.prefix=[]; saveProgress(); render(); later(startBotTurn,NB.fx.pace.before); }
 function startBotTurn(preset){
   var dice=preset||roll(); G.dice=dice; G.lastBot=null; G.botDone=[]; saveProgress(); showThinking(true);
