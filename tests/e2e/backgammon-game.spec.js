@@ -74,6 +74,7 @@ test('the finished game opens on the backgammon review page', async ({ page }) =
   await lastChecker(page, { 5: 10 });
   await page.goto('/bg_review.html');
   await expect(page.locator('#mlist')).not.toContainText('Play a backgammon game');
+  await expect(page.locator('#luck')).toHaveText(/^(Accuracy is only part of it\. Dice matter too\.|You played better, but the dice decided it\.)$/, { timeout: 30000 });
 });
 
 test('engine games are practice: the strip says not rated before and after the game', async ({ page, sb }) => {
