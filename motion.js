@@ -133,7 +133,7 @@
     function ring(p,cls,rad){ var e=document.createElementNS(NS,'circle'); e.setAttribute('cx',p.x-B.left); e.setAttribute('cy',p.y-B.top); e.setAttribute('r',rad); e.setAttribute('class',cls); sv.appendChild(e); }
     runs.forEach(function(q){ var n=left.get(q.from)||0; left.set(q.from,n+1); if(kindOf(q.from)==='pt'){ var nF=pieces(q.from).length; q.from.classList.add('lastfrom'); ring(spot(q.from,nF+n,Math.max(2,nF)),'lm-from',r-1); } });
     runs.forEach(function(q){ if(kindOf(q.to)!=='pt'){ q.to.classList.add('lastoff'); return; } var n=came.get(q.to)||0, nT=pieces(q.to).length; came.set(q.to,n+1);
-      q.to.classList.remove('lastfrom'); q.to.classList.add('lastto'); ring(spot(q.to,Math.max(0,nT-1-n),nT),'lm-to',r+.5); });
+      q.to.classList.remove('lastfrom'); q.to.classList.add('lastto'); var at=spot(q.to,Math.max(0,nT-1-n),nT); ring(at,'lm-glow',r+3.5); ring(at,'lm-to',r+.6); });
     if(!still()) sv.animate([{opacity:0},{opacity:1}],{duration:260,fill:'backwards'}); }
   window.addEventListener('resize',function(){ if(LAST){ var l=LAST; requestAnimationFrame(function(){ requestAnimationFrame(function(){ if(LAST===l) last(l.board,l.o); }); }); } });
 
