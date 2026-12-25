@@ -26,8 +26,8 @@ test('narde', async ({ page }) => {
   await page.locator('#menuBtn').click(); await page.shot('14-menu'); await page.keyboard.press('Escape');
   await page.evaluate(() => { G.board = mkBoard(Array(24).fill(0).map((_, i) => i < 6 ? [2, 1, 3, 1, 0, 2][i] : (i >= 12 && i < 18 ? -[1, 2, 0, 2, 1, 1][i - 12] : 0)), 6, 8); G.dice = [6, 6]; G.seqs = generate(G.board, WHITE, G.dice, 1); G.maxLen = G.seqs[0].moves.length; G.prefix = []; G.selected = null; render(); });
   await page.shot('15-narde-bearoff');
-  await page.evaluate(() => endGame(WHITE)); await page.shot('16-narde-win');
-  await page.evaluate(() => { nextGame(); G.board.off[BLACK] = 15; endGame(BLACK); }); await page.shot('17-narde-loss');
+  await page.evaluate(() => endGame(WHITE)); await page.waitForTimeout(900); await page.shot('16-narde-win');
+  await page.evaluate(() => { nextGame(); G.board.off[BLACK] = 15; endGame(BLACK); }); await page.waitForTimeout(1700); await page.shot('17-narde-loss');
 });
 test('backgammon', async ({ page }) => {
   await guest(page); await page.goto('/bg_game.html?lvl=easy&to=3&clk=standard'); await waitMyTurn(page); await page.shot('20-bg-first');
@@ -44,4 +44,9 @@ test('review and lesson', async ({ page }) => {
   await waitMyTurn(page); await page.evaluate(() => endGame(BLACK, { resign: true })); await page.waitForTimeout(3000);
   await page.goto('/review.html'); await page.waitForTimeout(6000); await page.shot('40-review');
   await page.goto('/learn.html'); await page.waitForTimeout(300); const l = page.locator('button, a').filter({ hasText: /board|1/i }).first(); await l.click().catch(() => {}); await page.waitForTimeout(500); await page.shot('41-lesson');
+});
+
+test('backgammon review', async ({ page }) => {
+  await guest(page); await page.goto('/bg_game.html?lvl=easy&to=1'); for (let i = 0; i < 5; i++) await playOneTurn(page);
+  await waitMyTurn(page); await page.evaluate(() => endGame(ENG, { resign: true })); await page.goto('/bg_review.html'); await expect(page.locator('#luck')).toBeVisible({ timeout: 60000 }); await page.locator('#mistBtn').click(); await page.waitForTimeout(1300); await page.shot('42-bg-review');
 });
