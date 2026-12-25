@@ -4,7 +4,7 @@ permissions: { contents: read }
 jobs:
   stress:
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { ref: ['main', 'motion-ux'], n: [1, 2] } }
+    strategy: { fail-fast: false, matrix: { ref: ['motion-ux'], n: [1, 2, 3] } }
     defaults: { run: { working-directory: tests } }
     steps:
       - uses: actions/checkout@v4
@@ -13,6 +13,6 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci || npm install
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test --workers=4 --repeat-each=40 --retries=0 -g "note in the turn line|right password goes home" --reporter=line
+      - run: npx playwright test --repeat-each=25 --retries=0 -g "note in the turn line|right password goes home|opponent.s move is shown" --reporter=line
       - if: failure()
         run: for f in $(find test-results -name 'error-context.md' | head -3); do sed -n '1,70p' "$f" | sed 's/^/CTX /'; done
