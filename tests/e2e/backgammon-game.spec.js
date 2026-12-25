@@ -86,3 +86,27 @@ test('engine games are practice: the strip says not rated before and after the g
   await expect.poll(() => rpc(sb).length).toBe(1);
   await expect(page.locator('#youRating')).toHaveText('Practice · not rated');
 });
+
+test('5-5 from the reported game: after 13/8, 8/3 and 6/1 the last 5 can still move 13/8, 8/3 or 6/1', async ({ page, errors }) => {
+  await page.goto('/bg_game.html?lvl=easy&to=1');
+  await waitMyTurn(page);
+  await page.evaluate(() => {
+    const b = { c: [new Array(25).fill(0), new Array(25).fill(0)] };
+    for (const [p, n] of Object.entries({ 24: 2, 13: 4, 8: 2, 6: 4, 4: 2, 1: 1 })) b.c[0][p - 1] = n;
+    for (const [p, n] of Object.entries({ 6: 4, 4: 2, 8: 2, 13: 5, 18: 2 })) b.c[1][p - 1] = n;
+    G.board = b; G.dice = [5, 5]; beginHumanMoves([5, 5]);
+  });
+  // tap near each point's outer edge, as a thumb does (the dice sit over the board's middle)
+  const tap = async i => { const cell = page.locator(`.pt[data-phys="${i}"]`), box = await cell.boundingBox(), top = await cell.evaluate(e => e.classList.contains('top'));
+    await cell.click({ force: true, position: { x: box.width / 2, y: top ? 12 : box.height - 12 } }); };
+  const played = [[12, 7], [7, 2], [5, 0]];
+  for (let n = 0; n < played.length; n++) {
+    const [from, to] = played[n];
+    await tap(from); await page.waitForFunction(f => G.selected === f, from);
+    await tap(to); await page.waitForFunction(k => G.prefix.length === k, n + 1);
+  }
+
+  const glowing = await page.evaluate(() => [...document.querySelectorAll('.pt')].filter(p => p.querySelector('.chk.glow')).map(p => +p.dataset.phys).sort((a, b) => a - b));
+  expect(glowing).toEqual([5, 7, 12]);
+  expect(errors).toEqual([]);
+});

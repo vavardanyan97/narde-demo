@@ -305,8 +305,8 @@ var BGA={
   cell:function(bd,phys){ var w=bd.c[YOU][phys], b=bd.c[ENG][23-phys]; return {n:w||b, c:w?'w':(b?'b':'')}; },
   bar:function(bd){ return {w:bd.c[YOU][24], b:bd.c[ENG][24]}; },
   off:function(bd){ return {w:BG.off(bd,YOU), b:BG.off(bd,ENG)}; },
-  // both dice orders, so a turn may start with either die (BG.generate keeps one order per position)
-  seqs:function(bd,dice){ var raw=dice[0]===dice[1]?BG.generate(bd,YOU,dice[0],dice[1]):BG.generate(bd,YOU,dice[0],dice[1]).concat(BG.generate(bd,YOU,dice[1],dice[0]));
+  // every legal move order, so any legal checker can move first (BG.generate keeps one order per position)
+  seqs:function(bd,dice){ var raw=BG.turns(bd,YOU,dice[0],dice[1]);
     return raw.map(function(t){ return {moves:t.moves.map(function(m){
       return {from:m.from, to:m.to, die:m.die, hit:m.hit, raw:m}; }), board:t.board}; }); },
   apply:function(bd,m){ return BG.applySub(bd,YOU,m.raw); },
