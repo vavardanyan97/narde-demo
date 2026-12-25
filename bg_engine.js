@@ -102,17 +102,25 @@
       x[i++] = trapped(b, t) / 15; x[i++] = behindPips(b, t) / 100; x[i++] = blots(b, t) / 5; }
     return x; }
 
-  var NET = null, HID = null;
+  var NET = null, HID = null, HID2 = null;
+  // weights: one tanh hidden layer (h; v1, v2), or two ReLU hidden layers (h, h2; v3 and later)
   function setWeights(w) { if (w.nf > NF || w.nout !== NOUT) throw new Error('backgammon engine: wrong weights shape');
     var W1 = new Float32Array(NF * w.h); W1.set(w.W1);   // an older net with fewer inputs: the new ones get weight 0
-    NET = { H: w.h, W1: W1, b1: Float32Array.from(w.b1), W2: Float32Array.from(w.W2), b2: Float32Array.from(w.b2), version: w.version || 1 };
-    HID = new Float32Array(w.h); }
+    NET = { H: w.h, H2: w.h2 || 0, W1: W1, b1: Float32Array.from(w.b1), W2: Float32Array.from(w.W2), b2: Float32Array.from(w.b2), version: w.version || 1 };
+    if (NET.H2) { NET.W3 = Float32Array.from(w.W3); NET.b3 = Float32Array.from(w.b3); }
+    HID = new Float32Array(w.h); HID2 = new Float32Array(w.h2 || 1); }
   // [win, gammon win, backgammon win, gammon loss, backgammon loss] for s, who just moved
   function probs(b, s) { var x = encode(b, s), H = NET.H, W1 = NET.W1, hid = HID, h, i;
     for (h = 0; h < H; h++) hid[h] = NET.b1[h];
     for (i = 0; i < NF; i++) { var xi = x[i]; if (xi === 0) continue; var of = i * H; for (h = 0; h < H; h++) hid[h] += xi * W1[of + h]; }
-    for (h = 0; h < H; h++) hid[h] = Math.tanh(hid[h]);
-    var out = [0, 0, 0, 0, 0]; for (var k = 0; k < NOUT; k++) { var z = NET.b2[k], o2 = k * H; for (h = 0; h < H; h++) z += NET.W2[o2 + h] * hid[h]; out[k] = 1 / (1 + Math.exp(-z)); }
+    var out = [0, 0, 0, 0, 0], k;
+    if (NET.H2) { var H2 = NET.H2, a2 = HID2, W2 = NET.W2, W3 = NET.W3, b2 = NET.b2, j;
+      for (j = 0; j < H2; j++) a2[j] = b2[j];
+      for (h = 0; h < H; h++) { var a = hid[h]; if (a <= 0) continue; var o1 = h * H2; for (j = 0; j < H2; j++) a2[j] += a * W2[o1 + j]; }
+      for (k = 0; k < NOUT; k++) { var z3 = NET.b3[k], o3 = k * H2; for (j = 0; j < H2; j++) { var v = a2[j]; if (v > 0) z3 += W3[o3 + j] * v; } out[k] = 1 / (1 + Math.exp(-z3)); }
+    } else {
+      for (h = 0; h < H; h++) hid[h] = Math.tanh(hid[h]);
+      for (k = 0; k < NOUT; k++) { var z = NET.b2[k], o2 = k * H; for (h = 0; h < H; h++) z += NET.W2[o2 + h] * hid[h]; out[k] = 1 / (1 + Math.exp(-z)); } }
     out[1] = Math.min(out[1], out[0]); out[2] = Math.min(out[2], out[1]); out[3] = Math.min(out[3], 1 - out[0]); out[4] = Math.min(out[4], out[3]);
     return out; }
   function eqOf(o) { return 2 * o[0] - 1 + o[1] - o[3] + o[2] - o[4]; }
