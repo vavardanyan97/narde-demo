@@ -127,6 +127,8 @@ test('the finished game is kept for the review page, which grades it', async ({ 
   expect(saved && saved.log.length).toBeGreaterThan(0);
   await page.goto('/review.html');
   await expect(page.locator('#strip')).not.toBeEmpty();
+  // once graded, one line says accuracy is only part of the game
+  await expect(page.locator('#luck')).toHaveText(/^(Accuracy is only part of it\. Dice matter too\.|You played better, but the dice decided it\.)$/, { timeout: 30000 });
 });
 
 test('a bad level in the address falls back to a real level', async ({ page }) => {
