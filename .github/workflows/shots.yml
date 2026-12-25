@@ -10,7 +10,7 @@ jobs:
       matrix:
         include: [ { part: boards, spec: boards }, { part: dice, spec: dice }, { part: scr, spec: screens, theme: ararat }, { part: more, spec: more, theme: walnut }, { part: clips, spec: clips, theme: ararat } ]
     defaults: { run: { working-directory: tests } }
-    env: { SITE: '${{ matrix.site && ''../base/tests'' || ''.'' }}' }
+    env: { SITE: '${{ matrix.site && ''../base/tests'' || ''.'' }}', THEME: '${{ matrix.theme }}' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
