@@ -189,7 +189,7 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 .board .dicelayer.opp{left:calc(25% - 8px)}
 .board .dicebox{--die:clamp(34px,calc(var(--chk,22px)*1.2),62px);background:none;padding:0;gap:9px;-webkit-backdrop-filter:none;backdrop-filter:none;perspective:420px}
 .board .dicebox.four{display:grid;grid-template-columns:repeat(2,auto);gap:6px;--die:clamp(31px,calc(var(--chk,22px)*1.1),54px)}
-.board .dicebox.four .die{width:var(--die)!important;height:var(--die)!important}
+.board .dicebox .die{width:var(--die)!important;height:var(--die)!important}   /* the still die is exactly as big as the rolling one, on every board */
 .board .die.used{opacity:.32;transition:opacity .15s}
 /* one side of a die. The rolling cube is made of six of these and the die at rest is one of
    them, seen straight on: same corners, size, pips and shade, so nothing jumps at the stop */

@@ -98,8 +98,8 @@ test('the computer moves one checker at a time, at an unhurried pace', async ({ 
   expect(Math.min(...r.took)).toBeGreaterThan(1700);   // dice, a look at the board, a move
 });
 
-test('a die has one shape: rolling and at rest, both colours', async ({ page }) => {
-  await page.goto('/game.html?lvl=easy&to=1'); await waitMyTurn(page);
+for (const board of ['walnut', 'wood']) test('a die has one shape: rolling and at rest, both colours, ' + board, async ({ page }) => {
+  await page.addInitScript(t => localStorage.setItem('board_theme', t), board); await page.goto('/game.html?lvl=easy&to=1'); await waitMyTurn(page);
   // the same number drawn by the rolling cube, seen from the front, and by the die that lies still
   const r = await page.evaluate(async () => { const box = document.getElementById('dicebox'), out = [];
     const read = e => { const s = getComputedStyle(e), b = e.getBoundingClientRect(); return { radius: s.borderTopLeftRadius, bg: s.backgroundImage, pos: s.backgroundPosition, size: s.backgroundSize, rim: s.borderTopColor, w: Math.round(b.width * 10) / 10, x: Math.round(b.x * 10) / 10, y: Math.round(b.y * 10) / 10 }; };
