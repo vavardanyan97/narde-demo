@@ -127,7 +127,7 @@
     (o.moves||[]).forEach(function(q){ var l=runs[runs.length-1]; if(l&&l.to===q.from&&kindOf(q.from)==='pt') l.to=q.to; else runs.push({from:q.from,to:q.to}); });
     function el(n,at,cls){ var e=document.createElementNS(NS,n); for(var k in at) e.setAttribute(k,at[k]); if(cls) e.setAttribute('class',cls); sv.appendChild(e); return e; }
     runs.forEach(function(r){ var nF=pieces(r.from).length, up=left.get(r.from)||0; left.set(r.from,up+1); var nT=pieces(r.to).length;
-      var p=kindOf(r.from)==='pt'?spot(r.from,nF+up,nF+up+1):spot(r.from,0,1), q=spot(r.to,Math.max(0,nT-1),nT); p={x:p.x-B.left,y:p.y-B.top}; q={x:q.x-B.left,y:q.y-B.top};
+      var p=kindOf(r.from)==='pt'?spot(r.from,nF+up,Math.max(1,nF)):spot(r.from,0,1), q=spot(r.to,Math.max(0,nT-1),nT); p={x:p.x-B.left,y:p.y-B.top}; q={x:q.x-B.left,y:q.y-B.top};
       if(kindOf(r.from)==='pt') el('circle',{cx:p.x,cy:p.y,r:chk/2-1.5},'lm-from');
       var id=Math.round(p.x)+','+Math.round(q.x)+','+Math.round(q.y); if(seen[id]) return; seen[id]=1;
       var dx=q.x-p.x, dy=q.y-p.y, len=Math.hypot(dx,dy)||1, bow=Math.min(30,Math.max(10,len*.16)), mx=(p.x+q.x)/2, my=(p.y+q.y)/2, flatWay=Math.abs(dx)>Math.abs(dy);
@@ -136,7 +136,7 @@
       var s=cut(p,c,Math.min(chk/2,len*.3)), e=cut(q,c,Math.min(chk/2+2,len*.3)), w=Math.max(3,chk*.13), h=w*3.6, b=cut(e,c,h*.8), n={x:-(e.y-b.y)/(h*.8),y:(e.x-b.x)/(h*.8)};
       var d='M'+s.x+' '+s.y+'Q'+c.x+' '+c.y+' '+b.x+' '+b.y, pts=e.x+','+e.y+' '+(b.x+n.x*h*.6)+','+(b.y+n.y*h*.6)+' '+(b.x-n.x*h*.6)+','+(b.y-n.y*h*.6);
       el('path',{d:d,'stroke-width':w+3},'lm-edge'); el('polygon',{points:pts,'stroke-width':3},'lm-edge lm-head'); el('path',{d:d,'stroke-width':w},'lm-line'); el('polygon',{points:pts},'lm-tip'); });
-    if(o.dice&&o.dice.length===2){ var f=board.querySelector('.field')||board, box=document.createElement('div'); box.className='lastroll'; o.dice.forEach(function(v){ box.appendChild(flat(v,o.cls)); }); f.appendChild(box); od=box; }
+    if(o.dice&&o.dice.length===2){ var f=board.querySelector('.field')||board, box=document.createElement('div'); box.className='lastroll'; o.dice.forEach(function(v){ box.appendChild(flat(v,o.cls)); }); var F=f.getBoundingClientRect(); box.style.left=(F.left-B.left+F.width*.25-6)+'px'; box.style.top=(F.top-B.top+F.height/2)+'px'; board.appendChild(box); od=box; }
     if(!still()) [sv,od].forEach(function(x){ if(x) x.animate([{opacity:0},{opacity:getComputedStyle(x).opacity}],{duration:220,delay:x===sv?o.wait||0:0,fill:'backwards'}); }); }
   window.addEventListener('resize',function(){ if(LAST){ var l=LAST; requestAnimationFrame(function(){ requestAnimationFrame(function(){ if(LAST===l) last(l.board,l.o); }); }); } });
 
