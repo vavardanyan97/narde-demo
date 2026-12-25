@@ -286,7 +286,7 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
   --c-w-edge:rgba(48,26,10,.75); --c-b-edge:rgba(255,236,205,.5);
   --b-last:#ffdf6b; --b-mark:#3fc07f; --b-hl:#54dc97; }
 :root[data-board="ararat"]{
-  --b-frame:#3a1d12; --b-field:#c99762; --b-pt-a:#f0dcb0; --b-pt-b:#97291f; --b-edge-a:#a8763f; --b-edge-b:#5e130d;
+  --b-frame:#3a1d12; --b-field:#c99762; --b-pt-a:#e6c88c; --b-pt-b:#97291f; --b-edge-a:#8f5f2c; --b-edge-b:#5e130d;
   --b-bar-a:#2f160c; --b-bar-b:#5a2f1b; --b-tray:rgba(24,8,2,.45); --b-line:rgba(60,24,8,.45);
   --c-w-a:#fffdf6; --c-w-b:#ecdfc2; --c-w-rim:#5b3a20; --c-b-a:#4c4f57; --c-b-b:#121317; --c-b-rim:#000; --c-b-ink:#f7f1e4;
   --c-w-edge:rgba(58,26,10,.8); --c-b-edge:rgba(255,240,214,.5);
