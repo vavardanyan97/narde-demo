@@ -93,14 +93,18 @@
 
   /* ---------- dice ---------- */
   var PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
-  function flat(v,cls){ var d=document.createElement('div'); d.className='die '+(cls||'w'); for(var i=0;i<9;i++){ var s=document.createElement('span'); if(PIPS[v].indexOf(i)>=0) s.className='pip'; d.appendChild(s); } return d; }
+  /* one drawing for a side of a die, used by the die that rolls and by the die that lies
+     still, so nothing changes shape, size or shade when it stops */
+  function face(el,v){ el.classList.add('nbface','v'+v); return el; }
+  function flat(v,cls){ var d=document.createElement('div'); d.className='die '+(cls||'w'); for(var i=0;i<9;i++){ var s=document.createElement('span'); if(PIPS[v].indexOf(i)>=0) s.className='pip'; d.appendChild(s); } return face(d,v); }
   var REST={1:[0,0],6:[0,180],3:[0,-90],4:[0,90],2:[-90,0],5:[90,0]};   // turn of the cube that brings this face to the front
-  function cube(v,cls,fromBelow,i,ms){ var w=document.createElement('div'); w.className='cubewrap'; var c=document.createElement('div'); c.className='cube '+cls; w.appendChild(c);
-    for(var f=1;f<=6;f++){ var e=document.createElement('i'); e.className='f f'+f; c.appendChild(e); }
+  function cube(v,cls,fromBelow,i,ms){ var w=document.createElement('div'); w.className='cubewrap'; var at=document.createElement('div'), c=document.createElement('div'); at.className='cubeat'; c.className='cube '+cls; at.appendChild(c); w.appendChild(at);
+    for(var f=1;f<=6;f++){ var e=document.createElement('i'); e.className='f f'+f; c.appendChild(face(e,f)); }
+    for(f=1;f<=3;f++){ e=document.createElement('i'); e.className='in in'+f; c.appendChild(e); }   // the solid inside, seen where the rounded corners meet
     var r=REST[v], s=fromBelow?1:-1, dx=(i?1:-1)*(22+Math.random()*16), dy=s*(104+Math.random()*16), rx=r[0]+s*(300+Math.random()*70), ry=r[1]+(i?-1:1)*(150+Math.random()*80);
     var rot=function(a,b){ return 'rotateX('+a+'deg) rotateY('+b+'deg)'; }, t={duration:ms-i*40,delay:i*40,fill:'backwards',easing:'cubic-bezier(.16,.72,.24,1)'};   // one curve: rolls out and comes to rest
     c.style.transform=rot(r[0],r[1]);
-    w.animate([{transform:'translate3d('+dx+'px,'+dy+'px,0) scale(.96)'},{transform:'translate3d(0,0,0) scale(.96)'}],t);
+    w.animate([{transform:'translate3d('+dx+'px,'+dy+'px,0)'},{transform:'translate3d(0,0,0)'}],t);
     w.animate([{opacity:0},{opacity:1,offset:.2},{opacity:1}],{duration:t.duration,delay:t.delay,fill:'backwards'});   // on the wrapper: fading the cube itself would flatten it
     c.animate([{transform:rot(rx,ry)},{transform:rot(r[0],r[1])}],t);
     return w; }
@@ -113,7 +117,7 @@
     setTimeout(function(){ if(box._dbl){ box._dbl=0; box._two=performance.now(); } done(); },ms+10); }
   function place(box,o){ var l=box.parentNode; if(l) l.classList.toggle('opp',!!o.opp); }
   /* dress(box, {cls, opp}): colour and place the dice a page has just drawn */
-  function dress(box,o){ if(!box) return; place(box,o); var k=box.children; for(var i=0;i<k.length;i++){ k[i].classList.add(o.cls); }
+  function dress(box,o){ if(!box) return; place(box,o); var k=box.children; for(var i=0;i<k.length;i++){ k[i].classList.add(o.cls); face(k[i],k[i].querySelectorAll('.pip').length); }
     var age=performance.now()-(box._two||-1e9); if(k.length===4&&age<220&&!still()) for(i=2;i<4;i++) k[i].animate([{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'}).currentTime=age;
     box.classList.toggle('four',k.length>2); }
 
