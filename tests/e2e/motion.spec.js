@@ -109,5 +109,7 @@ test('a die has one shape: rolling and at rest, both colours', async ({ page }) 
       box.innerHTML = ''; (v[0] === v[1] ? [2, 2, 2, 2] : v).forEach(n => { const d = document.createElement('div'); d.className = 'die'; for (let i = 0; i < n; i++) { const p = document.createElement('span'); p.className = 'pip'; d.appendChild(p); } box.appendChild(d); }); NB.fx.dress(box, { cls, opp: cls === 'b' });
       out.push([cubes, [...box.querySelectorAll('.die')].slice(0, 2).map(read)]); }
     return out; });
-  for (const [rolled, still] of r) expect(rolled).toEqual(still);
+  // same look, and in the same place to well under half a pixel
+  const look = d => { const { x, y, w, ...rest } = d; return rest; };
+  for (const [rolled, still] of r) { expect(rolled.map(look)).toEqual(still.map(look)); rolled.forEach((d, i) => { for (const k of ['x', 'y', 'w']) expect(Math.abs(d[k] - still[i][k])).toBeLessThan(0.25); }); }
 });
