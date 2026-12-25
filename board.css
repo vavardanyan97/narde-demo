@@ -172,20 +172,33 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 .board .dicebox{--die:clamp(34px,calc(var(--chk,22px)*1.2),62px);background:none;padding:0;gap:9px;-webkit-backdrop-filter:none;backdrop-filter:none;perspective:420px}
 .board .dicebox.four{display:grid;grid-template-columns:repeat(2,auto);gap:6px;--die:clamp(31px,calc(var(--chk,22px)*1.1),54px)}
 .board .dicebox.four .die{width:var(--die)!important;height:var(--die)!important}
-.board .die.b{background:linear-gradient(155deg,var(--c-b-a),var(--c-b-b))!important;border-color:var(--c-b-rim)!important;box-shadow:0 4px 10px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.18)!important}
-.board .die.b .pip{background:var(--c-b-ink)!important}
 .board .die.used{opacity:.32;transition:opacity .15s}
-.cubewrap{width:var(--die);height:var(--die);perspective:420px;transform:scale(.96);border-radius:22%;box-shadow:0 4px 10px rgba(0,0,0,.45)}   /* the near face of the cube then matches the flat die */
-.cube{position:relative;width:100%;height:100%;transform-style:preserve-3d;will-change:transform;--ink:#28261f;--fa:#f6efdf;--fb:#e2d6bb;--rim:#cabf9d}
-.cube.b{--ink:var(--c-b-ink);--fa:var(--c-b-a);--fb:var(--c-b-b);--rim:var(--c-b-rim)}
-.cube .f{position:absolute;inset:0;border-radius:17%;border:1px solid var(--rim);backface-visibility:hidden;-webkit-backface-visibility:hidden;
-  --p:radial-gradient(circle,var(--ink) 0 62%,transparent 68%);--bg:linear-gradient(155deg,var(--fa),var(--fb))}
-.cube .f1{transform:translateZ(calc(var(--die)/2));background:var(--p) 50% 50%/17% 17% no-repeat,var(--bg)}
-.cube .f6{transform:rotateY(180deg) translateZ(calc(var(--die)/2));background:var(--p) 24% 24%/17% 17% no-repeat,var(--p) 24% 50%/17% 17% no-repeat,var(--p) 24% 76%/17% 17% no-repeat,var(--p) 76% 24%/17% 17% no-repeat,var(--p) 76% 50%/17% 17% no-repeat,var(--p) 76% 76%/17% 17% no-repeat,var(--bg)}
-.cube .f3{transform:rotateY(90deg) translateZ(calc(var(--die)/2));background:var(--p) 24% 24%/17% 17% no-repeat,var(--p) 50% 50%/17% 17% no-repeat,var(--p) 76% 76%/17% 17% no-repeat,var(--bg)}
-.cube .f4{transform:rotateY(-90deg) translateZ(calc(var(--die)/2));background:var(--p) 24% 24%/17% 17% no-repeat,var(--p) 24% 76%/17% 17% no-repeat,var(--p) 76% 24%/17% 17% no-repeat,var(--p) 76% 76%/17% 17% no-repeat,var(--bg)}
-.cube .f2{transform:rotateX(90deg) translateZ(calc(var(--die)/2));background:var(--p) 24% 24%/17% 17% no-repeat,var(--p) 76% 76%/17% 17% no-repeat,var(--bg)}
-.cube .f5{transform:rotateX(-90deg) translateZ(calc(var(--die)/2));background:var(--p) 24% 24%/17% 17% no-repeat,var(--p) 24% 76%/17% 17% no-repeat,var(--p) 50% 50%/17% 17% no-repeat,var(--p) 76% 24%/17% 17% no-repeat,var(--p) 76% 76%/17% 17% no-repeat,var(--bg)}
+/* one side of a die. The rolling cube is made of six of these and the die at rest is one of
+   them, seen straight on: same corners, size, pips and shade, so nothing jumps at the stop */
+.nbface.nbface.nbface{--ink:#28261f;--fa:#f8f2e4;--fb:#e2d6bb;--rim:#cabf9d;--p:radial-gradient(circle closest-side,var(--ink) 0 86%,transparent 98%);--bg:linear-gradient(155deg,var(--fa),var(--fb));
+  box-sizing:border-box!important;padding:0!important;border:1px solid var(--rim)!important;border-radius:24%!important}
+.nbface.nbface.nbface.b,.cube.b .nbface.nbface.nbface{--ink:var(--c-b-ink);--fa:var(--c-b-a);--fb:var(--c-b-b);--rim:var(--c-b-rim)}
+.nbface>span{display:none!important}
+.nbface.nbface.nbface.v1{background:var(--p) 50% 50%/20% 20% no-repeat,var(--bg)!important}
+.nbface.nbface.nbface.v2{background:var(--p) 21.25% 21.25%/20% 20% no-repeat,var(--p) 78.75% 78.75%/20% 20% no-repeat,var(--bg)!important}
+.nbface.nbface.nbface.v3{background:var(--p) 21.25% 21.25%/20% 20% no-repeat,var(--p) 50% 50%/20% 20% no-repeat,var(--p) 78.75% 78.75%/20% 20% no-repeat,var(--bg)!important}
+.nbface.nbface.nbface.v4{background:var(--p) 21.25% 21.25%/20% 20% no-repeat,var(--p) 21.25% 78.75%/20% 20% no-repeat,var(--p) 78.75% 21.25%/20% 20% no-repeat,var(--p) 78.75% 78.75%/20% 20% no-repeat,var(--bg)!important}
+.nbface.nbface.nbface.v5{background:var(--p) 21.25% 21.25%/20% 20% no-repeat,var(--p) 21.25% 78.75%/20% 20% no-repeat,var(--p) 50% 50%/20% 20% no-repeat,var(--p) 78.75% 21.25%/20% 20% no-repeat,var(--p) 78.75% 78.75%/20% 20% no-repeat,var(--bg)!important}
+.nbface.nbface.nbface.v6{background:var(--p) 21.25% 21.25%/20% 20% no-repeat,var(--p) 21.25% 50%/20% 20% no-repeat,var(--p) 21.25% 78.75%/20% 20% no-repeat,var(--p) 78.75% 21.25%/20% 20% no-repeat,var(--p) 78.75% 50%/20% 20% no-repeat,var(--p) 78.75% 78.75%/20% 20% no-repeat,var(--bg)!important}
+.board .die.nbface{box-shadow:0 4px 10px rgba(0,0,0,.45)!important}
+.cubewrap{width:var(--die);height:var(--die);perspective:420px;border-radius:24%;box-shadow:0 4px 10px rgba(0,0,0,.45)}
+.cubeat,.cube{position:relative;width:100%;height:100%;transform-style:preserve-3d}
+.cubeat{transform:translateZ(calc(var(--die)/-2))}   /* at rest the front of the cube lies exactly where the still die will be */
+.cube{will-change:transform}
+.cube .f{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.cube .in{position:absolute;inset:.5px;border-radius:24%;background:#d3c6a6}.cube.b .in{background:var(--c-b-b)}
+.cube .in2{transform:rotateY(90deg)}.cube .in3{transform:rotateX(90deg)}
+.cube .f1{transform:translateZ(calc(var(--die)/2))}
+.cube .f6{transform:rotateY(180deg) translateZ(calc(var(--die)/2))}
+.cube .f3{transform:rotateY(90deg) translateZ(calc(var(--die)/2))}
+.cube .f4{transform:rotateY(-90deg) translateZ(calc(var(--die)/2))}
+.cube .f2{transform:rotateX(90deg) translateZ(calc(var(--die)/2))}
+.cube .f5{transform:rotateX(-90deg) translateZ(calc(var(--die)/2))}
 
 /* the opening roll, on the board */
 .board.opening .dicelayer{visibility:hidden}
@@ -315,7 +328,6 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 .b3 .lastmove .lm-to{stroke-width:3.6}.b3 .lastmove .lm-from{stroke-width:2.2;fill-opacity:.3}
 .b3 .board .dicebox{--die:clamp(36px,calc(var(--chk,22px)*1.28),64px)}
 .b3 .board .dicebox.four{--die:clamp(32px,calc(var(--chk,22px)*1.12),54px)}
-.b3 .board .die.b{box-shadow:0 4px 9px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,240,214,.3)!important}
 
 /* walnut: a thin brass line set into each half, brass hinges on the bar */
 [data-board="walnut"] .board .half .bar::after{content:"";position:absolute;left:50%;width:min(70%,14px);height:26px;transform:translateX(-50%);border-radius:2px;pointer-events:none;
