@@ -633,19 +633,21 @@ function oppMoves(prev,next){ var from=[], to=[], out=[];
   for(var i=0;i<from.length;i++){ if(to[i]>=from[i]) return []; out.push({fromRel:from[i],toRel:to[i],kind:to[i]?'move':'off'}); }
   return out; }
 /* kept with the match on this device, so it is still there after a reload */
-var LASTOPP=[], LASTDICE=null, LASTAT=0;
-function keepLast(row,mv,dice){ LASTOPP=mv; LASTDICE=dice; LASTAT=Date.now();
-  try{ localStorage.setItem('nd_last',JSON.stringify({id:row.id,n:row.roll_nonce||0,mv:mv,d:dice})); }catch(e){} }
-function loadLast(row){ LASTOPP=[]; LASTDICE=null; LASTAT=0; try{ var s=JSON.parse(localStorage.getItem('nd_last')||'null'); if(s&&s.id===row.id&&s.n===(row.roll_nonce||0)){ LASTOPP=s.mv||[]; LASTDICE=s.d||null; } }catch(e){} }
+var LASTOPP=[], LASTWAIT=false;   // LASTWAIT: their checkers are still on the way
+function keepLast(row,mv){ LASTOPP=mv; try{ localStorage.setItem('nd_last',JSON.stringify({id:row.id,n:row.roll_nonce||0,mv:mv})); }catch(e){} }
+function loadLast(row){ LASTOPP=[]; LASTWAIT=false; try{ var s=JSON.parse(localStorage.getItem('nd_last')||'null'); if(s&&s.id===row.id&&s.n===(row.roll_nonce||0)) LASTOPP=s.mv||[]; }catch(e){} }
+function showLast(){ NB.fx.last($('board'), (isMyTurn() && !G.prefix.length && !LASTWAIT) ? {moves:flights(OPP,LASTOPP), key:MATCH.id+':'+(MATCH.roll_nonce||0)} : null); }
 function flights(color,moves){ var mine=color===MYCOLOR; return moves.map(function(s){ return { cls:color===WHITE?'w':'b', from:cellEls[physIndex(color,s.fromRel)].el,
   to:s.kind==='off'?$(mine?'trayMe':'trayOpp'):cellEls[physIndex(color,s.toRel)].el }; }); }
 function onMatchUpdate(row){
   if(sameOrOlderMatch(MATCH,row)){ if((row.roll_nonce||0)===(MATCH.roll_nonce||0)) MATCH=row; return; }
   var before=MATCH&&MATCH.id===row.id&&MATCH.board?boardFromRow(MATCH):null, mv=before&&row.board?oppMoves(before,boardFromRow(row)):[];
-  if(before && MATCH.turn===OPP && row.turn===MYCOLOR) keepLast(row,mv,MATCH.dice);
-  rollAfter=mv.length&&!NB.fx.still()?320:0;   // their checkers first, then your dice
-  applyUpdate(row); rollAfter=0;
-  if(mv.length) NB.fx.play(flights(OPP,mv),{slow:true});
+  if(before && MATCH.turn===OPP && row.turn===MYCOLOR) keepLast(row,mv);
+  // their checkers first, then the lit points and your dice
+  rollLater=null; holdRoll=LASTWAIT=mv.length>0&&!NB.fx.still(); applyUpdate(row); holdRoll=false;
+  var ms=mv.length?NB.fx.play(flights(OPP,mv),{slow:true}):0, go=rollLater; rollLater=null;
+  if(go) setTimeout(go,Math.min(1400,ms*.8));
+  if(LASTWAIT) setTimeout(function(){ if(MATCH!==row && MATCH && MATCH.roll_nonce!==row.roll_nonce) return; LASTWAIT=false; showLast(); },ms);
 }
 function applyUpdate(row){
   MATCH=row;
@@ -750,9 +752,7 @@ function render(){
     }
   }
   // the opponent's last move stays lit until you start yours
-  var lt={}, lf={}; if(isMyTurn() && !G.prefix.length) LASTOPP.forEach(function(m){ lf[physIndex(OPP,m.fromRel)]=1; if(m.kind!=='off') lt[physIndex(OPP,m.toRel)]=1; });
-  for(var q2=0;q2<24;q2++){ if(!cellEls[q2]) continue; cellEls[q2].el.classList.toggle('lastto',!!lt[q2]); cellEls[q2].el.classList.toggle('lastfrom',!!lf[q2]&&!lt[q2]); }
-  NB.fx.last($('board'), (isMyTurn() && !G.prefix.length && LASTDICE) ? {moves:flights(OPP,LASTOPP), dice:LASTDICE, cls:oppClass(), key:MATCH.id+':'+(MATCH.roll_nonce||0), wait:Date.now()-LASTAT<900?700:0} : null);
+  showLast();
   $('offMeLab').textContent=offN(bd,MYCOLOR)+'/15';
   $('offOppLab').textContent=offN(bd,OPP)+'/15';
   renderHighlights();
@@ -827,11 +827,11 @@ function renderDice(){ var el=$('dicebox'); if(!el) return; el.innerHTML='';
   NB.fx.dress(el,diceLook()); }
 var rolling=false;
 function diceLook(){ var mine=!!(MATCH && MATCH.turn===MYCOLOR); return {cls:mine?myClass():oppClass(), opp:!mine}; }
-var rollNo=0, rollAfter=0;
+var rollNo=0, holdRoll=false, rollLater=null;
 function animateRoll(){ rolling=true; var no=++rollNo;
   var dl=$('dicelayer'); if(dl) dl.style.display='block';
   function go(){ if(no!==rollNo) return; if(!G.dice){ rolling=false; renderDice(); return; } NB.fx.roll($('dicebox'), G.dice, diceLook(), function(){ if(no!==rollNo) return; rolling=false; renderDice(); updateControls(); }); }
-  if(rollAfter){ $('dicebox').innerHTML=''; setTimeout(go,rollAfter); } else go(); }
+  if(holdRoll){ $('dicebox').innerHTML=''; rollLater=go; } else go(); }
 
 /* ===================== controls ===================== */
 function updateControls(){
@@ -912,7 +912,7 @@ async function submitTurn(){
   // realtime may already have brought this same row (and you may have started the next turn)
   if(j.match && sameOrOlderMatch(MATCH,j.match)){ G.submitting=false; updatePill(); updateControls(); return; }
   if(j.match){ MATCH=j.match; }
-  LASTOPP=[]; LASTDICE=null;   // our move is in: theirs is history
+  LASTOPP=[];   // our move is in: theirs is history
   G.submitting=false;
   if(j.finished){ syncFromMatch(); showResult(MATCH); return; }
   syncFromMatch();   // realtime UPDATE will also fire; both are idempotent

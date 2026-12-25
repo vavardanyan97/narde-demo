@@ -45,13 +45,8 @@
 .board .chk.glow{box-shadow:0 0 0 2px rgba(70,172,121,.95),0 0 14px rgba(70,172,121,.6)!important}
 .board .marker,.board .pt.src::after,.board .pt.flash::after{width:var(--chk,22px)!important;max-width:none!important}
 
-/* the engine's last move: its checkers are ringed, and the points it left and reached are lit */
+/* the old bars for the last move are gone; see the second pass below */
 .board .pt.lastto::before,.board .pt.lastfrom::before{display:none!important}
-.board .pt.lastto .tri,.board .pt.lastfrom .tri{filter:brightness(1.18)}
-.board .pt.lastto .chk.nbtip{box-shadow:0 0 0 2.5px var(--b-last),0 0 12px var(--b-last)!important}
-.board .pt.lastfrom::after{content:"";position:absolute;left:50%;transform:translateX(-50%);width:var(--chk,22px);aspect-ratio:1;border-radius:50%;
-  border:2px dashed var(--b-last);opacity:.7;pointer-events:none;z-index:0}
-.board .pt.top.lastfrom::after{top:0}.board .pt.bot.lastfrom::after{bottom:0}
 
 /* point numbers (Profile > Board > Point numbers) */
 .board .nbnum{position:absolute;left:0;right:0;text-align:center;font:800 9px/1 Manrope,system-ui,sans-serif;
@@ -144,18 +139,19 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 [data-board="felt"] .board .marker{border-color:#fff3cf!important;background:rgba(240,160,44,.75)!important}
 /* lit points fade in and out instead of switching */
 .board .tri{transition:background-color .16s linear,filter .2s linear}
-/* the other side's last move: an arrow for each checker, and the dice they rolled. It stays
-   while you think, steps back while you hold a checker, and goes when you play one */
+/* the other side's last move, by light alone: the points it left and reached, a dashed ring
+   where the checker stood and a bright one where it stands now. It stays while you think,
+   steps back while you hold a checker, and goes when you play one */
+.board .pt.lastfrom .tri{filter:brightness(1.2)}.board .pt.lastto .tri{filter:brightness(1.35)}
+@supports (background:color-mix(in srgb,red,blue)){
+  .board .pt.lastfrom .tri{filter:none;background:color-mix(in srgb,var(--b-last) 38%,var(--b-pt-b))!important}
+  .board .pt.lastto .tri{filter:none;background:color-mix(in srgb,var(--b-last) 72%,var(--b-pt-b))!important}
+}
 .board .lastmove{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:37;overflow:visible;transition:opacity .16s linear}
-.lastmove .lm-line{fill:none;stroke:var(--b-last);stroke-linecap:round}
-.lastmove .lm-tip{fill:var(--b-last)}
-.lastmove .lm-edge{fill:none;stroke:rgba(12,8,4,.62);stroke-linecap:round;stroke-linejoin:round}
-.lastmove .lm-head{fill:rgba(12,8,4,.62)}
-.lastmove .lm-from{fill:none;stroke:var(--b-last);stroke-width:2;stroke-dasharray:4 3.5}
-.board .pt.lastfrom::after{display:none}
-.board .lastroll{position:absolute;transform:translate(-50%,-50%) scale(.84);display:flex;gap:7px;pointer-events:none;z-index:38}
-.board.picking:not(.frombar) .lastmove{opacity:.38}
-.board.picking .pt.lastto .tri,.board.picking .pt.lastfrom .tri{filter:none}
+.lastmove .lm-from{fill:var(--b-last);fill-opacity:.16;stroke:var(--b-last);stroke-width:2;stroke-dasharray:4 3.5}
+.lastmove .lm-to{fill:none;stroke:var(--b-last);stroke-width:3;filter:drop-shadow(0 0 4px var(--b-last))}
+.board .lastoff{box-shadow:inset 0 0 0 2px var(--b-last)}
+.board.picking:not(.frombar) .lastmove{opacity:.45}
 
 /* the bar runs through the middle in one piece */
 .board .bar.top{border-radius:3px 3px 0 0;margin-bottom:-5.5px}.board .bar.bot{border-radius:0 0 3px 3px;margin-top:-5.5px}
