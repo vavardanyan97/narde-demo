@@ -25,5 +25,6 @@ jobs:
         if: always()
         run: |
           mkdir -p out && cd out && git init -q -b motion-ux-pics-${{ matrix.part }} && echo "$GITHUB_SHA" > SHA
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json   # no site build for pictures
           git add -A && git -c user.name=shots -c user.email=noreply@github.com commit -qm "Pictures of $GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" motion-ux-pics-${{ matrix.part }}
