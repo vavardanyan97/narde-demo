@@ -14,4 +14,4 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - if: matrix.vt == 'off'
         run: sed -i 's/@view-transition{navigation:auto}//' ../auth.html ../ui.css ../board.css
-      - run: npx playwright test --repeat-each=25 --retries=0 -g "note in the turn line|right password goes home|online: the opponent" --reporter=line
+      - run: npx playwright test --repeat-each=25 --retries=0 -g "note in the turn line|right password goes home|opponent.s move is shown" --reporter=line
