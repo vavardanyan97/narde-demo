@@ -127,7 +127,7 @@
     (o.moves||[]).forEach(function(q){ var l=runs[runs.length-1]; if(l&&l.to===q.from&&kindOf(q.from)==='pt') l.to=q.to; else runs.push({from:q.from,to:q.to}); });
     function el(n,at,cls){ var e=document.createElementNS(NS,n); for(var k in at) e.setAttribute(k,at[k]); if(cls) e.setAttribute('class',cls); sv.appendChild(e); return e; }
     runs.forEach(function(r){ var nF=pieces(r.from).length, up=left.get(r.from)||0; left.set(r.from,up+1); var nT=pieces(r.to).length;
-      var p=kindOf(r.from)==='pt'?spot(r.from,nF+up,Math.max(1,nF)):spot(r.from,0,1), q=spot(r.to,Math.max(0,nT-1),nT); p={x:p.x-B.left,y:p.y-B.top}; q={x:q.x-B.left,y:q.y-B.top};
+      var p=kindOf(r.from)==='pt'?spot(r.from,nF+up,Math.max(2,nF)):spot(r.from,0,1), q=spot(r.to,Math.max(0,nT-1),nT); p={x:p.x-B.left,y:p.y-B.top}; q={x:q.x-B.left,y:q.y-B.top};
       if(kindOf(r.from)==='pt') el('circle',{cx:p.x,cy:p.y,r:chk/2-1.5},'lm-from');
       var id=Math.round(p.x)+','+Math.round(q.x)+','+Math.round(q.y); if(seen[id]) return; seen[id]=1;
       var dx=q.x-p.x, dy=q.y-p.y, len=Math.hypot(dx,dy)||1, bow=Math.min(30,Math.max(10,len*.16)), mx=(p.x+q.x)/2, my=(p.y+q.y)/2, flatWay=Math.abs(dx)>Math.abs(dy);
