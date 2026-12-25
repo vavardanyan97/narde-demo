@@ -62,7 +62,6 @@ body[data-nums] .board{padding-top:11px!important;padding-bottom:11px!important}
 @media (min-width:820px){
   body.nb-play .app{max-width:min(1080px, calc((100vh - 200px) * 1.6 + 60px))!important}
   body.nb-play .traycol{width:44px!important;flex-basis:44px!important}
-  body.nb-play .bar{width:26px!important;flex-basis:26px!important}
 }
 
 /* the in-game menu (⋯) */
@@ -126,7 +125,6 @@ body[data-nums] .board{padding-top:11px!important;padding-bottom:11px!important}
   body.nb-play .topbar,body.nb-play .strip{padding-left:5px!important;padding-right:5px!important}
   body.nb-play .board{gap:5px!important}
   body.nb-play .traycol{width:31px!important;flex-basis:31px!important}
-  body.nb-play .bar{width:24px!important;flex-basis:24px!important}
 }
 /* the checker you picked up: bigger, never off the board */
 .board .chk.sel{transform:translateX(-50%) scale(1.14)!important;z-index:44!important}
@@ -156,23 +154,25 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 
 /* the bar runs through the middle in one piece */
 .board .bar.top{border-radius:3px 3px 0 0;margin-bottom:-5.5px}.board .bar.bot{border-radius:0 0 3px 3px;margin-top:-5.5px}
+/* the middle bar is a little wider than a checker on every screen (a point is one checker wide, the
+   bar takes 1.18 of one), so a hit checker lies inside it like on a real board */
+.board .quad{flex:6 1 0!important;min-width:0}
+.board .half .bar,.board .bhalf .bar,.board .half .mid{flex:1.18 1 0!important;width:auto!important;min-width:0;max-width:calc(var(--chk,22px) + 12px)}
 /* a hit checker waits in the middle of the board, as big as the others: the other side's just
    above the middle, yours just below it. When it can come in it has the same ring as any
    checker that can move */
 .board .bar.top,.board .mid.top{justify-content:flex-end!important}.board .bar.bot,.board .mid.bot{justify-content:flex-start!important}
-.board .bar.top,.board .mid.top{flex-direction:column}.board .bar .barchk,.board .mid .barchk{width:var(--chk,22px)!important;height:var(--chk,22px)!important;margin:0 calc(var(--chk,22px)/-2);box-sizing:border-box;
+.board .bar.top,.board .mid.top{flex-direction:column}.board .bar .barchk,.board .mid .barchk{width:var(--chk,22px)!important;height:var(--chk,22px)!important;margin:0;box-sizing:border-box;
   font-size:calc(var(--chk,22px)*.46)!important;position:relative;z-index:5;box-shadow:0 0 0 1.5px rgba(255,240,214,.35),0 3px 6px rgba(0,0,0,.6)}
 .board .bar.top .barchk,.board .mid.top .barchk{order:1}.board .bar.top .barchk:first-child,.board .mid.top .barchk:first-child{order:2;z-index:6}   /* the one with the count is nearest the middle */
 .board .bar.top,.board .mid.top{padding-bottom:9px!important}.board .bar.bot,.board .mid.bot{padding-top:9px!important}
 .board .bar,.board .mid{position:relative;z-index:4}
 .board .barchk.glow{box-shadow:0 0 0 2.5px rgba(70,200,130,.98),0 0 16px 3px rgba(70,200,130,.7)!important}
 .board .barchk.sel{transform:scale(1.14);box-shadow:0 0 0 2.5px #7fdca8,0 7px 14px rgba(0,0,0,.6)!important}
-/* why a turn passes, next to the dice it is about */
-.nbnote{position:absolute;top:50%;left:calc(25% - 6px);transform:translate(-50%,-50%);z-index:41;width:min(43%,250px);box-sizing:border-box;padding:11px 12px;border-radius:13px;
-  background:rgba(18,19,23,.94);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 26px rgba(0,0,0,.5);color:#f4f1ea;text-align:left;pointer-events:none}
-.nbnote.right{left:calc(75% + 6px)}
-.nbnote b{display:block;font:800 14.5px/1.25 Manrope,system-ui,sans-serif;margin-bottom:4px}
-.nbnote span{display:block;font:600 12.5px/1.35 Manrope,system-ui,sans-serif;color:#cfd0d6}
+/* "No moves", just over the dice */
+.nomoves{position:absolute;top:50%;transform:translate(-50%,-100%);z-index:41;white-space:nowrap;font:800 20px/1.1 Manrope,system-ui,sans-serif;letter-spacing:.01em;color:#fff;
+  -webkit-text-stroke:5px rgba(14,12,10,.88);paint-order:stroke fill;text-shadow:0 2px 10px rgba(0,0,0,.5);pointer-events:none}
+.nomoves.left{left:calc(25% - 8px)}.nomoves.right{left:calc(75% + 8px)}
 /* borne-off checkers lie in the tray */
 .board .traycell{position:relative;overflow:hidden;justify-content:center;transition:border-color .15s}
 .board .traycell .slabs{position:absolute;left:4px;right:4px;top:5px;bottom:22px;display:flex;flex-direction:column;gap:1.5px}
@@ -184,8 +184,8 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 .board .traycell.canoff{border-color:var(--b-mark)!important;box-shadow:inset 0 0 0 1.5px var(--b-mark),inset 0 0 18px color-mix(in srgb,var(--b-mark) 45%,transparent)!important}
 
 /* dice: yours on your right, the other side's on theirs, each in the colour of its checkers */
-.board .dicelayer{left:calc(75% + 6px);pointer-events:none;z-index:38}
-.board .dicelayer.opp{left:calc(25% - 6px)}
+.board .dicelayer{left:calc(75% + 8px);pointer-events:none;z-index:38}
+.board .dicelayer.opp{left:calc(25% - 8px)}
 .board .dicebox{--die:clamp(34px,calc(var(--chk,22px)*1.2),62px);background:none;padding:0;gap:9px;-webkit-backdrop-filter:none;backdrop-filter:none;perspective:420px}
 .board .dicebox.four{display:grid;grid-template-columns:repeat(2,auto);gap:6px;--die:clamp(31px,calc(var(--chk,22px)*1.1),54px)}
 .board .dicebox.four .die{width:var(--die)!important;height:var(--die)!important}
@@ -223,8 +223,8 @@ body.nb-drag .board .chk.sel,body.nb-drag .board .barchk.sel{opacity:.28}
 .board.opening .dicelayer{visibility:hidden}
 .openroll{position:absolute;inset:0;z-index:39;pointer-events:none;--die:46px;transition:opacity .15s}
 .openroll.out{opacity:0}
-.openroll .os{position:absolute;top:50%;left:calc(75% + 6px);transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:8px;transition:opacity .2s}
-.openroll .os.opp{left:calc(25% - 6px)}
+.openroll .os{position:absolute;top:50%;left:calc(75% + 8px);transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:8px;transition:opacity .2s}
+.openroll .os.opp{left:calc(25% - 8px)}
 .openroll .od{transition:transform .2s;perspective:420px}
 .openroll .die{width:46px!important;height:46px!important}
 .openroll b{font:800 12.5px/1 Manrope,system-ui,sans-serif;color:#f1efe9;background:rgba(0,0,0,.5);padding:5px 9px;border-radius:99px;white-space:nowrap}
