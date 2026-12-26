@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
+<script src="i18n.js?v=2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Narde — Learn to play</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -167,8 +168,6 @@
   .lesson .go{margin-left:auto;width:30px;height:30px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:var(--surface2);color:var(--text2);font-size:17px;font-weight:800}
   .lesson.next .go{background:var(--accent);color:var(--on-accent)}
   .lesson.done .go{background:var(--accent-soft);color:var(--accent-text)}
-  .skip{display:block;margin:0 auto;background:none;border:none;color:var(--muted);font:700 13px Manrope,sans-serif;text-decoration:underline;text-underline-offset:3px;padding:8px 12px;cursor:pointer}
-  .lesson.locked{cursor:default}.lesson.locked .thumb{opacity:.35;filter:grayscale(.6)}.lesson.locked .lt{color:var(--muted)}
   .dicelayer{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;display:none}
   .dicebox{display:flex;gap:10px}
   .cap{text-align:center;padding:12px 6px 2px;min-height:86px}
@@ -213,8 +212,9 @@
   body.inlesson .nav{display:none}
   #listView{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
   @media (min-width:900px){ .nav{max-width:720px} }
+  html:not([lang=en]) .lesson .lt{white-space:normal;font-size:13px;line-height:1.2}
 </style>
-<link rel="stylesheet" href="board.css?v=2">
+<link rel="stylesheet" href="board.css?v=3">
 </head>
 <body data-noplay>
 <div class="app">
@@ -230,7 +230,6 @@
     </div>
     <div class="prog"><div class="bar"><i id="progBar" style="width:0"></i></div><b id="progTxt">0 of 5</b></div>
     <div id="lessonList"></div>
-    <button class="skip" id="skipAll">I know the basics</button>
   </div>
 
   <!-- ============ LESSON VIEW ============ -->
@@ -280,9 +279,10 @@
   </div>
 </div>
 
-<script src="board.js?v=2"></script>
-<script src="motion.js"></script>
-<script src="ui.js"></script>
+<script src="board.js?v=3"></script>
+<script src="sound.js?v=2"></script>
+<script src="motion.js?v=2"></script>
+<script src="ui.js?v=2"></script>
 <script src="bg_engine.js?v=3"></script>
 <script>
 "use strict";
@@ -348,8 +348,8 @@ var NARDE={
   // the point number a player sees: your own point numbers, 24 = your head
   label:function(phys){ return toRel(WHITE,phys); },
   why:function(bd,phys,sel,dice){ var o=owner(bd,phys);
-    if(o===BLACK) return "You can't land there: your opponent holds that point. In Long Narde even one checker blocks a point.";
-    return "That move doesn't match a die you have left."; }
+    if(o===BLACK) return 'Blocked: even one checker holds a point';
+    return 'No die left for that move'; }
 };
 var BGA={
   key:'bg',
@@ -368,9 +368,9 @@ var BGA={
   apply:function(bd,m){ return BG.applySub(bd,YOU,m.raw); },
   label:function(phys){ return phys+1; },
   why:function(bd,phys,sel){ var b=bd.c[ENG][23-phys];
-    if(bd.c[YOU][24] && sel!==24) return "You have a checker on the bar: it must come back in before any other checker moves.";
-    if(b>=2) return "That point is blocked: it has two or more of your opponent's checkers.";
-    return "That move doesn't match a die you have left."; }
+    if(bd.c[YOU][24] && sel!==24) return 'Bring your hit checker in first';
+    if(b>=2) return 'Blocked: they have two or more there';
+    return 'No die left for that move'; }
 };
 function nardeHomePhys(){ var a=[]; for(var r=1;r<=6;r++) a.push(physIndex(WHITE,r)); return a; }
 function rel2phys(r){ return physIndex(WHITE,r); }
@@ -547,17 +547,12 @@ function showList(){
   $('progTxt').textContent=done.length+' of '+T.lessons.length;
   $('lessonList').innerHTML='';
   T.lessons.forEach(function(l,i){ var isDone=done.indexOf(l.id)>=0; if(!isDone&&nextIdx<0) nextIdx=i;
-    var open=i===0||done.indexOf(T.lessons[i-1].id)>=0||isDone||allOpen();
-    var b=document.createElement('button'); b.className='lesson'+(isDone?' done':'')+(i===nextIdx&&open?' next':'')+(open?'':' locked');
-    b.innerHTML='<div class="thumb">'+UI.miniBoard(thumbPts(l),150,46)+'</div><div class="meta"><div class="mt"><div class="lt"></div><div class="ls"></div></div><div class="go">'+(isDone?'✓':(open?'›':LOCK))+'</div></div>';
-    b.querySelector('.lt').textContent=(i+1)+'. '+l.t; b.querySelector('.ls').textContent=isDone?'Done':(open?(l.steps.length>1?l.steps.length+' steps · 1 min':'2 min'):'Finish lesson '+i+' first');
-    b.addEventListener('click',function(){ if(open) openLesson(i); else { b.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:260}); } }); $('lessonList').appendChild(b); });
-  $('skipAll').classList.toggle('hidden',allOpen()||done.length>=T.lessons.length-1);
+    var b=document.createElement('button'); b.className='lesson'+(isDone?' done':'')+(i===nextIdx?' next':'');
+    b.innerHTML='<div class="thumb">'+UI.miniBoard(thumbPts(l),150,46)+'</div><div class="meta"><div class="mt"><div class="lt"></div><div class="ls"></div></div><div class="go">'+(isDone?'✓':'›')+'</div></div>';
+    b.querySelector('.lt').textContent=(i+1)+'. '+l.t; b.querySelector('.ls').textContent=isDone?'Done':(l.steps.length>1?l.steps.length+' steps · 1 min':'2 min');
+    b.addEventListener('click',function(){ openLesson(i); }); $('lessonList').appendChild(b); });
   window.scrollTo(0,0);
 }
-function allOpen(){ try{ return localStorage.getItem('learn_open_'+GAME)==='1'; }catch(e){ return false; } }
-$('skipAll').addEventListener('click',function(){ try{ localStorage.setItem('learn_open_'+GAME,'1'); }catch(e){} showList(); });
-var LOCK='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 /* the picture on a lesson's card: its first position, as a signed 24-point array */
 function thumbPts(l){ var st=l.steps[0], bd=boardFor(st); if(GAME==='narde') return bd.pts;
   var o=[]; for(var p=0;p<24;p++) o.push(bd.c[YOU][p]-bd.c[ENG][23-p]); return o; }
@@ -631,8 +626,8 @@ function onPoint(phys){
   if((P.mode!=='play'&&P.mode!=='game')||P.finished||P.diceCls==='b'||P.rolling) return;
   var ad=A(), c=ad.cell(P.board,phys);
   if(P.selected===null){ if(nextSubs().some(function(m){ return m.from===phys; })){ P.selected=phys; fb(''); render(); }
-    else if(c.c==='w' && GAME==='narde' && phys===physIndex(WHITE,HEAD) && P.prefix.some(function(m){ return m.from===phys; })) fb('Only one checker may leave the head each turn. Move a checker that is already in play.','info');
-    else if(c.c==='w') fb(GAME==='bg'&&ad.bar(P.board).w?"Your checker on the bar has to come in first. Tap it in the middle of the board.":"That checker has no move with the dice you have left.",'info');
+    else if(c.c==='w' && GAME==='narde' && phys===physIndex(WHITE,HEAD) && P.prefix.some(function(m){ return m.from===phys; })) fb('Only one checker a turn leaves the head','info');
+    else if(c.c==='w') fb(GAME==='bg'&&ad.bar(P.board).w?'Bring your hit checker in first':'That checker can’t move with these dice','info');
     return; }
   if(phys===P.selected){ P.selected=null; render(); return; }
   var d=destsFor(P.selected); if(d[phys]){ play(d[phys]); return; }
@@ -641,7 +636,7 @@ function onPoint(phys){
 }
 function onBar(){ if(!P||(P.mode!=='play'&&P.mode!=='game')||P.finished||GAME!=='bg') return; if(nextSubs().some(function(m){ return m.from===24; })){ P.selected=24; fb(''); render(); } }
 function onTray(){ if(!P||(P.mode!=='play'&&P.mode!=='game')||P.finished||P.selected===null) return; var d=destsFor(P.selected);
-  if(d.off) play(d.off); else fb(GAME==='bg'?'You can only bear off once all 15 of your checkers are home.':'You can only bear off once all 15 of your checkers are home, and with a die that fits.','bad'); }
+  if(d.off) play(d.off); else fb('All 15 must be home first, with a die that fits','bad'); }
 function flash(phys){ var el=cells[phys].el; el.classList.add('flash'); setTimeout(function(){ el.classList.remove('flash'); },450); }
 function play(m){ P.board=A().apply(P.board,m); P.prefix.push(m); P.selected=null;
   fb('');
@@ -788,8 +783,7 @@ function openDaily(){ GAME='narde'; buildBoard();
   .catch(function(e){ console.log('daily failed: '+(e&&e.message)); showList(); }); }
 (function(){ var q=new URLSearchParams(location.search); if(q.get('daily')==='1'){ openDaily(); return; }
   var l=q.get('lesson'); var i=l?parseInt(l,10)-1:-1;
-  var dl=doneList(), ok=allOpen()||i===0||(i>0&&i<LESSONS[GAME].lessons.length&&dl.indexOf(LESSONS[GAME].lessons[i-1].id)>=0);
-  if(i>=0 && i<LESSONS[GAME].lessons.length && ok){ showList(); openLesson(i); } else showList(); })();
+  if(i>=0 && i<LESSONS[GAME].lessons.length){ showList(); openLesson(i); } else showList(); })();
 </script>
 </body>
 </html>

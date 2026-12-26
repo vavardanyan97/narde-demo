@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
+<script src="i18n.js?v=2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Narde — Profile</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -70,19 +71,21 @@
   .nav .nic{width:22px;height:22px;border-radius:6px;border:2px solid currentColor;opacity:.9}
   .nav a.on .nic{background:rgba(70,172,121,.18)}
   .nav .nsvg{width:22px;height:22px}
+  .btn[hidden],.setcard[hidden]{display:none}
+  .guestin{display:flex;align-items:center;justify-content:center;text-decoration:none;margin:8px 8px 8px;width:auto;background:#46ac79;color:#07130d}
   .setcard{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px 4px 4px;margin-bottom:16px}
   .setnote{font-size:12.5px;font-weight:600;color:var(--muted);padding:0 12px 10px}
   .gava.p{background:radial-gradient(circle at 38% 30%,#f5edda,#d7c8a6 82%)!important;color:#2a251d!important}
   .nav{view-transition-name:nav}
 </style>
-<link rel="stylesheet" href="board.css?v=2">
+<link rel="stylesheet" href="board.css?v=3">
 </head>
 <body>
 <div class="app">
   <div class="topbar">
     <span class="ic" style="visibility:hidden" aria-hidden="true"></span>
     <div class="ttl">Profile</div>
-    <button class="ic" id="setBtn" aria-label="Board settings">⚙</button>
+    <button class="ic" id="setBtn" aria-label="Settings">⚙</button>
   </div>
 
   <div class="head">
@@ -99,13 +102,15 @@
     <div class="stat"><div class="v tnum">—</div><div class="l">STREAK</div></div>
   </div>
 
-  <div class="sec">Recent games</div>
-  <div class="glist" id="glist"></div>
+  <div id="guestBox" class="setcard" hidden><div class="setnote">Sign in to keep your rating and games, and to play people online.</div><a class="btn guestin" href="auth.html?mode=signin">Sign in</a></div>
 
-  <div class="sec" id="boardSec">Board</div>
-  <div class="setcard" id="boardSet"><div class="setnote">How the board looks in every game, on this device.</div></div>
+  <div id="recentSec"><div class="sec">Recent games</div>
+  <div class="glist" id="glist"></div></div>
 
-  <button class="btn" id="signout">Sign out</button>
+  <div class="sec" id="boardSec">Settings</div>
+  <div class="setcard" id="boardSet"><div class="setnote">Kept on this device, for every game.</div></div>
+
+  <button class="btn" id="signout" hidden>Sign out</button>
 </div>
 
 <div class="nav">
@@ -116,11 +121,12 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-<script src="board.js?v=2"></script>
+<script src="board.js?v=3"></script>
+<script src="sound.js?v=2"></script>
 <script>
   var SB_URL = "https://seisnfpeyptawraxagvb.supabase.co";
   var SB_KEY = "sb_publishable_WAmKFRa_cGn-Jl-5dHed5w_b_7ll990";
-  var sb = window.supabase.createClient(SB_URL, SB_KEY);
+  var sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
 
   function fmtDate(iso){
     var d = new Date(iso), now = new Date();
@@ -131,10 +137,16 @@
     return d.toLocaleDateString();
   }
 
+  /* a guest has settings too: the board, sounds, speed and language are kept on this device */
+  function showGuest(){
+    document.querySelector(".avatar").textContent = "G"; document.querySelector(".name").textContent = "Guest";
+    ["nardeRating","recentSec"].forEach(function(id){ document.getElementById(id).style.display = "none"; });
+    document.querySelector(".stats").style.display = "none"; document.getElementById("guestBox").hidden = false;
+  }
   async function initProfile(){
-    var s = await sb.auth.getSession();
-    var session = s.data && s.data.session;
-    if (!session) { window.location.replace("auth.html"); return; }
+    var session = null; try { var s = sb ? await sb.auth.getSession() : null; session = s && s.data && s.data.session; } catch (e) {}
+    if (!session) { showGuest(); return; }
+    document.getElementById("signout").hidden = false;
     var uid = session.user.id;
 
     var pr = await sb.from("profiles").select("*").eq("id", uid).single();
@@ -142,7 +154,7 @@
     var name = p.username || (session.user.email || "Player").split("@")[0];
     document.querySelector(".avatar").textContent = name.charAt(0).toUpperCase();
     // built with textContent: a username is user-typed text, never HTML
-    var ne = document.querySelector(".name"); ne.textContent = name;
+    var ne = document.querySelector(".name"); ne.setAttribute("data-raw", ""); ne.textContent = name;
     if (p.country) { var fl = document.createElement("span"); fl.className = "flag"; fl.textContent = p.country; ne.appendChild(document.createTextNode(" ")); ne.appendChild(fl); }
     document.getElementById("nardeRating").innerHTML = 'Long Narde <b class="tnum">' + (p.rating != null ? p.rating : 1500) + '</b> · peak ' + (p.peak_rating != null ? p.peak_rating : (p.rating != null ? p.rating : 1500));
 
@@ -179,7 +191,7 @@
     }
   }
   initProfile();
-  var bs = document.getElementById("boardSet"); bs.appendChild(NB.styleSwatches()); bs.appendChild(NB.numbersToggle());
+  var bs = document.getElementById("boardSet"); bs.appendChild(NB.styleSwatches()); bs.appendChild(NB.settings());
   document.getElementById("setBtn").addEventListener("click", function(){ document.getElementById("boardSec").scrollIntoView({ behavior: "smooth", block: "start" }); });
 
   document.getElementById("signout").addEventListener("click", async function(){

@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
+<script src="i18n.js?v=2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>Narde — Play</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="ui.css?v=2">
 <style>
   .ph{padding:12px 0 10px}
   .gseg{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:3px;gap:3px;margin-bottom:12px}
@@ -59,7 +60,7 @@
 
   <div class="sl">The computer</div>
   <div class="clkrow"><span class="clkl">Time per move</span>
-    <div class="gseg clk" id="clk" role="radiogroup" aria-label="Time per move against the computer">
+    <div class="gseg clk" id="clk" role="radiogroup" aria-label="Time per move">
       <button data-c="none" role="radio">No limit</button><button data-c="relaxed" role="radio">30 s</button><button data-c="standard" role="radio">12 s</button>
     </div></div>
   <div class="grid" id="cpu"></div>
@@ -78,7 +79,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-<script src="ui.js"></script>
+<script src="ui.js?v=2"></script>
 <script>
 "use strict";
 var SB_URL="https://seisnfpeyptawraxagvb.supabase.co", SB_KEY="sb_publishable_WAmKFRa_cGn-Jl-5dHed5w_b_7ll990";

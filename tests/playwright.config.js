@@ -8,7 +8,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 2 : 4,
   reporter: [['list'], ['html', { open: 'never' }]],
-  use: { baseURL: 'http://127.0.0.1:4173', trace: 'retain-on-failure', screenshot: 'only-on-failure', serviceWorkers: 'block' },
+  use: { baseURL: 'http://127.0.0.1:4173', timezoneId: 'UTC', locale: 'en-US', trace: 'retain-on-failure', screenshot: 'only-on-failure', serviceWorkers: 'block' },
   webServer: { command: 'node server.mjs', url: 'http://127.0.0.1:4173/auth.html', reuseExistingServer: !process.env.CI },
   projects: [
     { name: 'phone', use: { ...devices['Pixel 7'], browserName: 'chromium', launchOptions } },

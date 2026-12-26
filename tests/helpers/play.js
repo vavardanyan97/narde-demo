@@ -31,6 +31,8 @@ export async function playOneTurn(page) {
       await tapEdge(page, page.locator('.pt:has(.marker)').first());
     }
     await page.waitForFunction(b => window.gameOver || G.prefix.length !== b || G.turn !== (window.YOU !== undefined ? YOU : 1), before);
+    // every die played: the turn ends with Done
+    if (await page.locator('#doneBtn').isVisible()) { await page.locator('#doneBtn').click(); break; }
   }
   await page.waitForFunction(n => window.gameOver || G.log.length > n, start);
 }

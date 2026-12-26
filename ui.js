@@ -48,5 +48,5 @@
     return o+'</svg>'; }
   function today(){ var d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
   function dailyIndex(n){ var d=new Date(); return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000)%n; }
-  window.UI={ miniBoard:miniBoard, today:today, dailyIndex:dailyIndex, icon:icon, nav:nav, guest:guest, saved:saved, describe:describe, resumeUrl:resumeUrl, lvlName:lvlName, learnDone:learnDone };
+  window.UI={ LESSONS:{narde:8,bg:7}, miniBoard:miniBoard, today:today, dailyIndex:dailyIndex, icon:icon, nav:nav, guest:guest, saved:saved, describe:describe, resumeUrl:resumeUrl, lvlName:lvlName, learnDone:learnDone };
 })();

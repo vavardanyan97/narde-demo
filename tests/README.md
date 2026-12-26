@@ -11,3 +11,15 @@ Everything runs in GitHub Actions on every push (`.github/workflows/qa.yml`), an
 
 Setup: `cd tests && npm install && npx playwright install chromium`.
 The tests never touch the real database: Supabase is mocked in `helpers/mock.js`.
+
+## Languages
+
+The pages are written in English; `i18n.js` puts `i18n/<code>.js` over them. A new or changed phrase needs
+a line in every language file: `e2e/languages.spec.js` lists any phrase left in English, and
+`unit/languages.test.js` checks that all files have the same phrases. The starting language comes from the
+device's time zone, so the tests run in UTC (English) unless they say otherwise.
+
+## Sounds
+
+The files in `sounds/` are real recordings (see `sounds/CREDITS.txt`); `sound.js` plays them. After replacing
+a file, raise `V` in `sound.js`, and for a dice throw also set the moment of its last knock in `LAST`.

@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
+<script src="i18n.js?v=2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>Narde — Home</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="ui.css?v=2">
 <style>
   .brand{font-size:21px;font-weight:800;letter-spacing:-.02em;flex:1}
   .ratechip{display:flex;flex-direction:column;align-items:flex-end;text-decoration:none;color:inherit;line-height:1.1;margin-right:4px}
@@ -48,7 +49,7 @@
 <div class="tab-app">
   <div class="ph">
     <div class="logo"><i></i></div>
-    <div class="brand">Narde</div>
+    <div class="brand">Narde</div><span id="langSlot"></span>
     <a class="ratechip hidden" id="rateChip" href="profile.html"><b class="tnum" id="rateV">—</b><span id="rateL">rating</span></a>
     <a class="pill-btn hidden" id="signinBtn" href="auth.html?mode=signin">Sign in</a>
     <a class="avatar hidden" id="avatar" href="profile.html" aria-label="Your profile"></a>
@@ -72,7 +73,7 @@
   <div class="qp" id="qp"></div>
 
   <a class="card hidden" id="learnCard" href="learn.html">
-    <div class="row"><div class="ic g" data-i="learn"></div><div class="grow"><div class="rt" id="learnT">New here? Learn in 6 minutes</div><div class="rs" id="learnS"></div>
+    <div class="row"><div class="ic g" data-i="learn"></div><div class="grow"><div class="rt" id="learnT"></div><div class="rs" id="learnS"></div>
       <div class="prog"><i id="learnBar" style="width:0"></i></div></div><span data-i="chev" data-c="chev"></span></div>
   </a>
 
@@ -97,7 +98,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-<script src="ui.js"></script>
+<script src="ui.js?v=2"></script>
 <script>
 "use strict";
 var SB_URL="https://seisnfpeyptawraxagvb.supabase.co", SB_KEY="sb_publishable_WAmKFRa_cGn-Jl-5dHed5w_b_7ll990";
@@ -116,7 +117,7 @@ function draw(){
   if(s){ cc.href=UI.resumeUrl(GAME,s); $('contSub').textContent=UI.describe(s); }
   // one tap: a single game at each level
   var lv=[['easy','E','Easy','beginner'],['medium','M','Medium','solid'],['hard','H','Hard','expert']];
-  $('qp').innerHTML=lv.map(function(l){ return '<a class="qt" href="'+page+'?lvl='+l[0]+'&to=1"><span class="face '+l[1].toLowerCase()+'">'+l[1]+'</span><span class="n">'+l[2]+'</span><span class="d">'+l[3]+'</span></a>'; }).join('');
+  $('qp').innerHTML=lv.map(function(l){ return '<a class="qt" href="'+page+'?lvl='+l[0]+'&to=1"><span class="face '+l[1].toLowerCase()+'" data-raw>'+L10N.t(l[2]).charAt(0)+'</span><span class="n">'+l[2]+'</span><span class="d">'+l[3]+'</span></a>'; }).join('');
   $('moreLink').href='play.html?game='+GAME;
   // people: Long Narde only for now
   $('peopleBox').classList.toggle('hidden',GAME==='bg');
@@ -124,10 +125,10 @@ function draw(){
   $('rankedD').textContent=SIGNED?'rated · 12 s a move':'sign in first'; $('friendD').textContent=SIGNED?'send a code':'sign in first';
   // learning, for people who haven't played yet
   var done=UI.learnDone(GAME), mine=GAMES.filter(function(g){ return (g.game_type==='backgammon')===(GAME==='bg'); });
-  var showLearn=done<5 && (done>0 || (!mine.length && !UI.saved(GAME) && !ls(GAME==='bg'?'bg_last_game':'narde_last_game',null)));
+  var total=UI.LESSONS[GAME], showLearn=done<total && (done>0 || (!mine.length && !UI.saved(GAME) && !ls(GAME==='bg'?'bg_last_game':'narde_last_game',null)));
   $('learnCard').classList.toggle('hidden',!showLearn); $('learnCard').href=GAME==='bg'?'learn.html?game=bg':'learn.html';
-  $('learnT').textContent=done?'Keep learning':(GAME==='bg'?'New to backgammon? Learn in 6 minutes':'New to Long Narde? Learn in 6 minutes');
-  $('learnS').textContent=done?done+' of 5 lessons done':'5 short lessons with practice positions'; $('learnBar').style.width=(done*20)+'%';
+  $('learnT').textContent=done?'Keep learning':(GAME==='bg'?'New to backgammon? Learn the basics':'New to Long Narde? Learn the basics');
+  $('learnS').textContent=done?done+' of '+total+' lessons done':total+' short lessons in pictures'; $('learnBar').style.width=Math.round(100*done/total)+'%';
   // daily position (Long Narde)
   $('dailyCard').classList.toggle('hidden',GAME==='bg'||!PUZ);
   if(PUZ&&GAME!=='bg'){ var k=UI.dailyIndex(PUZ.length), p=PUZ[k], st=ls('daily_'+UI.today(),null);
@@ -170,7 +171,7 @@ async function init(){
   draw();
 }
 draw();
-UI.nav('home');
+UI.nav('home'); $('langSlot').appendChild(L10N.picker('mini'));
 init();
 </script>
 </body>

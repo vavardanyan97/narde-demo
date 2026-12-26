@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
+<script src="i18n.js?v=2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Long Narde — Play Online</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -201,6 +202,7 @@
   .rbtns{display:flex;flex-direction:column;gap:10px}
   .btn{border:none;font-family:inherit;font-weight:800;cursor:pointer;transition:transform .12s}
   .btn:active{transform:scale(.985)}
+  a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
   .btn.primary{width:100%;height:54px;border-radius:17px;background:linear-gradient(180deg,#54bd87,#3f9d6e);
     color:var(--on-accent);font-size:18px;box-shadow:0 12px 26px rgba(70,172,121,.32)}
   .btn.ghost{height:52px;border-radius:15px;background:var(--surface2);color:var(--text);border:1px solid var(--line);
@@ -210,7 +212,7 @@
     border-radius:10px;font-size:14px;z-index:120;opacity:0;transition:.2s;pointer-events:none}
   .toast.show{opacity:1}
 </style>
-<link rel="stylesheet" href="board.css?v=2">
+<link rel="stylesheet" href="board.css?v=3">
 </head>
 <body>
 <div class="app">
@@ -252,7 +254,7 @@
     <div id="inviteWrap" class="hide card center">
       <div style="font-weight:800;font-size:17px">Invite a friend</div>
       <div class="muted" style="margin-top:10px">Send this code or link. It works for 24 hours.</div>
-      <div class="codebox" id="inviteCode">——————</div>
+      <div class="codebox" id="inviteCode" data-raw>——————</div>
       <button class="wbtn primary" id="copyLink">Copy invite link</button>
       <div class="muted" style="margin-top:14px" id="waitLine">Waiting for your friend…</div>
       <div style="margin-top:16px"><button class="wbtn" id="cancelWait">Cancel</button></div>
@@ -293,6 +295,7 @@
           <div class="quad" id="botRight"></div>
         </div>
         <div class="dicelayer" id="dicelayer"><div class="dicebox" id="dicebox"></div></div>
+        <button class="donebtn" id="doneBtn" type="button" hidden>Done</button>
       </div>
       <div class="traycol">
         <div class="traycell" id="trayOpp"><div class="disc b" id="discOpp"></div><span class="traylab" id="offOppLab">0/15</span></div>
@@ -335,8 +338,9 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-<script src="board.js?v=2"></script>
-<script src="motion.js"></script>
+<script src="board.js?v=3"></script>
+<script src="sound.js?v=2"></script>
+<script src="motion.js?v=2"></script>
 <script>
 "use strict";
 /* ===================== config ===================== */
@@ -594,6 +598,7 @@ function tickClock(){
   drawClock($('myClock'), sideClock(MYCOLOR), active && MATCH.turn===MYCOLOR);
   drawClock($('oppClock'), sideClock(OPP), active && MATCH.turn===OPP);
   updatePresence();
+  if(G.pend && active && MATCH.turn===MYCOLOR){ var mc=sideClock(MYCOLOR); if(mc && mc.left<=1500) commitTurn(); }
   // a clock ran out (the server adds a few seconds of grace): ask the server to check, at most every 5 s
   var c=active?sideClock(MATCH.turn):null;
   if(c && c.left<=0 && serverNow()-Date.parse(MATCH.turn_started_at)>MATCH.move_ms+(MATCH.bank[String(MATCH.turn)]||0)+6000 && Date.now()>claimAt){
@@ -603,7 +608,8 @@ function tickClock(){
 }
 function startClockTimer(){ if(clockTimer) clearInterval(clockTimer); claimAt=0; tickClock(); clockTimer=setInterval(tickClock,500); }
 /* ===================== opening roll reveal ===================== */
-function oppNameOr(fb){ var n=$('oppName')?$('oppName').textContent:''; return (n && n!=='Opponent')?n:fb; }
+var OPP_NAME='';
+function oppNameOr(fb){ return OPP_NAME||fb; }
 function maybeShowOpening(row){
   if(!row.open_roll || row.status!=='active') return;
   var key='nd_open_'+row.id;
@@ -691,12 +697,12 @@ function setupStrips(){
   $('matchlbl').textContent = MATCH.is_rated ? 'Ranked game' : 'Friend game';
   // me (bottom strip)
   $('meGameAv').className='av '+myClass(); $('meGameAv').textContent=initial(MY_NAME);
-  $('meGameName').textContent=MY_NAME; $('meGameRating').textContent=MY_RATING;
+  $('meGameName').setAttribute('data-raw',''); $('meGameName').textContent=MY_NAME; $('meGameRating').textContent=MY_RATING;
   setFlag('meFlag', MY_COUNTRY);
   $('discMe').className='disc '+myClass();
   // opponent (top strip) — filled in by fetchOpp()
   $('oppAv').className='av '+oppClass(); $('oppAv').textContent='?';
-  $('oppName').textContent='Opponent'; $('oppRating').textContent='—';
+  OPP_NAME=''; $('oppName').removeAttribute('data-raw'); $('oppName').textContent='Opponent'; $('oppRating').textContent='—';
   setFlag('oppFlag','');
   $('discOpp').className='disc '+oppClass();
 }
@@ -705,8 +711,8 @@ async function fetchOpp(){
   var oppId = (MYCOLOR===WHITE)?MATCH.black_id:MATCH.white_id;
   if(!oppId) return;
   try{ var pr=(await sb.from('profiles').select('*').eq('id',oppId).single()).data;
-    var nm=(pr&&(pr.username||pr.name||pr.handle))||'Opponent';
-    $('oppName').textContent=nm; $('oppAv').textContent=initial(nm);
+    var nm=(pr&&(pr.username||pr.name||pr.handle))||'';
+    OPP_NAME=nm; $('oppName').toggleAttribute('data-raw',!!nm); $('oppName').textContent=nm||'Opponent'; $('oppAv').textContent=initial(nm);
     $('oppRating').textContent=(pr&&pr.rating!=null)?pr.rating:'—';
     setFlag('oppFlag',(pr&&(pr.country||pr.flag))||'');
   }catch(e){}
@@ -742,7 +748,7 @@ function buildBoard(){
 function syncFromMatch(){
   if(!MATCH) return;
   var bd=boardFromRow(MATCH);
-  G.board=bd; G.turnStart=cloneBoard(bd); G.prefix=[]; G.selected=null; G.dice=MATCH.dice; G.submitting=false;
+  G.board=bd; G.turnStart=cloneBoard(bd); G.prefix=[]; G.selected=null; G.dice=MATCH.dice; G.submitting=false; G.pend=false;
   if(isMyTurn() && G.dice){
     var hm={}; hm[WHITE]=!!MATCH.has_moved['1']; hm[BLACK]=!!MATCH.has_moved['-1'];
     G.seqs=generate(bd,MYCOLOR,G.dice,headLimitFor(hm,MYCOLOR,G.dice));
@@ -827,6 +833,10 @@ function renderHighlights(){
   });
 }
 var BASE_TITLE=document.title;
+/* Either die could be played but not both: the rules make you play the higher one. Returns that die (else 0), so the turn line can say why the other die doesn't glow. */
+function mustPlayHigher(){ if(G.maxLen!==1||G.prefix.length||!G.dice||G.dice[0]===G.dice[1]) return 0; var hi=Math.max(G.dice[0],G.dice[1]), lo=Math.min(G.dice[0],G.dice[1]);
+  if(G.seqs[0].moves[0].die!==hi) return 0;
+  return singleSubmoves(G.board,MYCOLOR,lo).some(function(s){ return !violatesPrime(applySub(G.board,MYCOLOR,s),MYCOLOR); })?hi:0; }
 function updatePill(){
   var pill=$('turnpill'), l=$('tlabel'), h=NB.held();
   if(isFinished()){ pill.classList.add('engine'); l.textContent='Game over'; }
@@ -838,7 +848,7 @@ function updatePill(){
     else if(!G.dice){ l.textContent='Your turn'; }
     else if(G.seqs.length===0||passing){ l.textContent='Your turn'; }
     else { var left=G.maxLen-G.prefix.length;
-      l.textContent=(G.selected===null?'Tap a glowing checker':'Tap where it goes')+' · '+left+' left'; }
+      var hd=mustPlayHigher(); l.textContent=G.pend?'Tap Done to end your turn':hd?'Only one die fits: play the '+hd:(G.selected===null?'Tap a glowing checker':'Tap where it goes')+' · '+left+' left'; }
   }
   /* a player on another tab sees it's their move in the tab's title */
   document.title=(isMyTurn() && document.visibilityState==='hidden')?'● Your move · Long Narde':BASE_TITLE;
@@ -870,6 +880,7 @@ function animateRoll(){ rolling=true; var no=++rollNo;
 function updateControls(){
   var dl=$('dicelayer'); if(dl) dl.style.display = (G.dice && MATCH && MATCH.status==='active')?'block':'none';
   var ub=$('undoBtn'); if(ub) ub.style.display = (isMyTurn() && G.dice && !G.submitting && !passing)?'flex':'none';
+  $('doneBtn').hidden=!(G.pend && isMyTurn() && !G.submitting);
   renderDice();
 }
 
@@ -895,8 +906,12 @@ function onTrayTap(){
 function doChain(chain,drop){
   for(var i=0;i<chain.length;i++){ G.board=applySub(G.board,MYCOLOR,chain[i]); G.prefix.push(chain[i]); }
   G.selected=null; render(); NB.fx.play(flights(MYCOLOR,chain),{drop:drop});
-  if(G.prefix.length>=G.maxLen || allOff(G.board,MYCOLOR)) submitTurn();
+  if(allOff(G.board,MYCOLOR)) submitTurn();
+  else if(G.prefix.length>=G.maxLen){ G.pend=true; render(); if(NB.fx.leftOver(G.dice,G.prefix.map(function(m){ return m.die; }))) NB.fx.noMoves($('board'),true,NB.fx.pace.partRead); }
 }
+/* every move of the roll is played: the turn waits for Done, so a mis-tap can still be undone.
+   If the clock is about to run out first, the played turn is sent by itself (tickClock). */
+function commitTurn(){ if(!G.pend || !isMyTurn() || G.submitting) return; NB.fx.noMoves($('board')); submitTurn(); }
 
 /* ===================== drag & drop ===================== */
 var drag=null;
@@ -936,8 +951,7 @@ document.addEventListener('pointercancel', function(){ if(drag&&drag.ghost) drag
 
 /* ===================== submit / undo / resign ===================== */
 async function submitTurn(){
-  if(G.submitting) return; G.submitting=true;
-  if(G.prefix.length && !allOff(G.board,MYCOLOR)) { if(NB.fx.leftOver(G.dice,G.prefix.map(function(m){ return m.die; }))){ NB.fx.noMoves($('board'),true,NB.fx.pace.partRead); restUntil=Date.now()+NB.fx.pace.partRead; } }
+  if(G.submitting) return; G.submitting=true; G.pend=false;
   updatePill(); updateControls();
   var b=G.board; // already has every chosen sub applied (or unchanged = pass)
   var payload={pts:b.pts.slice(), off:{'1':offN(b,WHITE), '-1':offN(b,BLACK)}};
@@ -953,7 +967,8 @@ async function submitTurn(){
   if(j.finished){ syncFromMatch(); showResult(MATCH); return; }
   syncFromMatch();
 }
-$('undoBtn').onclick=function(){ if(!isMyTurn() || G.submitting || !G.turnStart) return; var b=flights(MYCOLOR,G.prefix).reverse().map(function(f){ return {cls:f.cls,from:f.to,to:f.from}; }); G.board=cloneBoard(G.turnStart); G.prefix=[]; G.selected=null; render(); NB.fx.play(b,{gap:60}); };
+$('undoBtn').onclick=function(){ if(!isMyTurn() || G.submitting || !G.turnStart) return; G.pend=false; NB.fx.noMoves($('board')); var b=flights(MYCOLOR,G.prefix).reverse().map(function(f){ return {cls:f.cls,from:f.to,to:f.from}; }); G.board=cloneBoard(G.turnStart); G.prefix=[]; G.selected=null; render(); NB.fx.play(b,{gap:60}); };
+$('doneBtn').onclick=commitTurn;
 $('trayMe').addEventListener('click', onTrayTap);
 function haveMoved(){ return !!(MATCH && MATCH.has_moved && MATCH.has_moved[String(MYCOLOR)]); }
 function concedeText(){ if(!haveMoved()) return ['Leave this game?','You haven’t moved yet, so it won’t count.','Leave'];
@@ -987,11 +1002,11 @@ function showResult(row){
   txt = why + txt;
   txt += row.is_rated ? '' : ' Friend game, not rated.';
   $('winText').textContent=txt;
-  document.querySelector('#overlay .emblem').className='emblem '+myClass(); if(iWon) NB.fx.win();
+  document.querySelector('#overlay .emblem').className='emblem '+myClass(); if(iWon) NB.fx.win(); else NB.fx.lose();
   $('rLabel').textContent = iWon ? 'GAME WON' : 'GAME LOST';
   var am=$('rAvaMe'), ao=$('rAvaOpp');
   am.className='rava '+myClass()+(iWon?' win':''); am.textContent=initial(MY_NAME); am.style.opacity=iWon?'1':'.6';
-  ao.className='rava '+oppClass()+(iWon?'':' win'); ao.textContent=initial($('oppName').textContent); ao.style.opacity=iWon?'.6':'1';
+  ao.className='rava '+oppClass()+(iWon?'':' win'); ao.textContent=initial(OPP_NAME); ao.style.opacity=iWon?'.6':'1';
   $('overlay').classList.add('show');
   // for a ranked game the server just changed our rating — refresh our strip
   if(row.is_rated){ sb.from('profiles').select('rating').eq('id',ME.id).single().then(function(p){
@@ -1007,7 +1022,7 @@ function showCalledOff(row){
   $('winText').textContent = txt+' No rating change.'; document.querySelector('#overlay .emblem').className='emblem '+myClass();
   $('rLabel').textContent='NO RESULT';
   var am=$('rAvaMe'), ao=$('rAvaOpp'); am.className='rava '+myClass(); am.textContent=initial(MY_NAME); am.style.opacity='1';
-  ao.className='rava '+oppClass(); ao.textContent=initial($('oppName').textContent); ao.style.opacity='1';
+  ao.className='rava '+oppClass(); ao.textContent=initial(OPP_NAME); ao.style.opacity='1';
   $('overlay').classList.add('show');
 }
 $('resHome').onclick=function(){ $('overlay').classList.remove('show'); if(chan){ sb.removeChannel(chan); chan=null; } MATCH=null; toHome(); };
