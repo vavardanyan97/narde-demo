@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<script src="i18n.js?v=4"></script>
+<script src="app.js?v=1"></script>
+<script src="i18n.js?v=5"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>Narde — Home</title>
 <meta name="description" content="Long Narde and backgammon. Play the computer or a friend, free, in your language.">
@@ -115,7 +116,7 @@
     <div class="sl">Play people</div>
     <div class="people">
       <a class="pt2" id="rankedTile" href="online.html?go=quick"><span class="ic g" data-i="globe"></span><div><div class="n">Ranked game</div><div class="d" id="rankedD">by rating</div></div></a>
-      <a class="pt2" id="friendTile" href="online.html?go=friend"><span class="ic" data-i="friend"></span><div><div class="n">With a friend</div><div class="d" id="friendD">send a code</div></div></a>
+      <a class="pt2" id="friendTile" href="online.html?go=friend"><span class="ic" data-i="friend"></span><div><div class="n">With a friend</div><div class="d" id="friendD">send a link</div></div></a>
     </div>
   </div>
 
@@ -148,10 +149,8 @@ function draw(){
   var lv=[['easy','E','Easy','beginner'],['medium','M','Medium','solid'],['hard','H','Hard','expert']];
   $('qp').innerHTML=lv.map(function(l){ return '<a class="qt" href="'+page+'?lvl='+l[0]+'&to=1"><span class="face '+l[1].toLowerCase()+'" data-raw>'+L10N.t(l[2]).charAt(0)+'</span><span class="n">'+l[2]+'</span><span class="d">'+l[3]+'</span></a>'; }).join('');
   $('moreLink').href='play.html?game='+GAME;
-  // people: Long Narde only for now
-  $('peopleBox').classList.toggle('hidden',GAME==='bg');
-  ['rankedTile','friendTile'].forEach(function(id){ $(id).href=SIGNED?(id==='rankedTile'?'online.html?go=quick':'online.html?go=friend'):'auth.html?mode=signin'; });
-  $('rankedD').textContent=SIGNED?'rated · 12 s a move':'sign in first'; $('friendD').textContent=SIGNED?'send a code':'sign in first';
+  $('rankedTile').href=SIGNED?'online.html?go=quick&game='+GAME:'auth.html?mode=signin'; $('friendTile').href='online.html?go=friend&game='+GAME;
+  $('rankedD').textContent=SIGNED?'rated · 12 s a move':'sign in first'; $('friendD').textContent='send a link';
   // learning, for people who haven't played yet
   var done=UI.learnDone(GAME), mine=GAMES.filter(function(g){ return (g.game_type==='backgammon')===(GAME==='bg'); });
   var total=UI.LESSONS[GAME], showLearn=done<total && (done>0 || (!mine.length && !UI.saved(GAME) && !ls(GAME==='bg'?'bg_last_game':'narde_last_game',null)));
@@ -169,7 +168,7 @@ function draw(){
     $('streakS').textContent=ds.today?'Done for today. See you tomorrow':'Play a game or solve the position to keep it'; if(ds.today) sc.removeAttribute('href'); else sc.href='learn.html?daily=1';
     $('week').innerHTML=ds.week.map(function(w,i){ return '<span class="'+(w.on?'on':'')+(i===6?' now':'')+'"><i>'+(w.on?'✓':'')+'</i>'+esc(DAYS.weekday(w.day,L10N.lang))+'</span>'; }).join(''); }
   // rating for the chosen game
-  if(SIGNED){ $('rateV').textContent=RATE.narde!=null?RATE.narde:'—'; $('rateL').textContent='narde rating'; $('rateChip').classList.toggle('hidden',GAME==='bg'); }
+  if(SIGNED){ var rt=GAME==='bg'?RATE.bg:RATE.narde; $('rateV').textContent=rt!=null?rt:'—'; $('rateL').textContent=GAME==='bg'?'rating':'narde rating'; $('rateChip').classList.remove('hidden'); }
   // recent games
   var rows=mine.slice(0,3); $('recentBox').classList.toggle('hidden',!rows.length);
   $('recent').innerHTML=rows.map(function(g,i){ var w=g.result==='win', d=g.rating_delta?(g.rating_delta>0?'+'+g.rating_delta:g.rating_delta):'';
@@ -191,9 +190,9 @@ async function showLive(uid){ try{ var r=await sb.from('matches').select('id,whi
     .or('white_id.eq.'+uid+',black_id.eq.'+uid).order('created_at',{ascending:false}).limit(1);
   var m=r&&r.data&&r.data[0], c=document.getElementById('liveCard'); if(!c) return; c.classList.toggle('hidden',!m); if(m) document.getElementById('liveSub').textContent=liveText(m,uid); }catch(e){} }
 async function init(){
-  var session=null; try{ var s=sb?await sb.auth.getSession():null; session=s&&s.data&&s.data.session; }catch(e){}
+  var session=null, anon=null; try{ var s=sb?await sb.auth.getSession():null; anon=s&&s.data&&s.data.session; session=account(anon); }catch(e){}
   if(!session && !isGuest){ location.replace('auth.html'); return; }
-  if(!session){ $('signinBtn').classList.remove('hidden'); draw(); return; }
+  if(!session){ $('signinBtn').classList.remove('hidden'); draw(); if(anon) showLive(anon.user.id); return; }
   SIGNED=true; var uid=session.user.id, av=$('avatar'); av.classList.remove('hidden'); $('rateChip').classList.remove('hidden');
   showLive(uid); DAYS.sync(sb).then(function(more){ if(more) draw(); });
   try{ var p=await sb.from('profiles').select('username,rating').eq('id',uid).single(); var prof=p.data||{};

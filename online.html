@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<script src="i18n.js?v=4"></script>
+<script src="app.js?v=1"></script>
+<script src="i18n.js?v=5"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Long Narde — Play Online</title>
 <meta name="description" content="Your friend invites you to a game of Long Narde. Tap to join.">
@@ -43,6 +44,13 @@
   .tbtitle .sc{font-size:15px;font-weight:800}
 
   .strip{display:flex;align-items:center;gap:12px;padding:6px 0}
+  .barchk{width:20px;height:20px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px}
+  .barchk.w{background:radial-gradient(circle at 38% 30%,#f5edda,#d7c8a6 82%);border:1px solid #bfaf86;color:#2a251d}
+  .barchk.b{background:radial-gradient(circle at 38% 30%,#45474e,#1b1c20 84%);border:1px solid #0e0f13;color:#ece8df}
+  .barchk.glow{box-shadow:0 0 0 2px rgba(70,172,121,.9),0 0 12px rgba(70,172,121,.5)}
+  .barchk.sel{box-shadow:0 0 0 2.5px #46ac79,0 6px 12px rgba(0,0,0,.55)}
+  .namein{width:100%;height:52px;border-radius:14px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit;font-size:16px;font-weight:600;text-align:center;margin-bottom:12px;padding:0 14px}
+  .namein:focus{outline:2px solid var(--accent);outline-offset:1px}
   .stripmid{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
   .striptop{display:flex;align-items:center;gap:7px}
   .stripbot{display:flex;align-items:center;gap:8px}
@@ -226,7 +234,7 @@
     border-radius:10px;font-size:14px;z-index:120;opacity:0;transition:.2s;pointer-events:none}
   .toast.show{opacity:1}
 </style>
-<link rel="stylesheet" href="board.css?v=7">
+<link rel="stylesheet" href="board.css?v=8">
 <script src="track.js?v=1"></script>
 </head>
 <body>
@@ -236,20 +244,35 @@
   <div id="authGate" class="hide">
     <div class="topbar">
       <a class="icbtn" href="home.html" aria-label="Back">‹</a>
-      <div class="tbtitle"><div class="ov">Play online</div><div class="sc">Long Narde</div></div>
+      <div class="tbtitle"><div class="ov" id="gateOv">Play online</div><div class="sc gname">Long Narde</div></div>
       <span class="icbtn" style="visibility:hidden" aria-hidden="true"></span>
     </div>
     <div class="card center">
       <div class="muted" style="margin-bottom:14px">Sign in to play people online.</div>
-      <a class="btn primary" href="auth.html">Sign in</a>
+      <a class="btn primary" href="auth.html?mode=signin">Sign in</a>
     </div>
+  </div>
+
+  <!-- ===================== A FRIEND GAME WITHOUT AN ACCOUNT ===================== -->
+  <div id="guestGate" class="hide">
+    <div class="topbar">
+      <a class="icbtn" href="home.html" aria-label="Back">‹</a>
+      <div class="tbtitle"><div class="ov">Friend game</div><div class="sc gname">Long Narde</div></div>
+      <span class="icbtn" style="visibility:hidden" aria-hidden="true"></span>
+    </div>
+    <form class="card center" id="guestForm">
+      <div style="font-weight:800;font-size:19px" id="guestT">Play with a friend</div>
+      <div class="muted" style="margin:8px 0 16px" id="guestS">No account needed.</div>
+      <input id="guestName" class="namein" maxlength="20" autocomplete="nickname" placeholder="Your name" aria-label="Your name" />
+      <button class="btn primary" type="submit" id="guestGo">Play</button>
+    </form>
   </div>
 
   <!-- ===================== WAITING ===================== -->
   <div id="waiting" class="hide">
     <div class="topbar">
       <span class="icbtn" id="waitBack" aria-label="Back">‹</span>
-      <div class="tbtitle"><div class="ov" id="waitOv">Waiting</div><div class="sc">Long Narde</div></div>
+      <div class="tbtitle"><div class="ov" id="waitOv">Waiting</div><div class="sc gname">Long Narde</div></div>
       <span class="icbtn" style="visibility:hidden" aria-hidden="true"></span>
     </div>
 
@@ -268,9 +291,9 @@
     <!-- friend invite (Play a friend) -->
     <div id="inviteWrap" class="hide card center">
       <div style="font-weight:800;font-size:17px">Invite a friend</div>
-      <div class="muted" style="margin-top:10px">Send this code or link. It works for 24 hours.</div>
+      <div class="muted" style="margin-top:10px">Send the link. Your friend can play without an account.</div>
       <div class="codebox" id="inviteCode" data-raw>——————</div>
-      <button class="wbtn primary" id="copyLink">Copy invite link</button>
+      <button class="wbtn primary" id="copyLink">Send the link</button>
       <div class="muted" style="margin-top:14px" id="waitLine">Waiting for your friend…</div>
       <div style="margin-top:16px"><button class="wbtn" id="cancelWait">Cancel</button></div>
     </div>
@@ -280,7 +303,7 @@
   <div id="game" class="hide">
     <div class="topbar">
       <span class="icbtn" id="gameBack" aria-label="Back">‹</span>
-      <div class="tbtitle"><div class="ov" id="matchlbl">Match</div><div class="sc">Long Narde</div></div>
+      <div class="tbtitle"><div class="ov" id="matchlbl">Match</div><div class="sc gname">Long Narde</div></div>
       <button class="icbtn nbmore" id="menuBtn" aria-label="Game menu">⋯</button>
     </div>
 
@@ -300,13 +323,13 @@
       <div class="field">
         <div class="half">
           <div class="quad" id="topLeft"></div>
-          <div class="bar top"></div>
+          <div class="bar top" id="barTop"></div>
           <div class="quad" id="topRight"></div>
         </div>
         <div class="midband"></div>
         <div class="half">
           <div class="quad" id="botLeft"></div>
-          <div class="bar bot"></div>
+          <div class="bar bot" id="barBot"></div>
           <div class="quad" id="botRight"></div>
         </div>
         <div class="dicelayer" id="dicelayer"><div class="dicebox" id="dicebox"></div></div>
@@ -344,6 +367,7 @@
       <div class="rava b" id="rAvaOpp">?</div>
     </div>
     <div class="rbtns">
+      <button class="btn primary hide" id="againBtn">Play again</button>
       <button class="btn primary" id="resHome">Back to home</button>
       <a class="btn ghost" href="profile.html">View profile</a>
     </div>
@@ -354,6 +378,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+<script src="bg_engine.js?v=3"></script>
 <script src="board.js?v=5"></script>
 <script src="sound.js?v=2"></script>
 <script src="days.js?v=1"></script>
@@ -366,6 +391,10 @@ var SB_KEY="sb_publishable_WAmKFRa_cGn-Jl-5dHed5w_b_7ll990";
 var sb = window.supabase.createClient(SB_URL, SB_KEY);
 var FN = SB_URL + "/functions/v1/game";
 
+/* ===================== the two games ===================== */
+/* Both are kept as {pts, off, bar}: pts > 0 is White, bar holds hit checkers. Each side counts its
+   own points 24 → 1; 25 is the bar and 0 is off. Backgammon moves come from bg_engine.js. */
+var GT='narde'; function isBg(){ return GT==='backgammon'; }
 /* ===================== rules engine (identical to server) ===================== */
 var WHITE=1, BLACK=-1, HEAD=24;
 function physIndex(pl,rel){ return pl===WHITE?rel-1:((rel-1+12)%24); }
@@ -401,18 +430,33 @@ function generate(bd,pl,dice,headLimit){ var doubles=dice[0]===dice[1],pool=doub
   return legal; }
 function headLimitFor(hm,pl,dice){ if(!hm[pl]&&dice[0]===dice[1]&&(dice[0]===3||dice[0]===4||dice[0]===6)) return 2; return 1; }
 
+/* ---------- backgammon on the same board ---------- */
+var N_phys=physIndex, N_toRel=toRel, N_mkBoard=mkBoard, N_apply=applySub, N_generate=generate;
+physIndex=function(pl,rel){ return isBg()?(rel===25?'bar':pl===WHITE?rel-1:24-rel):N_phys(pl,rel); };
+toRel=function(pl,phys){ return isBg()?(phys==='bar'?25:pl===WHITE?phys+1:24-phys):N_toRel(pl,phys); };
+cloneBoard=function(bd){ var b=N_mkBoard(bd.pts,offN(bd,WHITE),offN(bd,BLACK)); b.bar={}; b.bar[WHITE]=barN(bd,WHITE); b.bar[BLACK]=barN(bd,BLACK); return b; };
+owner=function(bd,p){ if(p==='bar') return MYCOLOR&&barN(bd,MYCOLOR)?MYCOLOR:0; var v=bd.pts[p]; return v>0?WHITE:v<0?BLACK:0; };
+function barN(bd,pl){ return bd.bar?(bd.bar[pl]||0):0; }
+function fromBg(c){ var b=N_mkBoard(new Array(24).fill(0),0,0); b.bar={}; [WHITE,BLACK].forEach(function(pl){ var a=c[pl===WHITE?0:1], n=0; for(var i=0;i<24;i++){ b.pts[pl===WHITE?i:23-i]+=pl*a[i]; n+=a[i]; } b.bar[pl]=a[24]; b.off[pl]=15-n-a[24]; }); return b; }
+function toBg(bd){ return { c:[WHITE,BLACK].map(function(pl){ var a=[]; for(var i=0;i<24;i++) a.push(Math.max(0,bd.pts[pl===WHITE?i:23-i]*pl)); a.push(barN(bd,pl)); return a; }) }; }
+applySub=function(bd,pl,s){ if(!isBg()) return N_apply(bd,pl,s); var b=cloneBoard(bd); if(s.fromRel===25) b.bar[pl]--; else b.pts[physIndex(pl,s.fromRel)]-=pl;
+  if(!s.toRel) b.off[pl]++; else { var p=physIndex(pl,s.toRel); if(b.pts[p]*pl<0){ b.pts[p]=0; b.bar[-pl]++; } b.pts[p]+=pl; } return b; };
+/* every order of every legal turn, so each checker that can move glows */
+generate=function(bd,pl,dice,hl){ if(!isBg()) return N_generate(bd,pl,dice,hl); return BG.turns(toBg(bd),pl===WHITE?0:1,dice[0],dice[1]).map(function(t){ return { moves:t.moves.map(function(m){ return { fromRel:m.from+1, toRel:m.to+1, die:m.die, kind:m.to<0?'off':'move', hit:!!m.hit }; }) }; }); };
+
 /* ===================== helpers ===================== */
 var $=function(id){return document.getElementById(id);};
-function show(id){ ['authGate','waiting','game'].forEach(function(x){ $(x).classList.toggle('hide', x!==id); }); }
+function show(id){ ['authGate','guestGate','waiting','game'].forEach(function(x){ $(x).classList.toggle('hide', x!==id); }); }
 function toHome(){ location.href='home.html'; }
 var toastT=null; function toast(m){ var t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(function(){t.classList.remove('show');},2600); }
 /* the server's own error words, said plainly */
 var PLAIN={ 'not signed in':'Sign in to play online', 'game not found':'That code is wrong or has expired', "that's your own game":'That’s your own invite code',
   'your friend is already in another game':'Your friend is in another game right now', 'match not active':'This game has ended', 'not your match':'This isn’t your game',
   'not your turn':'Wait for your turn', 'no board submitted':'That move didn’t go through. Try again', 'illegal move':'That move didn’t go through. Try again',
-  'the game changed, please try again':'The game changed. Try again' };
-function plain(e){ return PLAIN[e]||'Something went wrong. Try again'; }
-function boardFromRow(row){ var o=row.board.off; return {pts:row.board.pts.slice(), off:{1:(o['1']!=null?o['1']:o[1]), '-1':(o['-1']!=null?o['-1']:o[-1])}}; }
+  'the game changed, please try again':'The game changed. Try again', 'ranked needs an account':'Sign in to play online' };
+function plain(e){ if(!PLAIN[e]&&window.reportError_) reportError_('Game server: '+e,'online.html call'); return PLAIN[e]||'Something went wrong. Try again'; }
+function setGame(t){ GT=t==='backgammon'||t==='bg'?'backgammon':'narde'; document.querySelectorAll('.gname').forEach(function(e){ e.textContent=isBg()?'Backgammon':'Long Narde'; }); }
+function boardFromRow(row){ if(row.board.c) return fromBg(row.board.c); var o=row.board.off; return {pts:row.board.pts.slice(), off:{1:(o['1']!=null?o['1']:o[1]), '-1':(o['-1']!=null?o['-1']:o[-1])}}; }
 function offN(bd,pl){ return bd.off[pl]!=null?bd.off[pl]:bd.off[String(pl)]; }
 function initial(n){ n=(n||'').trim(); return n?n.charAt(0).toUpperCase():'?'; }
 async function call(action,extra,opts){ var s=(await sb.auth.getSession()).data.session; if(!s){ toast('Sign in to play online'); return null; }
@@ -430,7 +474,8 @@ function serverNow(){ return Date.now()+SKEW; }
 
 /* ===================== state ===================== */
 var ME=null, MATCH=null, MYCOLOR=0, OPP=0, chan=null, qchan=null;
-var MY_NAME='you', MY_RATING=1200, MY_COUNTRY='';
+var NARDE_RATING=1500; async function bgRating(id){ try{ var r=await sb.from('game_ratings').select('rating').eq('user_id',id).eq('game_type','backgammon').maybeSingle(); return r&&r.data&&r.data.rating!=null?r.data.rating:1500; }catch(e){ return 1500; } }
+var MY_NAME='you', MY_RATING=1500, MY_COUNTRY='';
 /* per-turn move-building state (mirrors game.html's G) */
 var G={board:null,turnStart:null,dice:null,seqs:[],maxLen:0,prefix:[],selected:null,submitting:false,_destMap:{}};
 var cellEls={};
@@ -445,13 +490,26 @@ function isFinished(){ return !!(MATCH && MATCH.status!=='active' && MATCH.statu
 /* ===================== auth / boot ===================== */
 async function boot(){
   var sess=(await sb.auth.getSession()).data.session;
-  var u=sess&&sess.user;
-  if(!u){ show('authGate'); return; }
+  var u=sess&&sess.user, q0=new URLSearchParams(location.search); setGame(q0.get('game'));
+  // a friend game needs no account; ranked games do
+  if(!u||(u.is_anonymous&&q0.get('go')==='quick')){ if(q0.get('go')==='friend'||q0.get('join')) askName(q0.get('join')); else show('authGate'); return; }
+  startAs(sess,u); }
+/* One tap makes a guest: a name if they like, no email and no password. */
+function askName(code){ $('guestT').textContent=code?'Your friend is waiting':'Play with a friend'; var n=''; try{ n=localStorage.getItem('guest_name')||''; }catch(e){} $('guestName').value=n; show('guestGate'); if(!n&&!code) $('guestName').focus(); }
+$('guestForm').onsubmit=async function(ev){ ev.preventDefault(); var b=$('guestGo'), n=$('guestName').value.replace(/\s+/g,' ').trim().slice(0,20); if(b.disabled) return; b.disabled=true;
+  try{ localStorage.setItem('guest_name',n); localStorage.setItem('narde_guest','1'); }catch(e){}
+  var r=null; try{ r=await sb.auth.signInAnonymously(n?{options:{data:{username:n}}}:undefined); }catch(e){}
+  b.disabled=false; if(!r||r.error||!r.data||!r.data.session){ toast(navigator.onLine===false?'No connection. Try again':r&&r.error&&r.error.status===429?'Too many tries. Wait a minute and try again':'Something went wrong. Try again'); if(r&&r.error&&/disabled/i.test(r.error.message||'')) show('authGate'); return; }
+  startAs(r.data.session,r.data.session.user); };
+var IS_GUEST=false;
+async function startAs(sess,u){
+  IS_GUEST=!!u.is_anonymous;
   ME=u;
   try{ sb.realtime.setAuth(sess.access_token); }catch(e){}   // authenticate realtime so RLS delivers our match updates
   var pr=(await sb.from('profiles').select('*').eq('id',u.id).single()).data;
   MY_NAME=(pr&&(pr.username||pr.name||pr.handle))||u.email||'you';
-  MY_RATING=(pr&&pr.rating!=null)?pr.rating:1200;
+  NARDE_RATING=(pr&&pr.rating!=null)?pr.rating:1500; MY_RATING=NARDE_RATING; if(isBg()) MY_RATING=await bgRating(u.id);
+  if(IS_GUEST&&!(pr&&pr.username)) MY_NAME=L10N.t('Guest');
   MY_COUNTRY=(pr&&(pr.country||pr.flag))||'';
   // Home is the lobby — this page only ever runs an action or resumes a game.
   var params=new URLSearchParams(location.search);
@@ -484,13 +542,14 @@ function stopSearchUI(){ clearInterval(searchTimer); searchTimer=null; $('search
 async function startFriend(){
   show('waiting'); $('waitOv').textContent='Friend game';
   $('searchWrap').classList.add('hide'); $('inviteWrap').classList.remove('hide'); $('inviteCode').textContent='——————';
-  var j=await call('create_invite'); if(!j){ homeSoon(); return; }
+  var j=await call('create_invite',{game:GT}); if(!j){ homeSoon(); return; }
   if(j.resumed){ enterMatch(j.match); return; }
   MATCH=j.match; MYCOLOR=(j.match.white_id===ME.id)?WHITE:BLACK; OPP=-MYCOLOR;
   $('inviteCode').textContent=j.code; if(window.TR) TR.wait('invite');
   subscribeMatch(j.match.id, true);
 }
-$('copyLink').onclick=function(){ var url=location.origin+location.pathname+'?join='+$('inviteCode').textContent;
+$('copyLink').onclick=function(){ var url=location.origin+'/online.html?join='+$('inviteCode').textContent+(isBg()?'&game=bg':'');
+  if(navigator.share&&matchMedia('(pointer:coarse)').matches){ navigator.share({ text:L10N.t(isBg()?'Backgammon':'Long Narde')+': '+L10N.t('Play with me'), url:url }).catch(function(){}); return; }
   if(navigator.clipboard){ navigator.clipboard.writeText(url).then(function(){toast('Link copied');},function(){toast(url);}); }
   else toast(url); };
 async function doJoin(code){ code=(code||'').trim().toUpperCase(); if(code.length<4){ toast('Enter your friend’s code'); homeSoon(); return; }
@@ -501,7 +560,7 @@ async function startQuick(){
   show('waiting'); $('waitOv').textContent='Ranked game';
   $('inviteWrap').classList.add('hide'); $('searchWrap').classList.remove('hide');
   startSearchUI(); if(window.TR) TR.wait('search');
-  var j=await call('quick_join'); if(!j){ stopSearchUI(); homeSoon(); return; }
+  var j=await call('quick_join',{game:GT}); if(!j){ stopSearchUI(); homeSoon(); return; }
   if(j.matched){ stopSearchUI(); found(j.match); }
   else { subscribeQueue(); startQueueBeat(); }
 }
@@ -511,7 +570,7 @@ async function startQuick(){
 var queueBeat=null;
 function startQueueBeat(){ stopQueueBeat(); queueBeat=setInterval(async function(){
   if(MATCH && MATCH.status==='active'){ stopQueueBeat(); return; }
-  var j=await call('quick_join',null,{quiet:true}); if(j && j.matched){ stopQueueBeat(); stopSearchUI(); found(j.match); } },15000); }
+  var j=await call('quick_join',{game:GT},{quiet:true}); if(j && j.matched){ stopQueueBeat(); stopSearchUI(); found(j.match); } },15000); }
 function found(m){ toast('Opponent found'); enterMatch(m); }
 function stopQueueBeat(){ if(queueBeat){ clearInterval(queueBeat); queueBeat=null; } }
 function cancelWaiting(){ if(window.TR) TR.waited('quit'); stopSearchUI(); stopQueueBeat();
@@ -574,12 +633,12 @@ function subscribeQueue(){ if(qchan) sb.removeChannel(qchan);
 var RATING0=0;
 function enterMatch(row){
   stopSearchUI(); RATING0=MY_RATING; if(window.TR) TR.waited('found');
-  MATCH=row; MYCOLOR=(row.white_id===ME.id)?WHITE:BLACK; OPP=-MYCOLOR;
+  setGame(row.game_type); MATCH=row; MYCOLOR=(row.white_id===ME.id)?WHITE:BLACK; OPP=-MYCOLOR; askedAgain=false;
   loadLast(row); passing=0; restUntil=0; lastRollKey='';   // let the first roll of this match animate
   if(qchan){ sb.removeChannel(qchan); qchan=null; }
   $('overlay').classList.remove('show');
   buildBoard();
-  setupStrips();
+  setupStrips(); if(!IS_GUEST&&isBg()) bgRating(ME.id).then(function(v){ MY_RATING=RATING0=v; $('meGameRating').textContent=v; });
   G={board:null,turnStart:null,dice:null,seqs:[],maxLen:0,prefix:[],selected:null,submitting:false,_destMap:{}};
   show('game');
   $('dcBanner').classList.add('hide');
@@ -650,6 +709,8 @@ function sameOrOlderMatch(cur,row){
 /* The server sends the new position, not the moves. In Long Narde checkers only go
    forward and are never hit, so pairing the points the opponent left with the points
    they reached, back to front, gives a move that ends in the same place. */
+/* The server says which steps were played (row.board.last); for a row without them they are worked out. */
+function stepsOf(row,prev){ var l=row&&row.board&&row.board.last; if(l&&l.p===OPP) return (l.m||[]).map(function(s){ return { fromRel:s.f, toRel:s.t, die:s.die, kind:s.k, hit:!!s.h }; }); return isBg()||!prev?[]:oppMoves(prev,boardFromRow(row)); }
 function oppMoves(prev,next){ var from=[], to=[], out=[];
   for(var r=24;r>=1;r--){ var p=physIndex(OPP,r), d=Math.max(0,next.pts[p]*OPP)-Math.max(0,prev.pts[p]*OPP); while(d<0){ from.push(r); d++; } while(d>0){ to.push(r); d--; } }
   for(var k=offN(next,OPP)-offN(prev,OPP);k>0;k--) to.push(0);
@@ -661,8 +722,8 @@ var LASTOPP=[], LASTWAIT=false;   // LASTWAIT: their checkers are still on the w
 function keepLast(row,mv){ LASTOPP=mv; try{ localStorage.setItem('nd_last',JSON.stringify({id:row.id,n:row.roll_nonce||0,mv:mv})); }catch(e){} }
 function loadLast(row){ LASTOPP=[]; LASTWAIT=false; try{ var s=JSON.parse(localStorage.getItem('nd_last')||'null'); if(s&&s.id===row.id&&s.n===(row.roll_nonce||0)) LASTOPP=s.mv||[]; }catch(e){} }
 function showLast(){ NB.fx.last($('board'), (isMyTurn() && !G.prefix.length && !LASTWAIT) ? {moves:flights(OPP,LASTOPP), key:MATCH.id+':'+(MATCH.roll_nonce||0)} : null); }
-function flights(color,moves){ var mine=color===MYCOLOR; return moves.map(function(s){ return { cls:color===WHITE?'w':'b', from:cellEls[physIndex(color,s.fromRel)].el,
-  to:s.kind==='off'?$(mine?'trayMe':'trayOpp'):cellEls[physIndex(color,s.toRel)].el }; }); }
+function flights(color,moves){ var mine=color===MYCOLOR; return moves.map(function(s){ return { cls:color===WHITE?'w':'b', from:s.fromRel===25?$(mine?'barBot':'barTop'):cellEls[physIndex(color,s.fromRel)].el,
+  to:s.kind==='off'?$(mine?'trayMe':'trayOpp'):cellEls[physIndex(color,s.toRel)].el, hitBar:s.hit?$(mine?'barTop':'barBot'):null }; }); }
 /* Rolls nobody could play. The server passes them by itself and sends them with the board
    ({player, dice}), and the next clock starts after both players have seen them. A server
    that doesn't send them yet still shows it: the same side moves twice in a row. */
@@ -689,8 +750,9 @@ function oppLeft(prev,next,dice){ if(!dice||offN(prev,OPP)!==offN(next,OPP)) ret
   var a=dice[0], b=dice[1], rest=(a===b?4*a:a+b)-used; if(used<=0||rest<=0) return null;   // else the dice they did play
   return a===b?Array.from({length:Math.round(used/a)},function(){ return a; }):(rest===a?[b]:rest===b?[a]:null); }
 function onMatchUpdate(row){
+  if(isFinished()&&MATCH.id===row.id){ if(row.next_match||row.rematch_by!==MATCH.rematch_by) onRematch(row); return; }
   if(sameOrOlderMatch(MATCH,row)){ if((row.roll_nonce||0)===(MATCH.roll_nonce||0)) MATCH=row; return; }
-  var before=MATCH&&MATCH.id===row.id&&MATCH.board?boardFromRow(MATCH):null, mv=before&&row.board?oppMoves(before,boardFromRow(row)):[];
+  var before=MATCH&&MATCH.id===row.id&&MATCH.board?boardFromRow(MATCH):null, mv=before&&row.board&&(row.roll_nonce||0)!==(MATCH.roll_nonce||0)?stepsOf(row,before):[];
   if(before && MATCH.turn===OPP && row.turn===MYCOLOR) keepLast(row,mv);
   // their checkers first, then the lit points and your dice
   var passes=passesIn(MATCH,row), was=MATCH;
@@ -701,7 +763,7 @@ function onMatchUpdate(row){
   var ms=mv.length?NB.fx.play(flights(OPP,mv),{slow:true}):0, go=rollLater; rollLater=null;
   if(passes.length) showPasses(passes,row,Math.max(ms,restUntil-Date.now()),function(){ render(); if(go) go(); });
   else { // the opponent could play only part of their roll: their dice and "No moves" lie there while their checkers move
-    var left=before&&was.turn===OPP&&ms&&go?oppLeft(before,boardFromRow(row),was.dice):null, wait=Math.max(rest,Math.min(1400,ms*.8),left?900:0);
+    var left=before&&was.turn===OPP&&ms&&go?(row.board.last?NB.fx.leftOver(was.dice,mv.map(function(m){ return m.die; }))&&mv.map(function(m){ return m.die; }):oppLeft(before,boardFromRow(row),was.dice)):null, wait=Math.max(rest,Math.min(1400,ms*.8),left?900:0);
     if(left){ putDice(was.dice,false,left); NB.fx.noMoves($('board'),false,wait); }
     if(go) setTimeout(go,wait); }
   if(LASTWAIT) setTimeout(function(){ if(MATCH!==row && MATCH && MATCH.roll_nonce!==row.roll_nonce) return; LASTWAIT=false; showLast(); },ms);
@@ -715,7 +777,7 @@ function setupStrips(){
   $('matchlbl').textContent = MATCH.is_rated ? 'Ranked game' : 'Friend game';
   // me (bottom strip)
   $('meGameAv').className='av '+myClass(); $('meGameAv').textContent=initial(MY_NAME);
-  $('meGameName').setAttribute('data-raw',''); $('meGameName').textContent=MY_NAME; $('meGameRating').textContent=MY_RATING;
+  $('meGameName').setAttribute('data-raw',''); $('meGameName').textContent=MY_NAME; $('meGameRating').textContent=!IS_GUEST?MY_RATING:MY_NAME===L10N.t('Guest')?'':'Guest';
   setFlag('meFlag', MY_COUNTRY);
   $('discMe').className='disc '+myClass();
   // opponent (top strip) — filled in by fetchOpp()
@@ -730,8 +792,8 @@ async function fetchOpp(){
   if(!oppId) return;
   try{ var pr=(await sb.from('profiles').select('*').eq('id',oppId).single()).data;
     var nm=(pr&&(pr.username||pr.name||pr.handle))||'';
-    OPP_NAME=nm; $('oppName').toggleAttribute('data-raw',!!nm); $('oppName').textContent=nm||'Opponent'; $('oppAv').textContent=initial(nm);
-    $('oppRating').textContent=(pr&&pr.rating!=null)?pr.rating:'—';
+    OPP_NAME=nm; $('oppName').toggleAttribute('data-raw',!!nm); $('oppName').textContent=nm||(pr&&pr.is_guest?'Guest':'Opponent'); $('oppAv').textContent=initial(nm||(pr&&pr.is_guest?L10N.t('Guest'):''));
+    $('oppRating').textContent=pr&&pr.is_guest?(nm?'Guest':''):isBg()?await bgRating(oppId):(pr&&pr.rating!=null)?pr.rating:'—';
     setFlag('oppFlag',(pr&&(pr.country||pr.flag))||'');
   }catch(e){}
 }
@@ -760,7 +822,9 @@ function buildBoard(){
   build($('topRight'), topOrder.slice(6), 6, true);
   build($('botLeft'), botOrder.slice(0,6), 0, false);
   build($('botRight'), botOrder.slice(6), 6, false);
+  cellEls.bar={el:$('barBot'), top:false}; $('barBot').innerHTML=''; $('barTop').innerHTML='';
 }
+$('barBot').addEventListener('pointerdown',function(ev){ if(isBg()) onPointerDown('bar',ev); });
 
 /* ===================== sync server state -> local turn state ===================== */
 function syncFromMatch(){
@@ -808,6 +872,9 @@ function render(){
       }
     }
   }
+  // hit checkers wait on the bar: theirs at the top, yours at the bottom
+  if(isBg()) [[$('barTop'),OPP],[$('barBot'),MYCOLOR]].forEach(function(x){ x[0].innerHTML=''; var n=barN(bd,x[1]), me=x[1]===MYCOLOR; for(var k=0;k<Math.min(n,4);k++){ var d=document.createElement('div');
+    d.className='barchk '+(x[1]===WHITE?'w':'b')+(me&&k===0&&srcRels[25]?' glow':'')+(me&&k===0&&G.selected===25?' sel':''); if(k===0&&n>1) d.textContent=n; x[0].appendChild(d); } });
   // the opponent's last move stays lit until you start yours
   showLast();
   $('offMeLab').textContent=offN(bd,MYCOLOR)+'/15';
@@ -852,7 +919,8 @@ function renderHighlights(){
 }
 var BASE_TITLE=document.title;
 /* Either die could be played but not both: the rules make you play the higher one. Returns that die (else 0), so the turn line can say why the other die doesn't glow. */
-function mustPlayHigher(){ if(G.maxLen!==1||G.prefix.length||!G.dice||G.dice[0]===G.dice[1]) return 0; var hi=Math.max(G.dice[0],G.dice[1]), lo=Math.min(G.dice[0],G.dice[1]);
+function mustPlayHigher(){ if(isBg()){ if(G.maxLen!==1||G.prefix.length||!G.dice||G.dice[0]===G.dice[1]) return 0; var H=Math.max(G.dice[0],G.dice[1]), Lo=Math.min(G.dice[0],G.dice[1]), bb=toBg(G.board); if(G.seqs[0].moves[0].die!==H) return 0; for(var z=0;z<25;z++) if(BG.canSub(bb,MYCOLOR===WHITE?0:1,z,Lo)) return H; return 0; }
+  if(G.maxLen!==1||G.prefix.length||!G.dice||G.dice[0]===G.dice[1]) return 0; var hi=Math.max(G.dice[0],G.dice[1]), lo=Math.min(G.dice[0],G.dice[1]);
   if(G.seqs[0].moves[0].die!==hi) return 0;
   return singleSubmoves(G.board,MYCOLOR,lo).some(function(s){ return !violatesPrime(applySub(G.board,MYCOLOR,s),MYCOLOR); })?hi:0; }
 function updatePill(){
@@ -869,7 +937,7 @@ function updatePill(){
       var hd=mustPlayHigher(); NB.higherDie(G,hd); l.textContent=G.pend?'Tap Done to end your turn':hd?'Only one die fits: play the '+hd:(G.selected===null?'Tap a glowing checker':'Tap where it goes')+' · '+left+' left'; }
   }
   /* a player on another tab sees it's their move in the tab's title */
-  document.title=(isMyTurn() && document.visibilityState==='hidden')?'● Your move · Long Narde':BASE_TITLE;
+  document.title=(isMyTurn() && document.visibilityState==='hidden')?('● Your move · '+(isBg()?'Backgammon':'Long Narde')):BASE_TITLE;
   var rb=$('resignBtn'); if(rb) rb.querySelector('span').textContent = (MATCH && MATCH.status==='active' && !haveMoved()) ? 'Leave' : 'Resign';
   $('oppbar').classList.toggle('active', !!(MATCH && MATCH.status==='active' && MATCH.turn===OPP));
   $('youbar').classList.toggle('active', isMyTurn());
@@ -909,7 +977,9 @@ function nextSubs(){ var k=G.prefix.length,cs=consistentSeqs(),out=[],seen={}; c
 function handleTap(phys){
   if(passing || !isMyTurn() || !G.dice || G.seqs.length===0 || G.submitting) return;
   var ns=nextSubs(); var rel = owner(G.board,phys)===MYCOLOR ? toRel(MYCOLOR,phys) : null;
-  if(G.selected===null){ if(rel!==null && ns.some(function(s){return s.fromRel===rel;})){ G.selected=rel; render(); } return; }
+  if(G.selected===null){ if(rel!==null && ns.some(function(s){return s.fromRel===rel;})){ G.selected=rel; render(); return; }
+    // with a checker on the bar only it can move, so a tap on a point it can reach brings it in
+    if(barN(G.board,MYCOLOR) && phys!=='bar'){ G.selected=25; var d=computeDests()['r'+toRel(MYCOLOR,phys)]; G.selected=null; if(d) doChain(d.chain); } return; }
   if(rel===G.selected){ G.selected=null; render(); return; }
   var destRel=toRel(MYCOLOR,phys);
   var e=G._destMap && G._destMap['r'+destRel];
@@ -946,7 +1016,7 @@ function onPointerMove(ev){
     if(!isSource(drag.phys)){ drag=null; return; }
     var rel=toRel(MYCOLOR,drag.phys);
     if(G.selected!==rel){ G.selected=rel; render(); }
-    var tip=cellEls[drag.phys].el.querySelector('.chk.sel');
+    var tip=cellEls[drag.phys].el.querySelector('.chk.sel,.barchk.sel');
     drag.active=true; drag.ghost=NB.fx.grab(myClass(),tip&&tip.offsetWidth,ev); document.body.classList.add('nb-drag');
   }
   drag.ghost.move(ev); ev.preventDefault();
@@ -972,7 +1042,7 @@ async function submitTurn(){
   if(G.submitting) return; G.submitting=true; G.pend=false;
   updatePill(); updateControls();
   var b=G.board; // already has every chosen sub applied (or unchanged = pass)
-  var payload={pts:b.pts.slice(), off:{'1':offN(b,WHITE), '-1':offN(b,BLACK)}};
+  var payload=isBg()?toBg(b):{pts:b.pts.slice(), off:{'1':offN(b,WHITE), '-1':offN(b,BLACK)}};
   var j=await call('move',{match_id:MATCH.id, board:payload});
   if(!j){ // rejected/failed — roll back to start of turn so the user can retry
     G.board=cloneBoard(G.turnStart); G.prefix=[]; G.selected=null; G.submitting=false; render(); return; }
@@ -991,7 +1061,7 @@ $('trayMe').addEventListener('click', onTrayTap);
 $('resignBtn').onclick=concede;
 function haveMoved(){ return !!(MATCH && MATCH.has_moved && MATCH.has_moved[String(MYCOLOR)]); }
 function concedeText(){ if(!haveMoved()) return ['Leave this game?','You haven’t moved yet, so it won’t count.','Leave'];
-  return ['Resign this game?', 'Resigning counts as mars: 2 points to your opponent.', 'Resign']; }
+  return ['Resign this game?', isBg()?'Resigning counts as a gammon: 2 points to your opponent.':'Resigning counts as mars: 2 points to your opponent.', 'Resign']; }
 NB.menu($('menuBtn'),[
   {icon:'home',label:'Home',href:'home.html'}
 ]);
@@ -1002,18 +1072,18 @@ async function concede(){ if(isFinished()||!MATCH) return; var c=concedeText(); 
 function showResult(row){
   $('dcBanner').classList.add('hide'); if(clockTimer){ clearInterval(clockTimer); clockTimer=null; }
   if(row.status==='aborted' || row.status==='expired'){ showCalledOff(row); return; }
-  var iWon=(row.winner===MYCOLOR), mars=!!row.mars, pts=mars?2:1, gaveUp=!iWon&&(row.end_reason==='resign'||row.end_reason==='timeout');
+  var iWon=(row.winner===MYCOLOR), mars=!!row.mars, pts=row.points||(mars?2:1), kind=pts===3?'Backgammon':mars?(isBg()?'Gammon':'Mars'):'', gaveUp=!iWon&&(row.end_reason==='resign'||row.end_reason==='timeout');
   if(window.TR) TR.end(gaveUp?row.end_reason:iWon?'win':'loss'); if(!gaveUp&&window.DAYS) DAYS.onResult($('resHome').parentNode);
   var wt=$('winTitle');
-  wt.textContent = iWon ? (mars?'Mars!':'You won') : (mars?'Mars. You lost':'You lost');
+  wt.textContent = iWon ? (kind?kind+'!':'You won') : (kind?kind+'. You lost':'You lost');
   wt.style.color = iWon ? '#7fdca8' : '#e08079';
   var badge=$('ptsBadge');
   badge.textContent=(iWon?'+':'−')+pts;                       // winner gains, loser loses — not +2 for both
   badge.style.borderColor=iWon?'var(--accent)':'#d6584f';
   badge.style.color=iWon?'var(--accent-text)':'#e08079';
   var txt;
-  if(iWon) txt = mars ? 'Mars: 2 points to you.' : '1 point to you.';
-  else txt = mars ? 'Mars: 2 points to your opponent.' : '1 point to your opponent.';
+  if(iWon) txt = pts===3 ? '3 points to you.' : mars ? '2 points to you.' : '1 point to you.';
+  else txt = pts===3 ? '3 points to your opponent.' : mars ? '2 points to your opponent.' : '1 point to your opponent.';
   var why = row.end_reason==='timeout' ? (iWon?'Your opponent ran out of time. ':'You ran out of time. ')
     : row.end_reason==='resign' ? (iWon?'Your opponent resigned. ':'You resigned. ') : '';
   txt = why + txt;
@@ -1026,11 +1096,17 @@ function showResult(row){
   ao.className='rava '+oppClass()+(iWon?'':' win'); ao.textContent=initial(OPP_NAME); ao.style.opacity=iWon?'.6':'1';
   $('overlay').classList.add('show');
   // for a ranked game the server just changed our rating — refresh our strip
-  if(row.is_rated){ sb.from('profiles').select('rating').eq('id',ME.id).single().then(function(p){
+  againBtn(!row.is_rated); if(row.is_rated){ (isBg()?bgRating(ME.id).then(function(v){ return {data:{rating:v}}; }):sb.from('profiles').select('rating').eq('id',ME.id).single()).then(function(p){
     if(p&&p.data&&p.data.rating!=null){ MY_RATING=p.data.rating; $('meGameRating').textContent=MY_RATING;
       var d=MY_RATING-RATING0; $('winText').textContent=txt+' Rating '+MY_RATING+' ('+(d>=0?'+':'')+d+').'; } }); }
 }
-function showCalledOff(row){ if(window.TR) TR.end('off');
+/* Playing a friend again: the first to ask waits, the second starts the game (the match row says who asked). */
+var askedAgain=false;
+function againBtn(on){ var b=$('againBtn'), wants=on&&MATCH&&MATCH.rematch_by&&MATCH.rematch_by!==ME.id; b.classList.toggle('hide',!on); $('resHome').className='btn '+(on?'ghost':'primary'); if(!on) return;
+  b.disabled=askedAgain; b.textContent=askedAgain?'Waiting for your friend…':wants?'Your friend wants to play again':'Play again'; }
+$('againBtn').onclick=async function(){ if(askedAgain||!MATCH) return; askedAgain=true; againBtn(true); var j=await call('rematch',{match_id:MATCH.id}); if(!j){ askedAgain=false; againBtn(true); return; } if(j.match&&j.match.status==='active') enterMatch(j.match); };
+async function onRematch(row){ MATCH=row; if(row.next_match){ var r=(await sb.from('matches').select('*').eq('id',row.next_match).single()).data; if(r&&r.status==='active'&&MATCH&&MATCH.id===row.id) enterMatch(r); return; } againBtn(!row.is_rated); }
+function showCalledOff(row){ if(window.TR) TR.end('off'); againBtn(!row.is_rated&&row.status==='aborted'&&!!row.white_id&&!!row.black_id);
   var wt=$('winTitle'); wt.textContent='Game called off'; wt.style.color='#cfd0d6';
   var badge=$('ptsBadge'); badge.textContent='0'; badge.style.borderColor='var(--line)'; badge.style.color='#cfd0d6';
   var mine=!!(row.has_moved && row.has_moved[String(MYCOLOR)]), txt;

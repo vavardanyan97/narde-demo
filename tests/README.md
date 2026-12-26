@@ -29,3 +29,17 @@ a file, raise `V` in `sound.js`, and for a dice throw also set the moment of its
 `track.js` counts how far people get and `stats.html` shows it to accounts in `site_owners`
 (`supabase/insights_and_days.sql`). Browsers driven by tests are never counted unless a test sets
 `track_test` in localStorage.
+
+## Moving to an own address
+
+1. Buy the address and add it to the Vercel project (Settings → Domains).
+2. `node tools/set-domain.mjs <address>`, then commit.
+3. Supabase → Authentication → URL Configuration: Site URL and Redirect URLs get the new address.
+4. Google Cloud → APIs & Services → Credentials → the web client: add `https://<address>` to Authorized JavaScript
+   origins. Then put the address in `GOOGLE_HERE` in auth.html, so Google shows the site and not the database.
+
+## Guests and errors
+
+Friend games need "Anonymous sign-ins" switched on in Supabase (Authentication → Sign In / Providers).
+`app.js` reports what breaks on a player's screen; `.github/workflows/alerts.yml` fails when something new
+appears, which makes GitHub email the owner. Raise `VERSION` in `app.js` with a release.

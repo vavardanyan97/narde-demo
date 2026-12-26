@@ -17,7 +17,7 @@ export function fakeSession(user) {
   const exp = Math.floor(Date.now() / 1000) + 3600 * 24;
   const jwt = b64url({ alg: 'HS256', typ: 'JWT' }) + '.' + b64url({ sub: user.id, email: user.email, role: 'authenticated', aud: 'authenticated', exp }) + '.sig';
   return { access_token: jwt, refresh_token: 'r-' + user.id, token_type: 'bearer', expires_in: 86400, expires_at: exp,
-    user: { id: user.id, aud: 'authenticated', role: 'authenticated', email: user.email, app_metadata: { provider: 'email' }, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' } };
+    user: { id: user.id, is_anonymous: !!user.anon, aud: 'authenticated', role: 'authenticated', email: user.email, app_metadata: { provider: 'email' }, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' } };
 }
 
 export function defaultState() {
@@ -51,12 +51,15 @@ async function handleSupabase(route, state) {
       if (state.loginOk && body && body.email) { state.user = { id: 'u-login', email: body.email }; return json(route, 200, fakeSession(state.user)); }
       return json(route, 400, { error: 'invalid_grant', error_description: 'Invalid login credentials', code: 'invalid_credentials', msg: 'Invalid login credentials' });
     }
+    // no email: an anonymous (guest) sign-in
+    if (p.endsWith('/signup') && !(body && body.email)) { if (state.noGuests) return json(route, 422, { code: 422, error_code: 'anonymous_provider_disabled', msg: 'Anonymous sign-ins are disabled' });
+      state.user = { id: state.guestId || 'guest-1', email: '', anon: true, name: body && body.data && body.data.username }; state.profile = { username: state.user.name || null, is_guest: true, rating: 1500 }; return json(route, 200, fakeSession(state.user)); }
     if (p.endsWith('/signup')) return json(route, 200, { id: 'u-new', email: body && body.email, identities: [{}], user_metadata: {} });
     if (p.endsWith('/recover')) return json(route, 200, {});
     return json(route, 200, {});
   }
   if (p.startsWith('/functions/v1/game')) {
-    const r = state.fn ? state.fn(body && body.action, body) : { status: 500, json: { error: 'no mock' } };
+    const r = state.fn ? await state.fn(body && body.action, body, state) : { status: 500, json: { error: 'no mock' } };
     return json(route, r.status || 200, r.json);
   }
   if (p.startsWith('/rest/v1/rpc/')) {
@@ -67,20 +70,27 @@ async function handleSupabase(route, state) {
     const table = p.split('/').pop();
     if (method !== 'GET' && method !== 'HEAD') return route.fulfill({ status: 201, headers: { 'access-control-allow-origin': '*' } });
     let rows = [];
-    if (table === 'profiles') rows = state.profile ? [Object.assign({ id: state.user ? state.user.id : 'x' }, state.profile)] : [];
+    const id = (url.searchParams.get('id') || '').replace(/^eq\./, '');
+    if (table === 'profiles' && state.people && state.people[id]) rows = [Object.assign({ id }, state.people[id])];
+    else if (table === 'profiles') rows = state.profile ? [Object.assign({ id: state.user ? state.user.id : 'x' }, state.profile)] : [];
     else if (table === 'game_ratings') rows = state.bgRating && (url.searchParams.get('game_type') || '').includes('backgammon') ? [state.bgRating] : [];
     else if (table === 'games') rows = state.games;
-    else if (table === 'matches') rows = state.matches || [];
+    else if (table === 'matches') rows = state.readMatches ? await state.readMatches(id, url.searchParams) : state.matches || [];
     if (single) return rows.length ? json(route, 200, rows[0]) : json(route, 406, { code: 'PGRST116', message: 'no rows' });
     return json(route, 200, rows, { 'content-range': '0-' + Math.max(0, rows.length - 1) + '/' + rows.length });
   }
   return json(route, 404, {});
 }
 
-export const test = base.extend({
-  sb: async ({}, use) => { await use(defaultState()); },
-  errors: async ({}, use) => { await use([]); },
-  page: async ({ page, sb, errors }, use) => {
+/** Sends a changed row to a page, the way Supabase realtime does. */
+export function pushRow(state, table, row, type = 'UPDATE') {
+  for (const c of state.channels || []) { const ids = c.pc.filter(x => x.table === table && (x.event === '*' || x.event === type) && (!x.filter || x.filter === 'id=eq.' + row.id)).map(x => x.id); if (!ids.length) continue;
+    const payload = { ids, data: { schema: 'public', table, type, commit_timestamp: new Date().toISOString(), columns: [], record: row, old_record: {}, errors: null } };
+    state.ws.send(JSON.stringify(c.arr ? [c.joinRef, null, c.topic, 'postgres_changes', payload] : { join_ref: c.joinRef, ref: null, topic: c.topic, event: 'postgres_changes', payload })); }
+}
+
+/** Everything one browser page needs; two-player tests call it for a second page. */
+export async function mockPage(page, sb, errors = []) {
     page.on('pageerror', e => errors.push('pageerror: ' + e.message));
     page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
     await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js/, r => r.fulfill({ status: 200, contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' }, body: SB_JS }));
@@ -103,8 +113,12 @@ export const test = base.extend({
     });
     page.signIn = async (user) => { sb.user = user || { id: 'u1', email: 'player@example.com' };
       await page.addInitScript(([k, v]) => { try { if (!sessionStorage.getItem('qa_signed_out')) localStorage.setItem(k, v); } catch (e) {} }, [STORAGE_KEY, JSON.stringify(fakeSession(sb.user))]); };
-    await use(page);
-  },
+}
+
+export const test = base.extend({
+  sb: async ({}, use) => { await use(defaultState()); },
+  errors: async ({}, use) => { await use([]); },
+  page: async ({ page, sb, errors }, use) => { await mockPage(page, sb, errors); await use(page); },
 });
 export { expect };
 

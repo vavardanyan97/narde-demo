@@ -60,14 +60,14 @@ test.describe('home and play', () => {
   test('a first visit to Home goes to the welcome page', async ({ page }) => {
     await page.goto('/home.html'); await expect(page).toHaveURL(/auth\.html/);
   });
-  test('the Narde rating shows on home; backgammon has no rating yet, and the game choice is remembered', async ({ page, sb }) => {
+  test('each game shows its own rating on home, people can be played in both, and the choice is remembered', async ({ page, sb }) => {
     sb.profile.rating = 1634; sb.bgRating.rating = 1488;
     await page.signIn();
     await page.goto('/home.html');
     await expect(page.locator('#rateV')).toHaveText('1634');
     await page.locator('.gseg button[data-g="bg"]').click();
-    await expect(page.locator('#rateChip')).toBeHidden();
-    await expect(page.locator('#peopleBox')).toBeHidden();
+    await expect(page.locator('#rateV')).toHaveText('1488');
+    await expect(page.locator('#friendTile')).toHaveAttribute('href', 'online.html?go=friend&game=bg'); await expect(page.locator('#rankedTile')).toHaveAttribute('href', 'online.html?go=quick&game=bg');
     await page.reload();
     await expect(page.locator('.gseg button[data-g="bg"]')).toHaveClass(/on/);
   });
@@ -116,7 +116,7 @@ test.describe('profile', () => {
     await page.signIn();
     await page.goto('/profile.html');
     await expect(page.locator('.stats .stat .v').nth(1)).toHaveText('75%');
-    await expect(page.locator('#bgRating')).toBeHidden();
+    await expect(page.locator('#bgRating b')).toHaveText('1500');
     await expect(page.locator('#glist .grow')).toHaveCount(2);
     await expect(page.locator('#glist .grow').nth(1)).toContainText('Gammon');
   });
@@ -148,9 +148,9 @@ test.describe('online', () => {
   const MATCH = { id: 'm1', invite_code: 'ABC123', is_rated: false, status: 'active', creator_id: 'u2', white_id: 'u1', black_id: 'u2',
     board: { off: { '1': 0, '-1': 0 }, pts: [0,0,0,0,0,0,0,0,0,0,0,-15,0,0,0,0,0,0,0,0,0,0,0,15] }, turn: 1, dice: [5, 3],
     has_moved: { '1': false, '-1': false }, winner: null, mars: false, open_roll: null };
-  test('signed out: asks to sign in', async ({ page }) => {
-    await page.goto('/online.html?go=friend');
-    await expect(page.locator('#authGate')).toBeVisible();
+  test('signed out: ranked asks to sign in, a friend game asks only for a name', async ({ page }) => {
+    await page.goto('/online.html?go=quick'); await expect(page.locator('#authGate')).toBeVisible();
+    await page.goto('/online.html?go=friend'); await expect(page.locator('#guestGate')).toBeVisible();
   });
   test('play a friend: shows the invite code from the server', async ({ page, sb }) => {
     sb.fn = action => action === 'create_invite' ? { json: { code: 'Q7K2PZ', match: Object.assign({}, MATCH, { status: 'waiting', black_id: null }) } } : { json: {} };

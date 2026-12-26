@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<script src="i18n.js?v=4"></script>
+<script src="app.js?v=1"></script>
+<script src="i18n.js?v=5"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Narde — Profile</title>
 <meta name="description" content="Long Narde and backgammon. Play the computer or a friend, free, in your language.">
@@ -92,7 +93,7 @@
   .gava.p{background:radial-gradient(circle at 38% 30%,#f5edda,#d7c8a6 82%)!important;color:#2a251d!important}
   .nav{view-transition-name:nav}
 </style>
-<link rel="stylesheet" href="board.css?v=7">
+<link rel="stylesheet" href="board.css?v=8">
 <script src="track.js?v=1"></script>
 </head>
 <body>
@@ -159,7 +160,7 @@
     document.querySelector(".stats").style.display = "none"; document.getElementById("guestBox").hidden = false;
   }
   async function initProfile(){
-    var session = null; try { var s = sb ? await sb.auth.getSession() : null; session = s && s.data && s.data.session; } catch (e) {}
+    var session = null; try { var s = sb ? await sb.auth.getSession() : null; session = s && s.data && account(s.data.session); } catch (e) {}
     if (!session) { showGuest(); return; }
     document.getElementById("signout").hidden = false;
     var uid = session.user.id;
@@ -171,9 +172,9 @@
     // built with textContent: a username is user-typed text, never HTML
     var ne = document.querySelector(".name"); ne.setAttribute("data-raw", ""); ne.textContent = name;
     if (p.country) { var fl = document.createElement("span"); fl.className = "flag"; fl.textContent = p.country; ne.appendChild(document.createTextNode(" ")); ne.appendChild(fl); }
+    sb.from("game_ratings").select("rating").eq("user_id", uid).eq("game_type", "backgammon").maybeSingle().then(function(r){ if (r.data && r.data.rating != null) { var e = document.getElementById("bgRating"); e.querySelector("b").textContent = r.data.rating; e.style.display = ""; } }, function(){});
     document.getElementById("nardeRating").innerHTML = 'Long Narde <b class="tnum">' + (p.rating != null ? p.rating : 1500) + '</b> · peak ' + (p.peak_rating != null ? p.peak_rating : (p.rating != null ? p.rating : 1500));
 
-    // engine games are practice (Dec 23, 2026): backgammon has no rating until it can be played online
     var games = p.games || 0, wins = p.wins || 0;
     var winRate = games > 0 ? Math.round((wins / games) * 100) + "%" : "—";
     var stats = document.querySelectorAll(".stats .stat .v");

@@ -55,7 +55,7 @@ const REPORT = { from: '2026-12-13', visitors: 64, new: 58, steps: [64, 47, 39, 
   left_at: [8, 12, 9, 6, 3], lessons: [{ game: 'narde', n: 1, started: 15, done: 12 }, { game: 'narde', n: 2, started: 11, done: 9 }], daily: { opened: 14, finished: 10, solved: 6, shared: 2 }, search: { started: 9, found: 0, wait: 41 }, invite: { started: 4, found: 1 },
   last_page: [{ page: 'game', c: 40 }, { page: 'home', c: 22 }, { page: 'online', c: 9 }], langs: [{ lang: 'hy', c: 33 }, { lang: 'ru', c: 20 }], phone: 51, signed: 7 };
 test('the owner sees the biggest stop first; nothing runs off a phone screen', async ({ page, sb, errors }) => {
-  sb.rpc.owner_report = REPORT; await page.signIn(); await page.goto('/stats.html');
+  sb.rpc.owner_report = REPORT; sb.rpc.owner_errors = []; await page.signIn(); await page.goto('/stats.html');
   await expect(page.locator('#lead b')).toHaveText('Most people stop here: 21 of 39 start a game but don’t finish one.'); await expect(page.locator('#tR')).toHaveText('16%');
   await page.locator('#cols button').nth(11).click(); await expect(page.locator('#tip')).toHaveText('24 Dec: 12 visitors, 6 games finished');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); expect(await page.evaluate(() => { const t = document.querySelector('#games'); return t.scrollWidth - t.parentNode.clientWidth; })).toBeLessThanOrEqual(0); expect(errors).toEqual([]);

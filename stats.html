@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
+<script src="app.js?v=1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex,nofollow">
 <title>Narde — Where players stop</title>
@@ -25,6 +26,7 @@
   .ax{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:6px}#tip{min-height:21px;font-size:13.5px;color:var(--text2);margin:0 0 8px}
   .tw{overflow-x:auto} table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th{font-weight:600;color:var(--muted);font-size:12.5px}th,td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left;padding-left:0;white-space:normal}#games th{white-space:normal;vertical-align:bottom}#games th,#games td{font-size:13px;padding:8px 4px}#games td:first-child{padding-left:0}tr:last-child td{border:0}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.two{grid-template-columns:1fr;gap:0}}
+  .err{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 0;border-top:1px solid var(--line);font-size:14px}.err b{overflow-wrap:anywhere;font-weight:600}.err span{grid-column:1;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}.err button{grid-column:2;grid-row:1/3;align-self:center;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--text);font:inherit;font-weight:600;cursor:pointer}
   .sw{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;border:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer;padding:0}.sw span:first-child{flex:1}.sw .k{width:42px;height:25px;border-radius:13px;background:#3a3d46;position:relative;flex:none}.sw .k::after{content:"";position:absolute;left:3px;top:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:left .15s}.sw[aria-checked=true] .k{background:var(--mark)}.sw[aria-checked=true] .k::after{left:20px}
   .btn{display:inline-block;margin-top:12px;padding:12px 18px;border-radius:12px;background:var(--mark);color:#0e1411;font-weight:700;text-decoration:none}[hidden]{display:none!important}
 </style>
@@ -43,6 +45,7 @@
     <section><h2>Games by level</h2><p class="note">Started means at least one turn was made.</p><div class="tw"><table id="games"></table></div></section>
     <div class="two"><section><h2>Lessons</h2><p class="note">People who opened and finished each one.</p><div class="tw"><table id="lessons"></table></div></section>
     <section><h2>Online and daily</h2><p class="note">Times it happened; the daily position counts people.</p><div class="tw"><table id="online"></table></div></section></div>
+    <section id="errs"><h2>Problems on players’ screens</h2><p class="note" id="errN"></p><div id="errL"></div></section>
     <div class="two"><section><h2>Last screen before leaving</h2><p class="note">Visits that ended there.</p><div class="tw"><table id="last"></table></div></section>
     <section><h2>Languages</h2><p class="note">People.</p><div class="tw"><table id="langs"></table></div></section></div>
     <section><button class="sw" id="mine" role="switch"><span>Don’t count this device<br><small style="color:var(--muted)">Switch on, on your own phone and computer</small></span><span class="k"></span></button></section>
@@ -79,10 +82,13 @@ function draw(r){
   table('online',null,[['Searched for an opponent',r.search.started],['Found one',r.search.found],['Usual wait before giving up',r.search.wait==null?'—':Math.round(r.search.wait)+' s'],['Friend codes made',r.invite.started],['Friend joined',r.invite.found],['Opened the daily position',r.daily.opened],['Finished it',r.daily.finished],['Shared it',r.daily.shared]]);
   table('last',null,r.last_page.map(function(p){ return [PN[p.page]||p.page,p.c]; })); table('langs',null,r.langs.map(function(l){ return [LN[l.lang]||'Unknown',l.c]; }));
   $('msg').hidden=true; $('all').hidden=false; }
+/* what broke for players; Fixed hides it until it happens again */
+async function errors(){ var r=await sb.rpc('owner_errors'), L=$('errL'); L.textContent=''; if(r.error){ $('errN').textContent='Couldn’t load.'; return; } $('errN').textContent=r.data.length?r.data.length+(r.data.length===1?' open problem. Show it to Claude to get it fixed.':' open problems. Show them to Claude to get them fixed.'):'None. Good.';
+  r.data.forEach(function(e){ var d=el('div',null,'err'), b=el('button','Fixed'); d.appendChild(el('b',e.message)); d.appendChild(el('span',[PN[e.page]||e.page,e.times+(e.times===1?' time':' times'),'last '+day(e.last_at.slice(0,10)),e.browser,e.place].filter(Boolean).join(' · '))); b.type='button'; b.addEventListener('click',async function(){ b.disabled=true; var x=await sb.rpc('owner_fixed',{ p_key:e.key }); if(!x.error) errors(); else b.disabled=false; }); d.appendChild(b); L.appendChild(d); }); }
 function say(t,link){ $('all').hidden=true; var m=$('msg'); m.hidden=false; m.textContent=t; if(link){ m.appendChild(el('br')); var a=el('a','Sign in','btn'); a.href='auth.html?mode=signin'; m.appendChild(a); } }
 async function load(d){ document.querySelectorAll('.seg button').forEach(function(b){ var on=+b.dataset.d===d; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); });
-  try{ var s=await sb.auth.getSession(); if(!s.data.session){ say('Sign in with the owner’s account to see this page.',true); return; }
-    var r=await sb.rpc('owner_report',{ p_days:d }); if(r.error){ say(/owners only/.test(r.error.message)?'This page is only for the owner of the site.':'Couldn’t load the numbers. Reload to try again.'); return; } draw(r.data); }
+  try{ var s=await sb.auth.getSession(); if(!s.data.session||s.data.session.user.is_anonymous){ say('Sign in with the owner’s account to see this page.',true); return; }
+    var r=await sb.rpc('owner_report',{ p_days:d }); if(r.error){ say(/owners only/.test(r.error.message)?'This page is only for the owner of the site.':'Couldn’t load the numbers. Reload to try again.'); return; } draw(r.data); errors(); }
   catch(e){ say('Couldn’t load the numbers. Reload to try again.'); } }
 document.querySelectorAll('.seg button').forEach(function(b){ b.addEventListener('click',function(){ load(+b.dataset.d); }); });
 (function(){ var m=$('mine'); function on(){ try{ return localStorage.getItem('no_track')==='1'; }catch(e){ return false; } } function d(){ m.setAttribute('aria-checked',on()?'true':'false'); } d(); m.addEventListener('click',function(){ try{ if(on()) localStorage.removeItem('no_track'); else localStorage.setItem('no_track','1'); }catch(e){} d(); }); })();
