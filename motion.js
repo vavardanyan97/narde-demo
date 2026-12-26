@@ -28,11 +28,13 @@
 
   /* ---------- checkers ---------- */
   function rehide(){ for(var i=0;i<FLY.length;i++){ var f=FLY[i]; if(!f.cell) continue; var p=pieces(f.cell)[f.idx]; if(p) p.classList.add('nbhide'); } }
-  function land(f){ if(f.done) return; f.done=true; var i=FLY.indexOf(f); if(i>=0) FLY.splice(i,1);
+  function snd(k,a){ if(NB.sound) NB.sound.play(k,a); }
+  function land(f){ if(f.done) return; f.done=true; if(!f.quiet) snd(f.hit?'hit':f.cell&&kindOf(f.cell)==='tray'?'off':'put'); var i=FLY.indexOf(f); if(i>=0) FLY.splice(i,1);
     if(f.anim){ f.anim.onfinish=null; f.anim.cancel(); } f.ghost.remove();
     if(f.cell){ var p=pieces(f.cell)[f.idx]; if(p) p.classList.remove('nbhide'); } if(f.onLand) f.onLand(); }
   function finish(){ while(FLY.length) land(FLY[0]); }
-  function wayMs(len,slow){ return slow?Math.max(480,Math.min(800,420+len*.6)):Math.max(230,Math.min(430,190+len*.38)); }
+  function fast(){ return !!(NB.fast&&NB.fast()); }
+  function wayMs(len,slow){ if(fast()) return Math.max(150,Math.min(260,130+len*.2)); return slow?Math.max(480,Math.min(800,420+len*.6)):Math.max(230,Math.min(430,190+len*.38)); }
   /* the way as points an equal distance apart, with rounded corners, so a checker that
      plays both dice passes its stop without halting */
   function way(pts){ if(pts.length===2) return {len:Math.hypot(pts[1].x-pts[0].x,pts[1].y-pts[0].y),at:pts};
@@ -46,10 +48,10 @@
     return {len:len,at:out}; }
   /* fly one checker along pts; returns when it lands (ms from now). Three layers move
      apart, each on one unbroken curve: the way, the lift, and the shadow under it. */
-  function fly(cls,pts,delay,slow,cell,idx,onLand){ var size=0; pts.forEach(function(p){ size=Math.max(size,p.s); }); if(!size) size=22;
+  function fly(cls,pts,delay,slow,cell,idx,onLand,how){ var size=0; pts.forEach(function(p){ size=Math.max(size,p.s); }); if(!size) size=22;
     var g=document.createElement('div'); g.className='flychk'; g.style.width=g.style.height=size+'px'; g.innerHTML='<b></b><i class="'+cls+'"></i>'; layer().appendChild(g);
     var A=pts[0], Z=pts[pts.length-1], w=way(pts), ms=Math.round(wayMs(w.len,slow)), t={duration:ms,delay:delay,fill:'both'}, end=function(p){ return p.lift||(p.s?p.s/size:.8); };
-    var f={ghost:g,cell:cell,idx:idx,onLand:onLand,done:false}; FLY.push(f);
+    var f={ghost:g,cell:cell,idx:idx,onLand:onLand,done:false,quiet:how==='quiet',hit:how==='hit'}; FLY.push(f);
     f.anim=g.animate(w.at.map(function(p){ return {transform:'translate3d('+(p.x-size/2)+'px,'+(p.y-size/2)+'px,0)'}; }),Object.assign({easing:'cubic-bezier(.45,.05,.25,1)'},t));
     g.lastChild.animate([{transform:'scale('+end(A)+')',easing:'cubic-bezier(.3,0,.5,1)'},{transform:'scale(1.15)',offset:.42,easing:'cubic-bezier(.5,0,.3,1)'},{transform:'scale('+end(Z)+')'}],t);
     g.firstChild.animate([{opacity:A.lift?1:0},{opacity:1,offset:.4},{opacity:0}],t);
@@ -60,7 +62,8 @@
      The same checker moving twice in a row is one flight. keep lets checkers already in
      the air finish their way.
      Returns how long the whole thing takes, in ms (0 when nothing moves). */
-  function play(moves,o){ o=o||{}; if(!o.keep) finish(); if(still()||!moves.length||document.visibilityState==='hidden') return 0;
+  function play(moves,o){ o=o||{}; if(!o.keep) finish(); if(!moves.length||document.visibilityState==='hidden') return 0;
+    if(still()){ snd(moves.some(function(m){ return m.hitBar; })?'hit':kindOf(moves[moves.length-1].to)==='tray'?'off':'put'); return 0; }
     var runs=[]; moves.forEach(function(m){ var l=runs[runs.length-1];
       if(l && l.cls===m.cls && l.path[l.path.length-1]===m.from && !l.hits.length && kindOf(m.from)==='pt'){ l.path.push(m.to); if(m.hitBar) l.hits.push({at:l.path.length-1,bar:m.hitBar}); }
       else runs.push({cls:m.cls,path:[m.from,m.to],hits:m.hitBar?[{at:1,bar:m.hitBar}]:[]}); });
@@ -72,9 +75,9 @@
       var baseA=nA-(into.get(A)||0), iA=Math.max(0,baseA+goneLater), pts=[ri===0&&o.drop?o.drop:spot(A,iA,iA+1)];
       for(var i=1;i<r.path.length-1;i++){ var c=pieces(r.path[i]).length; pts.push(spot(r.path[i],c,c+1)); }
       var iZ=Math.max(0,nZ-(into.get(Z)||0)+(usedIn.get(Z)||0)); inc(usedIn,Z); pts.push(spot(Z,iZ,nZ));
-      var landAt=fly(r.cls,pts,start,o.slow,Z,iZ,function(){ bump(Z,iZ); });
+      var landAt=fly(r.cls,pts,start,o.slow,Z,iZ,function(){ bump(Z,iZ); },r.hits.length&&r.hits[0].at===r.path.length-1?'hit':'');
       r.hits.forEach(function(h){ var P=r.path[h.at], nB=pieces(h.bar).length, iB=Math.max(0,nB-1), a=spot(P,0,1), b=spot(h.bar,iB,nB);
-        flash(P,landAt); last=Math.max(last,fly(r.cls==='w'?'b':'w',[a,b],landAt-30,true,h.bar,iB)); });
+        flash(P,landAt); last=Math.max(last,fly(r.cls==='w'?'b':'w',[a,b],landAt-30,true,h.bar,iB,null,'quiet')); });
       last=Math.max(last,landAt);
       /* the next checker lifts off before this one is down, unless it leaves from where this one lands */
       var nx=runs[ri+1]; start+=o.gap!=null?o.gap:(landAt-start)*(nx&&nx.path[0]===Z?1:.66); });
@@ -90,6 +93,9 @@
     next:function(ms,n){ return ms?ms+(n>2?90:200):550; },                   // from one checker to the next, n of them in the turn
     after:function(ms){ return ms?ms+300:550; }, yours:350,                  // the turn is over; then your dice
     read:1700, partRead:1300 };                                              // "No moves" over the dice, before the turn passes
+  /* Fast (the ⋯ menu or Profile): the same turn with the waiting taken out */
+  var QUICK={ before:120, think:function(){ return 120; }, next:function(ms){ return ms?ms+20:180; }, after:function(ms){ return ms?ms+60:180; }, yours:80, read:900, partRead:700 }, PACE_NOW={};
+  Object.keys(PACE).forEach(function(k){ Object.defineProperty(PACE_NOW,k,{ enumerable:true, get:function(){ return (fast()?QUICK:PACE)[k]; } }); });
   /* "No moves", just over the dice, when a roll (or what is left of it) can't be played. The dice
      stay in view and the turn passes by itself. me: whose dice (yours lie on the right) */
   function noMoves(board,me,ms){ var old=board.querySelector('.nomoves'); if(old) old.remove(); if(!ms) return;
@@ -123,8 +129,8 @@
   var ROLL_MS=600, OPP_ROLL_MS=720;
   /* roll(box, [a,b], {cls, opp}, done): the dice come from the side of the player who rolls */
   function roll(box,vals,o,done){ if(!box){ if(done) done(); return; } box.innerHTML=''; place(box,o);
-    if(still()){ vals.forEach(function(v){ box.appendChild(flat(v,o.cls)); }); setTimeout(done,90); return; }
-    var ms=o.opp?OPP_ROLL_MS:ROLL_MS; vals.slice(0,2).forEach(function(v,i){ box.appendChild(cube(v,o.cls,!o.opp,i,ms)); }); var dbl=vals[0]===vals[1]; box.classList.toggle('four',dbl);
+    if(still()){ snd('dice',300); vals.forEach(function(v){ box.appendChild(flat(v,o.cls)); }); setTimeout(done,90); return; }
+    var ms=fast()?380:(o.opp?OPP_ROLL_MS:ROLL_MS); snd('dice',ms); vals.slice(0,2).forEach(function(v,i){ box.appendChild(cube(v,o.cls,!o.opp,i,ms)); }); var dbl=vals[0]===vals[1]; box.classList.toggle('four',dbl);
     if(dbl){ for(var k=0;k<2;k++){ var h=flat(vals[0],o.cls); h.style.visibility='hidden'; box.appendChild(h); } box._dbl=1; }   // the other two of a double join when these stop
     snap(box);
     setTimeout(function(){ if(box._dbl){ box._dbl=0; box._two=performance.now(); } done(); },ms+10); }
@@ -163,8 +169,8 @@
     var me=el.querySelector('.me'), op=el.querySelector('.opp'); me.querySelector('b').textContent=o.meName||'You'; op.querySelector('b').textContent=o.oppName;
     var a=me.querySelector('.od'), b=op.querySelector('.od'), mc=o.meCls, oc=mc==='w'?'b':'w';
     function rest(){ a.innerHTML=''; b.innerHTML=''; a.appendChild(flat(o.me,mc)); b.appendChild(flat(o.opp,oc)); (o.me>o.opp?me:op).classList.add('win'); (o.me>o.opp?op:me).classList.add('lose'); }
-    if(still()) rest(); else { a.appendChild(cube(o.me,mc,true,0,ROLL_MS)); b.appendChild(cube(o.opp,oc,false,0,ROLL_MS)); setTimeout(rest,ROLL_MS+10); }
-    if(!NB.held()) NB.say(o.me>o.opp?'You start':o.oppName+' starts',ROLL_MS+950);
+    snd('dice',ROLL_MS); if(still()) rest(); else { a.appendChild(cube(o.me,mc,true,0,ROLL_MS)); b.appendChild(cube(o.opp,oc,false,0,ROLL_MS)); setTimeout(rest,ROLL_MS+10); }
+    if(!NB.held()) NB.say(o.me>o.opp?'You start':o.oppName==='They'?'They start':o.oppName+' starts',ROLL_MS+950);
     setTimeout(function(){ el.classList.add('out'); setTimeout(function(){ el.remove(); },160); if(done) done(); },ROLL_MS+950); return el; }
 
   /* ---------- dragging ---------- */
@@ -179,7 +185,7 @@
   function back(cls,p,cell){ if(still()||!cell) return; finish(); var n=pieces(cell).length; if(!n) return; fly(cls,[p,spot(cell,n-1,n)],0,false,cell,n-1); rehide(); }
 
   /* ---------- a won game ---------- */
-  function win(){ if(still()) return; var c=document.createElement('canvas'), dpr=Math.min(2,window.devicePixelRatio||1), W=innerWidth, H=innerHeight; c.className='nbwin'; c.width=W*dpr; c.height=H*dpr; document.body.appendChild(c);
+  function win(){ snd('win'); if(still()) return; var c=document.createElement('canvas'), dpr=Math.min(2,window.devicePixelRatio||1), W=innerWidth, H=innerHeight; c.className='nbwin'; c.width=W*dpr; c.height=H*dpr; document.body.appendChild(c);
     var x=c.getContext&&c.getContext('2d'); if(!x){ c.remove(); return; } x.scale(dpr,dpr); var cs=getComputedStyle(document.documentElement), col=[cs.getPropertyValue('--c-w-a')||'#fbf4e4','#54bd87','#ffd27a',cs.getPropertyValue('--b-pt-a')||'#c99a5e'], P=[];
     for(var i=0;i<54;i++){ var s=i%2?1:-1; P.push({x:W/2+s*W*.32,y:H*.42,vx:-s*(40+Math.random()*190),vy:-(240+Math.random()*320),r:3+Math.random()*4,c:col[i%4],t:Math.random()*6,w:5+Math.random()*7}); }
     var t0=null, prev=0; requestAnimationFrame(function f(t){ if(t0===null){ t0=t; prev=t; } var dt=Math.min(.04,(t-prev)/1000), age=(t-t0)/1500; prev=t; x.clearRect(0,0,W,H);
@@ -187,5 +193,5 @@
       P.forEach(function(p){ p.vy+=620*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.t+=p.w*dt; x.fillStyle=p.c; x.beginPath(); x.ellipse(p.x,p.y,p.r,p.r*Math.max(.25,Math.abs(Math.cos(p.t))),.4,0,6.3); x.fill(); });
       requestAnimationFrame(f); }); }
 
-  NB.fx={ still:still, play:play, groups:groups, pace:PACE, noMoves:noMoves, leftOver:leftOver, last:last, finish:finish, rehide:rehide, roll:roll, dress:dress, opening:opening, grab:grab, nearest:nearest, back:back, win:win, rollMs:ROLL_MS };
+  NB.fx={ still:still, play:play, groups:groups, pace:PACE_NOW, noMoves:noMoves, leftOver:leftOver, last:last, finish:finish, rehide:rehide, roll:roll, dress:dress, opening:opening, lose:function(){ snd('lose'); }, grab:grab, nearest:nearest, back:back, win:win, rollMs:ROLL_MS };
 })();

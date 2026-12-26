@@ -97,9 +97,9 @@
       if(it.onClick) el.addEventListener('click',function(){ close(); it.onClick(); });
       if(it.id) el.id=it.id; sheet.appendChild(el); });
     var sep=document.createElement('div'); sep.className='sep'; sheet.appendChild(sep);
+    sheet.appendChild(settings());
     var lbl=document.createElement('div'); lbl.className='lbl'; lbl.textContent='Board'; sheet.appendChild(lbl);
     sheet.appendChild(styleSwatches());
-    sheet.appendChild(numbersToggle());
     wrap.addEventListener('click',function(e){ if(e.target===wrap) close(); });
     document.addEventListener('keydown',function(e){ if(e.key==='Escape') close(); });
     document.body.appendChild(wrap);
@@ -113,6 +113,16 @@
       b.innerHTML=thumb(t)+'<span></span>'; b.querySelector('span').textContent=SW[t][0];
       b.addEventListener('click',function(){ set(KEY_T,t); applyTheme(); fit(); box.querySelectorAll('.nbsw').forEach(function(x){ x.classList.toggle('on',x===b); x.setAttribute('aria-checked',x===b?'true':'false'); }); });
       box.appendChild(b); }); return box; }
+  /* the switches of the ⋯ menu and Profile: point numbers, sound, speed, language */
+  function toggle(label,isOn,flip){ var b=document.createElement('button'); b.type='button'; b.className='nbtoggle'; b.innerHTML='<span></span><span class="sw"></span>'; b.firstChild.textContent=label; b.setAttribute('role','switch');
+    function draw(){ var v=!!isOn(); b.classList.toggle('on',v); b.setAttribute('aria-checked',v?'true':'false'); } draw();
+    b.addEventListener('click',function(){ flip(!isOn()); draw(); }); return b; }
+  function fast(){ return get('game_speed','normal')==='fast'; }
+  function settings(){ var d=document.createElement('div'); d.className='nbsettings'; d.appendChild(numbersToggle());
+    if(NB.sound){ var s=toggle('Sound',NB.sound.on,NB.sound.set); s.setAttribute('data-set','sound'); d.appendChild(s); }
+    var f=toggle('Fast game',fast,function(v){ set('game_speed',v?'fast':'normal'); }); f.setAttribute('data-set','fast'); d.appendChild(f);
+    if(window.L10N){ var l=document.createElement('div'); l.className='nbtoggle nblang'; l.innerHTML='<span>Language</span>'; l.appendChild(L10N.picker()); d.appendChild(l); }
+    return d; }
   function numbersToggle(){ var b=document.createElement('button'); b.type='button'; b.className='nbtoggle'+(get(KEY_N,'0')==='1'?' on':'');
     b.innerHTML='<span>Point numbers</span><span class="sw"></span>'; b.setAttribute('role','switch'); b.setAttribute('aria-checked',get(KEY_N,'0')==='1'?'true':'false');
     b.addEventListener('click',function(){ var on=get(KEY_N,'0')!=='1'; set(KEY_N,on?'1':'0'); b.classList.toggle('on',on); b.setAttribute('aria-checked',on?'true':'false'); fit(); });
@@ -168,7 +178,7 @@
       if(active){ var l=left(); el.innerHTML=l.move>0?fmtClock(l.move)+'<small>+'+fmtClock(l.bank)+'</small>':fmtClock(l.bank)+'<small>spare</small>'; clockLook(el,true,l.move,cfg.move,l.total); }
       else { el.innerHTML=fmtClock(bank)+'<small>spare</small>'; clockLook(el,false); }
       el.classList.toggle('on',active); }
-    function tick(){ draw(); if(cfg && active && t0!==null && left().total<=0){ stop(); if(onTimeout) onTimeout(); } }
+    function tick(){ draw(); if(cfg && active && t0!==null && left().total<=0){ bank=0; stop(); if(onTimeout) onTimeout(); } }
     function stop(){ active=false; t0=null; used=0; if(iv){ clearInterval(iv); iv=null; } draw(); }
     document.addEventListener('visibilitychange',function(){ if(!active) return;
       if(document.visibilityState==='hidden'){ if(t0!==null){ used+=Date.now()-t0; t0=null; } } else if(t0===null) t0=Date.now(); });
@@ -188,5 +198,5 @@
   function say(text, ms){ SAY={t:text, until:Date.now()+(ms||2600)}; var l=document.getElementById('tlabel'); if(l) l.textContent=text;
     if(sayT) clearTimeout(sayT); sayT=setTimeout(function(){ SAY.until=0; if(typeof window.updatePill==='function') window.updatePill(); }, (ms||2600)+30); }
   function held(){ return Date.now()<SAY.until?SAY.t:''; }
-  window.NB={ clockLook:clockLook, say:say, held:held, clockMode:clockMode, clocks:CLOCKS, engineClock:engineClock, confirm:confirmBox, choose:choose, geom:geom, fit:fit, menu:menu, styleSwatches:styleSwatches, numbersToggle:numbersToggle, theme:theme };
+  window.NB={ clockLook:clockLook, say:say, held:held, clockMode:clockMode, clocks:CLOCKS, engineClock:engineClock, confirm:confirmBox, choose:choose, geom:geom, fit:fit, menu:menu, styleSwatches:styleSwatches, numbersToggle:numbersToggle, settings:settings, fast:fast, theme:theme };
 })();

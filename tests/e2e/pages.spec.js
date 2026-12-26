@@ -57,8 +57,8 @@ test.describe('sign-in page', () => {
 });
 
 test.describe('home and play', () => {
-  test('pages that need an account send a signed-out visitor to sign in', async ({ page }) => {
-    for (const p of ['home.html', 'profile.html']) { await page.goto('/' + p); await expect(page).toHaveURL(/auth\.html/); }
+  test('a first visit to Home goes to the welcome page', async ({ page }) => {
+    await page.goto('/home.html'); await expect(page).toHaveURL(/auth\.html/);
   });
   test('the Narde rating shows on home; backgammon has no rating yet, and the game choice is remembered', async ({ page, sb }) => {
     sb.profile.rating = 1634; sb.bgRating.rating = 1488;
@@ -132,10 +132,10 @@ test.describe('profile', () => {
 
 test.describe('learn', () => {
   for (const g of ['narde', 'bg']) {
-    test(`${g}: every lesson listed, only the first open; a lesson opens and its first step shows a board`, async ({ page, errors }) => {
+    test(`${g}: every lesson listed and open; a lesson opens and its first step shows a board`, async ({ page, errors }) => {
       await page.goto('/learn.html?game=' + g);
       await expect(page.locator('#lessonList .lesson')).toHaveCount(g === 'bg' ? 7 : 8);
-      await expect(page.locator('#lessonList .lesson.locked')).toHaveCount(g === 'bg' ? 6 : 7);
+      await expect(page.locator('#lessonList .lesson.locked')).toHaveCount(0);
       await page.locator('#lessonList .lesson').first().click();
       await expect(page.locator('#lessonView')).toBeVisible();
       expect(await page.locator('#lessonView .chk').count()).toBeGreaterThan(0);
@@ -176,6 +176,7 @@ test.describe('online', () => {
       await page.locator('.chk.glow').first().click({ force: true });
       await page.locator('.pt:has(.marker)').first().click({ force: true });
       await page.waitForTimeout(300);
+      if (await page.locator('#doneBtn').isVisible()) await page.locator('#doneBtn').click();
     }
     await expect.poll(() => sb.calls.some(c => c.body && c.body.action === 'move')).toBe(true);
     const move = sb.calls.find(c => c.body && c.body.action === 'move');

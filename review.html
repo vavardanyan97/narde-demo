@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
+<script src="i18n.js?v=1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Narde — Game review</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -170,7 +171,7 @@
   .bdice .die.b{background:linear-gradient(155deg,var(--c-b-a),var(--c-b-b));border-color:var(--c-b-rim)}.bdice .die.b .pip{background:var(--c-b-ink)}
   @media (prefers-reduced-motion:reduce){ .ghost{transition:none} }
 </style>
-<link rel="stylesheet" href="board.css?v=2">
+<link rel="stylesheet" href="board.css?v=3">
 </head>
 <body data-nums data-noplay>
 <div class="app">
@@ -229,7 +230,7 @@
   </div>
 </div>
 
-<script src="board.js?v=2"></script>
+<script src="board.js?v=3"></script>
 <script src="engine_v3.js"></script>
 <script>
 /* Game review: replays your last game move by move on the board. Every move is
@@ -365,9 +366,9 @@
     else if(r === undefined) txt = 'Grading this move…';
     else if(r === null) txt = 'Only one sensible move here, so it isn\'t graded.';
     else { var w = NAMES[r.g];
-      if(r.g === 'best') txt = '<b>' + w[0] + '.</b> ' + (t.pl === WHITE ? 'You found the engine\'s top move.' : 'The engine\'s top move.');
-      else { txt = '<b>' + w[0] + '.</b> It cost ' + r.loss.toFixed(2) + ' points' + (r.winDrop >= 0.005 ? ' and <span class="delta">−' + (100 * r.winDrop).toFixed(1) + '%</span> win chance' : '') +
-        '. Best was <span class="best">' + nota(r.best.moves.map(function(m){return{f:m.fromRel,t:m.toRel,k:m.kind};})) + '</span>.';
+      if(r.g === 'best') txt = '<b>' + w[0] + '</b> · ' + (t.pl === WHITE ? 'You found the engine\'s top move.' : 'The engine\'s top move.');
+      else { txt = '<b>' + w[0] + '</b> · Points lost: ' + r.loss.toFixed(2) + (r.winDrop >= 0.005 ? ' · Win chance: <span class="delta">−' + (100 * r.winDrop).toFixed(1) + '%</span>' : '') +
+        ' · Best move: <span class="best">' + nota(r.best.moves.map(function(m){return{f:m.fromRel,t:m.toRel,k:m.kind};})) + '</span>';
         $('seg').style.display = 'flex'; $('segMine').classList.toggle('on', view === 'mine'); $('segBest').classList.toggle('on', view === 'best');
         $('segMine').textContent = t.pl === WHITE ? 'Your move' : 'Played move'; } }
     $('infoText').innerHTML = txt;

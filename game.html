@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
+<script src="i18n.js?v=1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Narde — Play</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -212,7 +213,7 @@
   .pt.top.lastto::before,.pt.top.lastfrom::before{top:-6px}
   .pt.bot.lastto::before,.pt.bot.lastfrom::before{bottom:-6px}
 </style>
-<link rel="stylesheet" href="board.css?v=2">
+<link rel="stylesheet" href="board.css?v=3">
 </head>
 <body data-nums>
 <div class="app">
@@ -247,6 +248,7 @@
         <div class="quad" id="botRight"></div>
       </div>
       <div class="dicelayer" id="dicelayer"><div class="dicebox" id="dicebox"></div></div>
+        <button class="donebtn" id="doneBtn" type="button" hidden>Done</button>
     </div>
     <div class="traycol">
       <div class="traycell" id="trayB"><div class="disc b"></div><span class="traylab" id="blackOff">0/15</span></div>
@@ -289,8 +291,9 @@
 
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-<script src="board.js?v=2"></script>
-<script src="motion.js"></script>
+<script src="board.js?v=3"></script>
+<script src="sound.js?v=1"></script>
+<script src="motion.js?v=2"></script>
 <script src="engine_v3.js"></script>
 <script>
 "use strict";
@@ -651,13 +654,17 @@ function renderHighlights(){
   });
 }
 function setPip(id,v){ var e=document.getElementById(id); if(e) e.innerHTML=v+'<small>pips</small>'; }
+/* Either die could be played but not both: the rules make you play the higher one. Returns that die (else 0), so the turn line can say why the other die doesn't glow. */
+function mustPlayHigher(){ if(G.maxLen!==1||G.prefix.length||!G.dice||G.dice[0]===G.dice[1]) return 0; var hi=Math.max(G.dice[0],G.dice[1]), lo=Math.min(G.dice[0],G.dice[1]);
+  if(G.seqs[0].moves[0].die!==hi) return 0;
+  return singleSubmoves(G.board,WHITE,lo).some(function(s){ return !violatesPrime(applySub(G.board,WHITE,s),WHITE); })?hi:0; }
 function updatePill(){
   var p=document.getElementById('turnpill'), l=document.getElementById('tlabel'), h=NB.held();
   if(G.turn===BLACK){ p.classList.add('engine'); l.textContent=h||"Computer’s turn"; }
   else { p.classList.remove('engine');
     if(h){ l.textContent=h; }
     else if(!G.dice||G.animating||!G.maxLen){ l.textContent="Your turn"; }
-    else { var left=G.maxLen-G.prefix.length; l.textContent=(G.selected===null?"Tap a glowing checker":"Tap where it goes")+" · "+left+" left"; } }
+    else { var left=G.maxLen-G.prefix.length; var hd=mustPlayHigher(); l.textContent=G.pend?"Tap Done to end your turn":hd?"Only one die fits: play the "+hd:(G.selected===null?"Tap a glowing checker":"Tap where it goes")+" · "+left+" left"; } }
   document.getElementById('oppbar').classList.toggle('active', G.turn===BLACK);
   document.getElementById('youbar').classList.toggle('active', G.turn===WHITE);
 }
@@ -690,6 +697,7 @@ function flights(pl,moves){ return moves.map(function(s){ return { cls:pl===WHIT
 function updateBoardControls(){
   var dl=document.getElementById('dicelayer'); if(dl) dl.style.display = (G.dice && !gameOver)?'block':'none';
   var ub=document.getElementById('undoBtn'); if(ub) ub.style.display = (G.turn===WHITE && G.dice && !gameOver && !G.animating)?'flex':'none';
+  var db=document.getElementById('doneBtn'); if(db) db.hidden=!(G.pend && G.turn===WHITE && !gameOver);
   renderDice();
 }
 function maybeAutoRoll(){ pumpGrades(); if(G.turn===WHITE && !G.dice && !gameOver && !G.animating) onRoll(); }
@@ -717,8 +725,10 @@ function doChain(chain,drop){
   for(var i=0;i<chain.length;i++){ G.board=applySub(G.board,WHITE,chain[i]); G.prefix.push(chain[i]); }
   G.selected=null; render(); NB.fx.play(flights(WHITE,chain),{drop:drop});
   if(allOff(G.board,WHITE)){ logTurn(WHITE,G.dice,G.prefix); return endGame(WHITE); }
-  if(G.prefix.length>=G.maxLen){ logTurn(WHITE,G.dice,G.prefix); ECLK.finishTurn(); saveTurnOver(); restOfRoll(WHITE,G.dice,G.prefix,finishHumanTurn); }
+  if(G.prefix.length>=G.maxLen){ G.pend=true; render(); if(NB.fx.leftOver(G.dice,G.prefix.map(function(m){ return m.die; }))) NB.fx.noMoves(document.getElementById('board'),true,NB.fx.pace.partRead); }
 }
+/* every move of the roll is played: the turn waits for Done, so a mis-tap can still be undone */
+function commitTurn(){ if(!G||!G.pend||gameOver) return; G.pend=false; NB.fx.noMoves(document.getElementById('board')); logTurn(WHITE,G.dice,G.prefix); finishHumanTurn(); }
 
 /* ================= DRAG & DROP ================= */
 var drag=null;
@@ -791,7 +801,7 @@ function onRoll(preset){
 function sayNoMoves(pl,ms,next){ G.animating=true; render(); NB.fx.noMoves(document.getElementById('board'),pl===WHITE,ms); later(function(){ G.animating=false; next(); },ms); }
 function passTurn(pl,dice,next){ sayNoMoves(pl,NB.fx.pace.read,next); }
 function restOfRoll(pl,dice,moves,next){ if(!NB.fx.leftOver(dice,moves.map(function(m){ return m.die; }))||allOff(G.board,pl)) return next(); sayNoMoves(pl,NB.fx.pace.partRead,next); }
-function onUndo(){ if(!G.turnStart||G.turn!==WHITE) return; var b=flights(WHITE,G.prefix).reverse().map(function(f){ return {cls:f.cls,from:f.to,to:f.from}; });
+function onUndo(){ if(!G.turnStart||G.turn!==WHITE) return; G.pend=false; NB.fx.noMoves(document.getElementById('board')); var b=flights(WHITE,G.prefix).reverse().map(function(f){ return {cls:f.cls,from:f.to,to:f.from}; });
   G.board=cloneBoard(G.turnStart); G.prefix=[]; G.selected=null; render(); NB.fx.play(b,{gap:60}); }
 /* your finished move is saved before the engine answers, so it can't be taken back by reloading */
 // your turn is over once it is played: save it so before "No moves" is shown, so leaving then can't take it back
@@ -867,7 +877,7 @@ function endGame(winner, opts){
     t.textContent = matchOver ? (matchWon?"Match won!":"Match lost")
       : youWon ? (mars?"Mars!":"You won") : (timeout?"Out of time":(resign?"You resigned":(mars?"Mars. You lost":"You lost")));
     t.style.color = (matchOver?matchWon:youWon) ? "#7fdca8" : "#e08079";
-    document.getElementById('ptsBadge').textContent="+"+pts; document.querySelector('#overlay .emblem').className='emblem '+(youWon?'w':'b'); if(youWon) NB.fx.win();
+    document.getElementById('ptsBadge').textContent="+"+pts; document.querySelector('#overlay .emblem').className='emblem '+(youWon?'w':'b'); if(youWon) NB.fx.win(); else NB.fx.lose();
     var txt = (timeout||resign) && !youWon ? (mars ? "You had none off, so it’s mars: 2 points to the computer." : "1 point to the computer.")
       : youWon ? (mars?"The computer bore off none: 2 points to you.":"1 point to you.")
       : (mars?"You bore off none: 2 points to the computer.":"1 point to the computer.");
@@ -900,13 +910,14 @@ function restartGame(){ if(gameOver || !G || !G.log || !G.log.length){ newGame()
 /* ================= WIRE UP ================= */
 buildBoard();
 /* the clock picked on Play (or kept with a saved game) */
-var CLK=NB.clockMode(), ECLK=NB.engineClock(document.getElementById('youClock'), function(){ if(!gameOver) endGame(BLACK,{resign:true,timeout:true}); });
+var CLK=NB.clockMode(), ECLK=NB.engineClock(document.getElementById('youClock'), function(){ if(gameOver) return; if(G.pend){ commitTurn(); return; } endGame(BLACK,{resign:true,timeout:true}); });
 ECLK.set(CLK);
 function setMatchLabel(){ var m=document.getElementById('matchlbl'); var c=NB.clocks[CLK];
   if(m) m.textContent=(MATCH_TARGET===1?"1 game":"First to "+MATCH_TARGET)+" · "+levelName(BOT_LEVEL)+(c?" · "+c.label:""); }
 document.getElementById('trayW').addEventListener('click', onTrayTap);
 document.getElementById('againBtn').addEventListener('click', nextGame);
 document.getElementById('undoBtn').addEventListener('click', onUndo);
+document.getElementById('doneBtn').addEventListener('click', commitTurn);
 /* the ⋯ menu: new game, resign, report an engine move, how to play, board style */
 function flagLast(){ if(!G||!G.log) return; var idx=-1; for(var i=G.log.length-1;i>=0;i--){ if(G.log[i].p==='engine'){ idx=i; break; } }
   if(idx<0){ NB.say('The computer hasn’t moved yet'); return; }

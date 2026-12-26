@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
+<script src="i18n.js?v=1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Narde — Sign in</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -106,10 +107,21 @@
   @view-transition{navigation:auto}
   ::view-transition-old(root),::view-transition-new(root){animation-duration:.15s}
   @media (prefers-reduced-motion:reduce){ @view-transition{navigation:none} }
+
+/* language button (i18n.js) */
+.langpick{position:relative;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 12px;border-radius:12px;background:rgba(255,255,255,.07);color:inherit;font:700 13.5px/1 Manrope,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.langpick svg{flex:none}
+.langpick select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;border:0}
+.langpick select option{color:#111;background:#fff}
+.langpick:focus-within{outline:2px solid #46ac79;outline-offset:2px}
+.langpick.mini{width:38px;padding:0;justify-content:center}.langpick.mini span{display:none}
+.langslot{position:absolute;top:14px;inset-inline-end:14px;z-index:5}
+  .app{position:relative}
 </style>
 </head>
 <body>
 <div class="app">
+  <div id="langSlot" class="langslot"></div>
   <div class="hero">
     <div class="logo"><div class="diamond"></div></div>
     <div class="wordmark">Narde</div>
@@ -120,7 +132,7 @@
   <div class="welcome" id="welcome">
     <div class="peek" id="peek" aria-hidden="true"></div>
     <button class="btn primary" id="guest">Play now</button>
-    <div class="wnote">No account needed. Your games stay on this phone.</div>
+    <div class="wnote">No account needed. You can sign up later.</div>
     <button class="btn ghost" id="google">
         <svg class="gicon" viewBox="0 0 48 48" aria-hidden="true">
           <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.4 29.3 35 24 35c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.6 5.1 29.6 3 24 3 12.9 3 4 11.9 4 23s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.3-.4-2.5z"/>
@@ -176,14 +188,14 @@
   </div>
 
   <div class="footer">
-    By continuing you agree to our <a href="#">Terms</a> &amp; <a href="#">Privacy Policy</a>.
+    <a href="legal.html#terms">Terms</a> · <a href="legal.html#privacy">Privacy Policy</a>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-<script src="ui.js"></script>
+<script src="ui.js?v=2"></script>
 <script>
 (function(){ var p=[0,0,2,1,0,3,-1,0,0,0,0,-6,-2,0,1,0,-1,0,0,2,1,0,1,4], e=document.getElementById('peek'); if(!e||!window.UI) return;
   e.innerHTML=UI.miniBoard(p,132,72); var c=document.createElementNS('http://www.w3.org/2000/svg','circle');
@@ -195,6 +207,7 @@
   var SB_KEY = "sb_publishable_WAmKFRa_cGn-Jl-5dHed5w_b_7ll990";
   var sb = window.supabase.createClient(SB_URL, SB_KEY);
 
+  document.getElementById("langSlot").appendChild(L10N.picker());
   var mode = "signin";
   var tabs = document.querySelectorAll(".tab");
   var fName = document.getElementById("f-name");
