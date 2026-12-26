@@ -45,17 +45,16 @@ for (const [name, engine, title, pts] of [
   });
 }
 
-test('resign from the menu is a reported loss', async ({ page, sb }) => {
+test('the Resign button is a reported loss of 2 points', async ({ page, sb }) => {
   await page.signIn();
   await page.goto('/bg_game.html?lvl=easy&to=5');
   await playOneTurn(page);
-  await page.locator('#menuBtn').click();
-  await page.getByRole('button', { name: 'Resign' }).first().click();
-  await page.locator('.nbconfirm .ok').click();
+  await page.locator('#resignBtn').click(); await expect(page.locator('.nbconfirm .cx')).toHaveText('Resigning counts as a gammon: 2 points to the computer.');
+  await page.locator('.nbconfirm .ok').click(); await expect(page.locator('#ptsBadge')).toHaveText('−2'); await expect(page.locator('#rScore')).toHaveText('0 — 2');
   await expect.poll(() => rpc(sb).length).toBe(1);
-  expect(rpc(sb)[0].body).toMatchObject({ p_won: false, p_resigned: true });
+  expect(rpc(sb)[0].body).toMatchObject({ p_won: false, p_points: 2, p_resigned: true });
   await expect.poll(() => logCalls(sb).length).toBe(1);
-  expect(logCalls(sb)[0].body).toMatchObject({ p_game_type: 'backgammon', p_won: false, p_resigned: true });
+  expect(logCalls(sb)[0].body).toMatchObject({ p_game_type: 'backgammon', p_won: false, p_points: 2, p_resigned: true });
   expect(logCalls(sb)[0].body.p_turns.length).toBeGreaterThan(0);
 });
 

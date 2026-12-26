@@ -194,14 +194,8 @@ L10N.add("fa",{
 "Practice": "تمرین",
 "not rated": "بدون رتبه",
 "You have an unfinished game": "یک بازی ناتمام دارید",
-"Resigning it counts as a loss.": "تسلیم شدن باخت حساب می‌شود.",
 "Resign it": "تسلیم",
 "Resign this game?": "در این بازی تسلیم می‌شوید؟",
-"It counts as a loss.": "باخت حساب می‌شود.",
-"You have none off, so it counts as mars: 2 points to the computer.": "هیچ مهره‌ای بیرون نبرده‌اید، پس مارس است: 2 امتیاز برای رایانه.",
-"You have none off, so it counts as a gammon: 2 points to the computer.": "هیچ مهره‌ای بیرون نبرده‌اید، پس مارس است: 2 امتیاز برای رایانه.",
-"You have none off, so it counts as a backgammon: 3 points to the computer.": "هیچ مهره‌ای بیرون نبرده‌اید، پس مارس سه‌تایی است: 3 امتیاز برای رایانه.",
-"You have none off, so it counts as mars: 2 points to your opponent.": "هیچ مهره‌ای بیرون نبرده‌اید، پس مارس است: 2 امتیاز برای حریف.",
 "Mars!": "مارس!",
 "Gammon!": "مارس!",
 "Backgammon!": "مارس سه‌تایی!",
@@ -264,7 +258,6 @@ L10N.add("fa",{
 "Game over": "بازی تمام شد",
 "Opponent's turn": "نوبت حریف",
 "Sending…": "در حال ارسال…",
-"Leave game": "ترک بازی",
 "Leave this game?": "این بازی را ترک می‌کنید؟",
 "You haven't moved yet, so it won't count.": "هنوز حرکتی نکرده‌اید، پس حساب نمی‌شود.",
 "Leave": "ترک",
@@ -468,5 +461,9 @@ L10N.add("fa",{
 "GAMMON × 2": "مارس × 2",
 "Backgammon: 3 points": "مارس سه‌تایی: 3 امتیاز",
 "One of theirs is still in your home": "یکی از مهره‌هایشان هنوز در خانهٔ شماست",
-"BACKGAMMON × 3": "مارس سه‌تایی × 3"
+"BACKGAMMON × 3": "مارس سه‌تایی × 3",
+"Resigning counts as mars: 2 points to the computer.": "تسلیم شدن مارس حساب می‌شود: 2 امتیاز برای رایانه.",
+"Resigning counts as a gammon: 2 points to the computer.": "تسلیم شدن مارس حساب می‌شود: 2 امتیاز برای رایانه.",
+"Resigning counts as mars: 2 points to your opponent.": "تسلیم شدن مارس حساب می‌شود: 2 امتیاز برای حریف.",
+"Is the computer too slow?": "رایانه خیلی کند است؟"
 });

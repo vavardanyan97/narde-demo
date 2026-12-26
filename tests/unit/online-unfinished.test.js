@@ -131,7 +131,7 @@ test('both players claiming at once scores the game once', async () => {
   assert.equal(prof(A).rating_games + prof(B).rating_games, 2);
 });
 
-test('resigning before your first move calls the game off; after it, it is a loss, mars if you have none off and they are bearing off', async () => {
+test('resigning before your first move calls the game off; after it, it is always mars', async () => {
   fresh();
   let m = await ranked();
   const first = m.turn === 1 ? m.white_id : m.black_id;
@@ -148,8 +148,9 @@ test('resigning before your first move calls the game off; after it, it is a los
   fresh();
   m = await ranked(); m = await playTurn(m); m = await playTurn(m);
   const q2 = m.turn === 1 ? m.white_id : m.black_id;
+  match(m.id).board.off = { [String(m.turn)]: 5, [String(-m.turn)]: 0 };
   j = await call(q2, 'resign', { match_id: m.id });
-  assert.equal(j.match.mars, false);
+  assert.equal(j.match.mars, true);
 });
 
 test('you cannot start a second online game while one is going: you are taken back to it', async () => {
@@ -210,7 +211,7 @@ test('clock rules on their own', () => {
   assert.equal(clock.deadline(base), RealDate.parse('2026-12-24T10:00:00Z') + 45000 + 1000 + clock.GRACE_MS);
   assert.deepEqual(clock.timeoutOutcome(base), { kind: 'loss', loser: 1, winner: -1, mars: true, reason: 'timeout' });
   assert.equal(clock.timeoutOutcome({ ...base, has_moved: { '1': false, '-1': true } }).kind, 'abort');
-  assert.equal(clock.marsOnConcede({ '1': 0, '-1': 0 }, 1), false);
+  assert.equal(clock.marsOnTimeout({ '1': 0, '-1': 0 }, 1), false);
   assert.equal(clock.deadline({ ...base, status: 'finished' }), null);
   assert.equal(clock.deadline({ ...base, turn_started_at: null }), null);
 });

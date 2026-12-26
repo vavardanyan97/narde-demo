@@ -194,14 +194,8 @@ L10N.add("ar",{
 "Practice": "تدريب",
 "not rated": "غير مصنّفة",
 "You have an unfinished game": "لديك لعبة غير منتهية",
-"Resigning it counts as a loss.": "الاستسلام يُحسب خسارة.",
 "Resign it": "استسلم",
 "Resign this game?": "هل تستسلم في هذه اللعبة؟",
-"It counts as a loss.": "تُحسب خسارة.",
-"You have none off, so it counts as mars: 2 points to the computer.": "لم تُخرج أي قطعة، فهي مارس: نقطتان (2) للكمبيوتر.",
-"You have none off, so it counts as a gammon: 2 points to the computer.": "لم تُخرج أي قطعة، فهي مارس: نقطتان (2) للكمبيوتر.",
-"You have none off, so it counts as a backgammon: 3 points to the computer.": "لم تُخرج أي قطعة، فهي مارس ثلاثي: 3 نقاط للكمبيوتر.",
-"You have none off, so it counts as mars: 2 points to your opponent.": "لم تُخرج أي قطعة، فهي مارس: نقطتان (2) لخصمك.",
 "Mars!": "مارس!",
 "Gammon!": "مارس!",
 "Backgammon!": "مارس ثلاثي!",
@@ -264,7 +258,6 @@ L10N.add("ar",{
 "Game over": "انتهت اللعبة",
 "Opponent's turn": "دور الخصم",
 "Sending…": "جارٍ الإرسال…",
-"Leave game": "غادر اللعبة",
 "Leave this game?": "هل تغادر هذه اللعبة؟",
 "You haven't moved yet, so it won't count.": "لم تلعب بعد، لذا لن تُحسب.",
 "Leave": "غادر",
@@ -468,5 +461,9 @@ L10N.add("ar",{
 "GAMMON × 2": "مارس × 2",
 "Backgammon: 3 points": "مارس ثلاثي: 3 نقاط",
 "One of theirs is still in your home": "إحدى قطعهم ما زالت في بيتك",
-"BACKGAMMON × 3": "مارس ثلاثي × 3"
+"BACKGAMMON × 3": "مارس ثلاثي × 3",
+"Resigning counts as mars: 2 points to the computer.": "الاستسلام يُحسب مارس: نقطتان (2) للكمبيوتر.",
+"Resigning counts as a gammon: 2 points to the computer.": "الاستسلام يُحسب مارس: نقطتان (2) للكمبيوتر.",
+"Resigning counts as mars: 2 points to your opponent.": "الاستسلام يُحسب مارس: نقطتان (2) للخصم.",
+"Is the computer too slow?": "هل الكمبيوتر بطيء جدًا؟"
 });

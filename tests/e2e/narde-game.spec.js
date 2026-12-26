@@ -77,18 +77,17 @@ test('a plain win scores 1 point', async ({ page, sb }) => {
   expect(rpcCalls(sb)[0].body).toMatchObject({ p_won: true, p_mars: false });
 });
 
-test('resign from the menu counts as a loss and is reported once', async ({ page, sb }) => {
+test('the Resign button counts as mars and is reported once', async ({ page, sb }) => {
   await page.signIn();
   await page.goto('/game.html?lvl=easy&to=5');
   await playOneTurn(page);
-  await page.locator('#menuBtn').click();
-  await page.getByRole('button', { name: 'Resign' }).first().click();
-  await page.locator('.nbconfirm .ok').click();
+  await page.locator('#resignBtn').click(); await expect(page.locator('.nbconfirm .cx')).toHaveText('Resigning counts as mars: 2 points to the computer.');
+  await page.locator('.nbconfirm .ok').click(); await expect(page.locator('#ptsBadge')).toHaveText('−2'); await expect(page.locator('#rScore')).toHaveText('0 — 2');
   await expect(page.locator('#winTitle')).toHaveText(/You resigned|You lost/);
   await expect.poll(() => rpcCalls(sb).length).toBe(1);
   expect(rpcCalls(sb)[0].body).toMatchObject({ p_won: false });
   await expect.poll(() => logCalls(sb).length).toBe(1);
-  expect(logCalls(sb)[0].body).toMatchObject({ p_won: false, p_resigned: true });
+  expect(logCalls(sb)[0].body).toMatchObject({ p_won: false, p_points: 2, p_resigned: true });
 });
 
 test('"New game" after moves have been made asks to resign, so it cannot dodge a loss', async ({ page, sb }) => {

@@ -194,14 +194,8 @@ L10N.add("el",{
 "Practice": "Εξάσκηση",
 "not rated": "χωρίς βαθμολογία",
 "You have an unfinished game": "Έχεις ένα μισοτελειωμένο παιχνίδι",
-"Resigning it counts as a loss.": "Η παραίτηση μετρά ως ήττα.",
 "Resign it": "Παραίτηση",
 "Resign this game?": "Παραιτείσαι από αυτό το παιχνίδι;",
-"It counts as a loss.": "Μετρά ως ήττα.",
-"You have none off, so it counts as mars: 2 points to the computer.": "Δεν μάζεψες κανένα πούλι, άρα είναι διπλό: 2 πόντοι στον υπολογιστή.",
-"You have none off, so it counts as a gammon: 2 points to the computer.": "Δεν μάζεψες κανένα πούλι, άρα είναι διπλό: 2 πόντοι στον υπολογιστή.",
-"You have none off, so it counts as a backgammon: 3 points to the computer.": "Δεν μάζεψες κανένα πούλι, άρα είναι τριπλό: 3 πόντοι στον υπολογιστή.",
-"You have none off, so it counts as mars: 2 points to your opponent.": "Δεν μάζεψες κανένα πούλι, άρα είναι διπλό: 2 πόντοι στον αντίπαλο.",
 "Mars!": "Διπλό!",
 "Gammon!": "Διπλό!",
 "Backgammon!": "Τριπλό!",
@@ -264,7 +258,6 @@ L10N.add("el",{
 "Game over": "Τέλος παιχνιδιού",
 "Opponent's turn": "Σειρά του αντιπάλου",
 "Sending…": "Αποστολή…",
-"Leave game": "Έξοδος από το παιχνίδι",
 "Leave this game?": "Φεύγεις από αυτό το παιχνίδι;",
 "You haven't moved yet, so it won't count.": "Δεν έπαιξες ακόμη, άρα δεν θα μετρήσει.",
 "Leave": "Έξοδος",
@@ -468,5 +461,9 @@ L10N.add("el",{
 "GAMMON × 2": "ΔΙΠΛΟ × 2",
 "Backgammon: 3 points": "Τριπλό: 3 πόντοι",
 "One of theirs is still in your home": "Ένα δικό τους είναι ακόμη στο σπίτι σου",
-"BACKGAMMON × 3": "ΤΡΙΠΛΟ × 3"
+"BACKGAMMON × 3": "ΤΡΙΠΛΟ × 3",
+"Resigning counts as mars: 2 points to the computer.": "Η παραίτηση μετράει ως διπλό: 2 πόντοι στον υπολογιστή.",
+"Resigning counts as a gammon: 2 points to the computer.": "Η παραίτηση μετράει ως διπλό: 2 πόντοι στον υπολογιστή.",
+"Resigning counts as mars: 2 points to your opponent.": "Η παραίτηση μετράει ως διπλό: 2 πόντοι στον αντίπαλο.",
+"Is the computer too slow?": "Είναι πολύ αργός ο υπολογιστής;"
 });

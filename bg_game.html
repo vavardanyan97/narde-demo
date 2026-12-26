@@ -2,9 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<script src="i18n.js?v=2"></script>
+<script src="i18n.js?v=3"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Backgammon — Play</title>
+<meta name="description" content="Long Narde and backgammon. Play the computer or a friend, free, in your language.">
+<meta name="theme-color" content="#15161a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-48.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Narde">
+<meta property="og:title" content="Narde · Նարդի · Нарды · Tavla">
+<meta property="og:description" content="Long Narde and backgammon. Play the computer or a friend, free, in your language.">
+<meta property="og:image" content="https://narde-demo.vercel.app/icons/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -219,7 +233,7 @@
   .pt.top.lastto::before,.pt.top.lastfrom::before{top:-6px}
   .pt.bot.lastto::before,.pt.bot.lastfrom::before{bottom:-6px}
 </style>
-<link rel="stylesheet" href="board.css?v=3">
+<link rel="stylesheet" href="board.css?v=4">
 </head>
 <body data-nums>
 <div class="app">
@@ -269,6 +283,7 @@
       <div class="striptop"><span class="nm">You</span><span class="flagchip" id="youFlag" style="display:none"></span></div>
       <div class="stripbot"><span class="rating" id="youRating">Guest</span></div>
     </div>
+    <button class="resign" id="resignBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg><span>Resign</span></button>
     <div class="clock eclock" id="youClock" hidden title="Your time: this move, then spare time">—</div>
     <div class="clock" id="youPip" title="Pip count: total points left to travel">—</div>
   </div>
@@ -297,7 +312,7 @@
 
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-<script src="board.js?v=3"></script>
+<script src="board.js?v=4"></script>
 <script src="sound.js?v=2"></script>
 <script src="motion.js?v=2"></script>
 <script src="bg_engine.js?v=3"></script>
@@ -571,15 +586,15 @@ var MATCH_TARGET=(function(){ try{ var u=new URLSearchParams(location.search).ge
 function endGame(winner,opts){ if(gameOver) return; gameOver=true; GEN++; clearProgress(); ECLK.stop(); G.animating=true; G.dice=null;
   document.getElementById('overlay').classList.add('show'); showThinking(false);
   try{ var resign=!!(opts&&opts.resign), timeout=!!(opts&&opts.timeout), youWon=winner===YOU; G.endReason=timeout?'timeout':(resign?'resign':'bear_off');
-    var pts=resign?resignPoints(G.board,1-winner):Math.abs(BG.result(G.board,winner));
+    var pts=timeout?timeoutPoints(G.board,1-winner):resign?2:Math.abs(BG.result(G.board,winner));
     if(youWon) SCORE_YOU+=pts; else SCORE_ENG+=pts;
     var single=MATCH_TARGET===1, matchOver=!single&&(SCORE_YOU>=MATCH_TARGET||SCORE_ENG>=MATCH_TARGET), matchWon=SCORE_YOU>=MATCH_TARGET;
     var kind=pts===3?'Backgammon':(pts===2?'Gammon':'');
     var t=document.getElementById('winTitle');
     t.textContent=matchOver?(matchWon?'Match won!':'Match lost'):youWon?(kind?kind+'!':'You won'):(timeout?'Out of time':resign?'You resigned':(kind?kind+'. You lost':'You lost'));
     t.style.color=(matchOver?matchWon:youWon)?'#7fdca8':'#e08079';
-    document.getElementById('ptsBadge').textContent='+'+pts; document.querySelector('#overlay .emblem').className='emblem '+(youWon?'w':'b'); if(youWon) NB.fx.win(); else NB.fx.lose();
-    var txt=(timeout||resign)&&!youWon?(pts===3?'You had none off and a checker still back, so it’s a backgammon: 3 points to the computer.':pts===2?'You had none off, so it’s a gammon: 2 points to the computer.':'1 point to the computer.')
+    NB.points(youWon,pts); document.querySelector('#overlay .emblem').className='emblem '+(youWon?'w':'b'); if(youWon) NB.fx.win(); else NB.fx.lose();
+    var txt=resign&&!timeout?'Resigning counts as a gammon: 2 points to the computer.':timeout&&!youWon?(pts===3?'You had none off and a checker still back, so it’s a backgammon: 3 points to the computer.':pts===2?'You had none off, so it’s a gammon: 2 points to the computer.':'1 point to the computer.')
       :youWon?(pts===3?'The computer bore off none and had a checker still back: 3 points to you.':pts===2?'The computer bore off none: 2 points to you.':'1 point to you.')
       :(pts===3?'You bore off none and had a checker still back: 3 points to the computer.':pts===2?'You bore off none: 2 points to the computer.':'1 point to the computer.');
     if(timeout&&!youWon) txt='You ran out of time. '+txt;
@@ -590,16 +605,18 @@ function endGame(winner,opts){ if(gameOver) return; gameOver=true; GEN++; clearP
     document.getElementById('rAvaW').style.opacity=youWon?'1':'.65'; document.getElementById('rAvaB').style.opacity=youWon?'.65':'1';
     var sc=document.getElementById('score'); if(sc) sc.textContent=SCORE_YOU+' — '+SCORE_ENG;
     var ab=document.getElementById('againBtn'); if(ab) ab.textContent=single?'Play again':matchOver?'New match':'Next game'; document.querySelector('#overlay .rscore').style.display=single?'none':'';
+    NB.offerFast(document.querySelector('#overlay .rbtns'));
     saveResult(youWon,pts,resign);
     saveLog(youWon,pts,resign);
     try{ localStorage.setItem('bg_last_game',JSON.stringify({ log:G.log, youWon:youWon, points:pts, resign:resign, level:BOT_LEVEL, at:Date.now() })); }catch(e){}
   }catch(e){} }
 function nextGame(){ if(SCORE_YOU>=MATCH_TARGET||SCORE_ENG>=MATCH_TARGET){ SCORE_YOU=0; SCORE_ENG=0; var sc=document.getElementById('score'); if(sc) sc.textContent='0 — 0'; } newGame(); }
-/* Resigning can't be used to dodge a gammon: once the engine is bearing off and
-   you have none off, a resignation scores what the board already shows. */
-function resignPoints(bd,s){ var o=1-s; if(BG.off(bd,s)>0 || BG.off(bd,o)===0) return 1; for(var i=18;i<25;i++) if(bd.c[s][i]) return 3; return 2; }
-function resignGame(){ if(gameOver) return; var p=resignPoints(G.board,YOU);
-  NB.confirm('Resign this game?', p===1?'It counts as a loss.':'You have none off, so it counts as a '+(p===3?'backgammon: 3 points to the computer.':'gammon: 2 points to the computer.'), 'Resign', true)
+/* Out of time scores what the board already shows: once the engine is bearing off and you have
+   none off it is a gammon, or a backgammon with a checker still back. */
+function timeoutPoints(bd,s){ var o=1-s; if(BG.off(bd,s)>0 || BG.off(bd,o)===0) return 1; for(var i=18;i<25;i++) if(bd.c[s][i]) return 3; return 2; }
+/* Giving up always costs 2 points, as a gammon does. */
+function resignGame(){ if(gameOver) return;
+  NB.confirm('Resign this game?', 'Resigning counts as a gammon: 2 points to the computer.', 'Resign', true)
     .then(function(ok){ if(ok && !gameOver) endGame(ENG,{resign:true}); }); }
 function restartGame(){ if(gameOver || !G || !G.log || !G.log.length){ newGame(); return; } resignGame(); }
 
@@ -613,14 +630,14 @@ function setMatchLabel(){ var m=document.getElementById('matchlbl'); var c=NB.cl
 document.getElementById('trayW').addEventListener('click',onTrayTap);
 document.getElementById('againBtn').addEventListener('click',nextGame);
 document.getElementById('undoBtn').addEventListener('click',onUndo);
+document.getElementById('resignBtn').addEventListener('click',resignGame);
 document.getElementById('doneBtn').addEventListener('click',commitTurn);
-/* the ⋯ menu: new game, resign, report an engine move, how to play, board style */
+/* the ⋯ menu: new game, report an engine move, how to play, board style */
 function flagLast(){ if(!G||!G.log) return; var idx=-1; for(var i=G.log.length-1;i>=0;i--){ if(G.log[i].p==='engine'){ idx=i; break; } }
   if(idx<0){ NB.say('The computer hasn’t moved yet'); return; }
   if(G.flags.indexOf(idx)<0) G.flags.push(idx); NB.say('Thanks. Move sent for review'); }
 NB.menu(document.getElementById('menuBtn'),[
   {icon:'neu',label:'New game',onClick:restartGame},
-  {icon:'flag',label:'Resign',onClick:resignGame,danger:true},
   '-',
   {icon:'bug',label:'Report a bad computer move',onClick:flagLast},
   {icon:'book',label:'How to play',href:'learn.html?game=bg'},
@@ -633,7 +650,7 @@ NB.menu(document.getElementById('menuBtn'),[
   if(q.get('resume')==='1' && restoreGame()){ if(q.get('resign')==='1') endGame(ENG,{resign:true}); return; }
   var s=readSaved(); if(!s){ newGame(); return; }
   var score=s.to>1?(' · you '+(s.sy||0)+', computer '+(s.se||0)):'';
-  NB.choose('You have an unfinished game', 'Backgammon · '+levelName(s.lvl)+' computer'+score+'. Resigning it counts as a loss.',
+  NB.choose('You have an unfinished game', 'Backgammon · '+levelName(s.lvl)+' computer'+score+'. Resigning counts as a gammon: 2 points to the computer.',
     [{label:'Resign it',value:'resign',danger:true},{label:'Continue',value:'continue',primary:true}]).then(function(v){
       /* the saved game keeps its own level and match length */
       if(s.lvl!==BOT_LEVEL || (s.to||MATCH_TARGET)!==MATCH_TARGET){
