@@ -226,7 +226,7 @@
     border-radius:10px;font-size:14px;z-index:120;opacity:0;transition:.2s;pointer-events:none}
   .toast.show{opacity:1}
 </style>
-<link rel="stylesheet" href="board.css?v=5">
+<link rel="stylesheet" href="board.css?v=6">
 <script src="track.js?v=1"></script>
 </head>
 <body>
@@ -354,10 +354,10 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-<script src="board.js?v=4"></script>
+<script src="board.js?v=5"></script>
 <script src="sound.js?v=2"></script>
 <script src="days.js?v=1"></script>
-<script src="motion.js?v=2"></script>
+<script src="motion.js?v=3"></script>
 <script>
 "use strict";
 /* ===================== config ===================== */
@@ -866,7 +866,7 @@ function updatePill(){
     else if(!G.dice){ l.textContent='Your turn'; }
     else if(G.seqs.length===0||passing){ l.textContent='Your turn'; }
     else { var left=G.maxLen-G.prefix.length;
-      var hd=mustPlayHigher(); l.textContent=G.pend?'Tap Done to end your turn':hd?'Only one die fits: play the '+hd:(G.selected===null?'Tap a glowing checker':'Tap where it goes')+' · '+left+' left'; }
+      var hd=mustPlayHigher(); NB.higherDie(G,hd); l.textContent=G.pend?'Tap Done to end your turn':hd?'Only one die fits: play the '+hd:(G.selected===null?'Tap a glowing checker':'Tap where it goes')+' · '+left+' left'; }
   }
   /* a player on another tab sees it's their move in the tab's title */
   document.title=(isMyTurn() && document.visibilityState==='hidden')?'● Your move · Long Narde':BASE_TITLE;

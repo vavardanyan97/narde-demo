@@ -421,3 +421,10 @@ html:not([lang=en]) .stripbot .rating{font-size:11.5px;white-space:nowrap;overfl
 /* the first finished game or position of the day shows the run of days */
 #dayChip{display:flex;align-items:center;justify-content:center;gap:7px;margin:0 0 14px;font-size:14px;font-weight:700;color:#f0c27a}
 #dayChip svg{width:20px;height:20px;flex:none}
+
+/* no line of text above the board; a message floats over its top edge for a moment */
+.turnpill{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0!important;margin:0!important;border:0!important;animation:none!important;pointer-events:none}
+.turnpill.say{width:auto;height:auto;overflow:visible;clip-path:none;padding:9px 16px!important;margin:8px 0 0!important;border:1px solid rgba(127,220,168,.35)!important;background:#1d2a24!important;z-index:40;box-shadow:0 8px 24px rgba(0,0,0,.45);animation:nbturn .2s ease-out!important}
+.turnpill.say .tdot{display:none}.turnpill.say .tlabel{color:#d9f5e5!important;white-space:normal;text-align:center;font-size:13.5px}
+.board{margin-top:8px}
+#oppThink{display:none!important}
