@@ -465,5 +465,12 @@ L10N.add("ru",{
 "Resigning counts as mars: 2 points to the computer.": "Сдача считается марсом: 2 очка компьютеру.",
 "Resigning counts as a gammon: 2 points to the computer.": "Сдача считается марсом: 2 очка компьютеру.",
 "Resigning counts as mars: 2 points to your opponent.": "Сдача считается марсом: 2 очка сопернику.",
-"Is the computer too slow?": "Компьютер ходит слишком медленно?"
+"Is the computer too slow?": "Компьютер ходит слишком медленно?",
+"Days in a row: {0}": "Дней подряд: {0}",
+"Best: {0}": "Рекорд: {0}",
+"Done for today. See you tomorrow": "На сегодня готово. До завтра",
+"Play a game or solve the position to keep it": "Сыграйте или решите позицию, чтобы не прервать серию",
+"One missed day a week is forgiven": "Один пропущенный день в неделю прощается",
+"Share": "Поделиться",
+"They": "Они"
 });

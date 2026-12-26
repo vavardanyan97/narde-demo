@@ -465,5 +465,12 @@ L10N.add("ka",{
 "Resigning counts as mars: 2 points to the computer.": "დანებება მარსად ითვლება: 2 ქულა კომპიუტერს.",
 "Resigning counts as a gammon: 2 points to the computer.": "დანებება მარსად ითვლება: 2 ქულა კომპიუტერს.",
 "Resigning counts as mars: 2 points to your opponent.": "დანებება მარსად ითვლება: 2 ქულა მეტოქეს.",
-"Is the computer too slow?": "კომპიუტერი ძალიან ნელია?"
+"Is the computer too slow?": "კომპიუტერი ძალიან ნელია?",
+"Days in a row: {0}": "დღე ზედიზედ: {0}",
+"Best: {0}": "საუკეთესო: {0}",
+"Done for today. See you tomorrow": "დღეს უკვე შესრულებულია. ხვალამდე",
+"Play a game or solve the position to keep it": "ითამაშეთ ან ამოხსენით პოზიცია, რომ სერია არ შეწყდეს",
+"One missed day a week is forgiven": "კვირაში ერთი გამოტოვებული დღე ეპატიება",
+"Share": "გაზიარება",
+"They": "ისინი"
 });

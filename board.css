@@ -417,3 +417,7 @@ html:not([lang=en]) .stripbot .rating{font-size:11.5px;white-space:nowrap;overfl
 #fastOffer{margin:0 0 14px;padding:10px 14px 4px;border-radius:14px;background:rgba(255,255,255,.04)}
 #fastOffer p{margin:0;font-size:13px;color:#a3a5ad;text-align:left}
 #fastOffer .nbtoggle{padding-left:0;padding-right:0}
+
+/* the first finished game or position of the day shows the run of days */
+#dayChip{display:flex;align-items:center;justify-content:center;gap:7px;margin:0 0 14px;font-size:14px;font-weight:700;color:#f0c27a}
+#dayChip svg{width:20px;height:20px;flex:none}

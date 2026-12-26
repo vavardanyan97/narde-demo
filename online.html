@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<script src="i18n.js?v=3"></script>
+<script src="i18n.js?v=4"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Long Narde — Play Online</title>
 <meta name="description" content="Your friend invites you to a game of Long Narde. Tap to join.">
@@ -226,7 +226,8 @@
     border-radius:10px;font-size:14px;z-index:120;opacity:0;transition:.2s;pointer-events:none}
   .toast.show{opacity:1}
 </style>
-<link rel="stylesheet" href="board.css?v=4">
+<link rel="stylesheet" href="board.css?v=5">
+<script src="track.js?v=1"></script>
 </head>
 <body>
 <div class="app">
@@ -355,6 +356,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <script src="board.js?v=4"></script>
 <script src="sound.js?v=2"></script>
+<script src="days.js?v=1"></script>
 <script src="motion.js?v=2"></script>
 <script>
 "use strict";
@@ -485,7 +487,7 @@ async function startFriend(){
   var j=await call('create_invite'); if(!j){ homeSoon(); return; }
   if(j.resumed){ enterMatch(j.match); return; }
   MATCH=j.match; MYCOLOR=(j.match.white_id===ME.id)?WHITE:BLACK; OPP=-MYCOLOR;
-  $('inviteCode').textContent=j.code;
+  $('inviteCode').textContent=j.code; if(window.TR) TR.wait('invite');
   subscribeMatch(j.match.id, true);
 }
 $('copyLink').onclick=function(){ var url=location.origin+location.pathname+'?join='+$('inviteCode').textContent;
@@ -498,7 +500,7 @@ function homeSoon(){ setTimeout(toHome, 2400); }
 async function startQuick(){
   show('waiting'); $('waitOv').textContent='Ranked game';
   $('inviteWrap').classList.add('hide'); $('searchWrap').classList.remove('hide');
-  startSearchUI();
+  startSearchUI(); if(window.TR) TR.wait('search');
   var j=await call('quick_join'); if(!j){ stopSearchUI(); homeSoon(); return; }
   if(j.matched){ stopSearchUI(); found(j.match); }
   else { subscribeQueue(); startQueueBeat(); }
@@ -512,7 +514,7 @@ function startQueueBeat(){ stopQueueBeat(); queueBeat=setInterval(async function
   var j=await call('quick_join',null,{quiet:true}); if(j && j.matched){ stopQueueBeat(); stopSearchUI(); found(j.match); } },15000); }
 function found(m){ toast('Opponent found'); enterMatch(m); }
 function stopQueueBeat(){ if(queueBeat){ clearInterval(queueBeat); queueBeat=null; } }
-function cancelWaiting(){ stopSearchUI(); stopQueueBeat();
+function cancelWaiting(){ if(window.TR) TR.waited('quit'); stopSearchUI(); stopQueueBeat();
   var wasInvite=!!(MATCH && MATCH.status==='waiting');
   (async function(){ await call(wasInvite?'cancel_invite':'cancel_queue',null,{quiet:true}); })();
   if(qchan){ sb.removeChannel(qchan); qchan=null; }
@@ -571,7 +573,7 @@ function subscribeQueue(){ if(qchan) sb.removeChannel(qchan);
 /* ===================== enter / update match ===================== */
 var RATING0=0;
 function enterMatch(row){
-  stopSearchUI(); RATING0=MY_RATING;
+  stopSearchUI(); RATING0=MY_RATING; if(window.TR) TR.waited('found');
   MATCH=row; MYCOLOR=(row.white_id===ME.id)?WHITE:BLACK; OPP=-MYCOLOR;
   loadLast(row); passing=0; restUntil=0; lastRollKey='';   // let the first roll of this match animate
   if(qchan){ sb.removeChannel(qchan); qchan=null; }
@@ -586,6 +588,7 @@ function enterMatch(row){
   syncFromMatch();
   maybeShowOpening(row);
   startClockTimer();
+  if(window.TR) TR.game('online',row.is_rated?'ranked':'friend',function(){ return haveMoved()?Math.ceil((MATCH.roll_nonce||1)/2):0; },row.id);
 }
 /* ===================== the clock ===================== */
 /* Each move has its own allowance; time beyond it comes out of a bank for the
@@ -999,7 +1002,8 @@ async function concede(){ if(isFinished()||!MATCH) return; var c=concedeText(); 
 function showResult(row){
   $('dcBanner').classList.add('hide'); if(clockTimer){ clearInterval(clockTimer); clockTimer=null; }
   if(row.status==='aborted' || row.status==='expired'){ showCalledOff(row); return; }
-  var iWon=(row.winner===MYCOLOR), mars=!!row.mars, pts=mars?2:1;
+  var iWon=(row.winner===MYCOLOR), mars=!!row.mars, pts=mars?2:1, gaveUp=!iWon&&(row.end_reason==='resign'||row.end_reason==='timeout');
+  if(window.TR) TR.end(gaveUp?row.end_reason:iWon?'win':'loss'); if(!gaveUp&&window.DAYS) DAYS.onResult($('resHome').parentNode);
   var wt=$('winTitle');
   wt.textContent = iWon ? (mars?'Mars!':'You won') : (mars?'Mars. You lost':'You lost');
   wt.style.color = iWon ? '#7fdca8' : '#e08079';
@@ -1026,7 +1030,7 @@ function showResult(row){
     if(p&&p.data&&p.data.rating!=null){ MY_RATING=p.data.rating; $('meGameRating').textContent=MY_RATING;
       var d=MY_RATING-RATING0; $('winText').textContent=txt+' Rating '+MY_RATING+' ('+(d>=0?'+':'')+d+').'; } }); }
 }
-function showCalledOff(row){
+function showCalledOff(row){ if(window.TR) TR.end('off');
   var wt=$('winTitle'); wt.textContent='Game called off'; wt.style.color='#cfd0d6';
   var badge=$('ptsBadge'); badge.textContent='0'; badge.style.borderColor='var(--line)'; badge.style.color='#cfd0d6';
   var mine=!!(row.has_moved && row.has_moved[String(MYCOLOR)]), txt;

@@ -465,5 +465,12 @@ L10N.add("kk",{
 "Resigning counts as mars: 2 points to the computer.": "Берілу марс болып саналады: компьютерге 2 ұпай.",
 "Resigning counts as a gammon: 2 points to the computer.": "Берілу марс болып саналады: компьютерге 2 ұпай.",
 "Resigning counts as mars: 2 points to your opponent.": "Берілу марс болып саналады: қарсыласқа 2 ұпай.",
-"Is the computer too slow?": "Компьютер тым баяу ма?"
+"Is the computer too slow?": "Компьютер тым баяу ма?",
+"Days in a row: {0}": "Қатарынан күн: {0}",
+"Best: {0}": "Үздік: {0}",
+"Done for today. See you tomorrow": "Бүгінге дайын. Ертең кездескенше",
+"Play a game or solve the position to keep it": "Серия үзілмес үшін ойнаңыз немесе позицияны шешіңіз",
+"One missed day a week is forgiven": "Аптасына бір өткізген күн кешіріледі",
+"Share": "Бөлісу",
+"They": "Олар"
 });

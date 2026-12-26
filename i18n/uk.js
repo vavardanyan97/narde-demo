@@ -465,5 +465,12 @@ L10N.add("uk",{
 "Resigning counts as mars: 2 points to the computer.": "Здача вважається марсом: 2 очки комп’ютеру.",
 "Resigning counts as a gammon: 2 points to the computer.": "Здача вважається марсом: 2 очки комп’ютеру.",
 "Resigning counts as mars: 2 points to your opponent.": "Здача вважається марсом: 2 очки супернику.",
-"Is the computer too slow?": "Комп’ютер ходить надто повільно?"
+"Is the computer too slow?": "Комп’ютер ходить надто повільно?",
+"Days in a row: {0}": "Днів поспіль: {0}",
+"Best: {0}": "Рекорд: {0}",
+"Done for today. See you tomorrow": "На сьогодні готово. До завтра",
+"Play a game or solve the position to keep it": "Зіграйте або розв’яжіть позицію, щоб не перервати серію",
+"One missed day a week is forgiven": "Один пропущений день на тиждень пробачається",
+"Share": "Поділитися",
+"They": "Вони"
 });

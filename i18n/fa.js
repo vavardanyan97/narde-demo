@@ -465,5 +465,12 @@ L10N.add("fa",{
 "Resigning counts as mars: 2 points to the computer.": "تسلیم شدن مارس حساب می‌شود: 2 امتیاز برای رایانه.",
 "Resigning counts as a gammon: 2 points to the computer.": "تسلیم شدن مارس حساب می‌شود: 2 امتیاز برای رایانه.",
 "Resigning counts as mars: 2 points to your opponent.": "تسلیم شدن مارس حساب می‌شود: 2 امتیاز برای حریف.",
-"Is the computer too slow?": "رایانه خیلی کند است؟"
+"Is the computer too slow?": "رایانه خیلی کند است؟",
+"Days in a row: {0}": "روزهای پیاپی: {0}",
+"Best: {0}": "بهترین: {0}",
+"Done for today. See you tomorrow": "برای امروز انجام شد. تا فردا",
+"Play a game or solve the position to keep it": "بازی کنید یا وضعیت روز را حل کنید تا قطع نشود",
+"One missed day a week is forgiven": "هفته‌ای یک روز غیبت بخشیده می‌شود",
+"Share": "هم‌رسانی",
+"They": "آنها"
 });

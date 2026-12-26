@@ -465,5 +465,12 @@ L10N.add("ar",{
 "Resigning counts as mars: 2 points to the computer.": "الاستسلام يُحسب مارس: نقطتان (2) للكمبيوتر.",
 "Resigning counts as a gammon: 2 points to the computer.": "الاستسلام يُحسب مارس: نقطتان (2) للكمبيوتر.",
 "Resigning counts as mars: 2 points to your opponent.": "الاستسلام يُحسب مارس: نقطتان (2) للخصم.",
-"Is the computer too slow?": "هل الكمبيوتر بطيء جدًا؟"
+"Is the computer too slow?": "هل الكمبيوتر بطيء جدًا؟",
+"Days in a row: {0}": "أيام متتالية: {0}",
+"Best: {0}": "الأفضل: {0}",
+"Done for today. See you tomorrow": "تم لهذا اليوم. إلى الغد",
+"Play a game or solve the position to keep it": "العب أو حلّ وضعية اليوم كي لا تنقطع السلسلة",
+"One missed day a week is forgiven": "يُغتفر غياب يوم واحد في الأسبوع",
+"Share": "مشاركة",
+"They": "هم"
 });

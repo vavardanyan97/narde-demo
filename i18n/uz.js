@@ -465,5 +465,12 @@ L10N.add("uz",{
 "Resigning counts as mars: 2 points to the computer.": "Taslim boʻlish mars hisoblanadi: kompyuterga 2 ochko.",
 "Resigning counts as a gammon: 2 points to the computer.": "Taslim boʻlish mars hisoblanadi: kompyuterga 2 ochko.",
 "Resigning counts as mars: 2 points to your opponent.": "Taslim boʻlish mars hisoblanadi: raqibga 2 ochko.",
-"Is the computer too slow?": "Kompyuter juda sekinmi?"
+"Is the computer too slow?": "Kompyuter juda sekinmi?",
+"Days in a row: {0}": "Ketma-ket kunlar: {0}",
+"Best: {0}": "Eng yaxshi: {0}",
+"Done for today. See you tomorrow": "Bugungisi bajarildi. Ertagacha",
+"Play a game or solve the position to keep it": "Uzilmasligi uchun oʻynang yoki pozitsiyani yeching",
+"One missed day a week is forgiven": "Haftada bir oʻtkazilgan kun kechiriladi",
+"Share": "Ulashish",
+"They": "Ular"
 });

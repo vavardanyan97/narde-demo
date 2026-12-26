@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<script src="i18n.js?v=3"></script>
+<script src="i18n.js?v=4"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Narde — Sign in</title>
 <meta name="description" content="Long Narde and backgammon. Play the computer or a friend, free, in your language.">
@@ -132,6 +132,7 @@
 .langslot{position:absolute;top:14px;inset-inline-end:14px;z-index:5}
   .app{position:relative}
 </style>
+<script src="track.js?v=1"></script>
 </head>
 <body>
 <div class="app">
@@ -209,7 +210,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-<script src="ui.js?v=2"></script>
+<script src="ui.js?v=3"></script>
 <script>
 (function(){ var p=[0,0,2,1,0,3,-1,0,0,0,0,-6,-2,0,1,0,-1,0,0,2,1,0,1,4], e=document.getElementById('peek'); if(!e||!window.UI) return;
   e.innerHTML=UI.miniBoard(p,132,72); var c=document.createElementNS('http://www.w3.org/2000/svg','circle');
@@ -314,7 +315,9 @@
   sb.auth.onAuthStateChange(function(ev){ if (ev === "PASSWORD_RECOVERY" && mode !== "reset") { RECOVERY = true; showReset(); } });
   if (RECOVERY) showReset();
   // Already signed in? Skip straight to Home.
-  sb.auth.getSession().then(function(r){ if (r.data && r.data.session && !RECOVERY) window.location.replace("home.html"); });
+  sb.auth.getSession().then(function(r){ if (RECOVERY) return; if (r.data && r.data.session) { window.location.replace("home.html"); return; }
+    // someone who already plays here without an account comes back straight to their games
+    if (!location.search && !location.hash && UI.guest()) window.location.replace("home.html"); });
 
   document.getElementById("form").addEventListener("submit", async function(e){
     e.preventDefault();

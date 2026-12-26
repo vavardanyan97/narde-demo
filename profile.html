@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<script src="i18n.js?v=3"></script>
+<script src="i18n.js?v=4"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Narde — Profile</title>
 <meta name="description" content="Long Narde and backgammon. Play the computer or a friend, free, in your language.">
@@ -92,7 +92,8 @@
   .gava.p{background:radial-gradient(circle at 38% 30%,#f5edda,#d7c8a6 82%)!important;color:#2a251d!important}
   .nav{view-transition-name:nav}
 </style>
-<link rel="stylesheet" href="board.css?v=4">
+<link rel="stylesheet" href="board.css?v=5">
+<script src="track.js?v=1"></script>
 </head>
 <body>
 <div class="app">
@@ -209,7 +210,7 @@
   document.getElementById("setBtn").addEventListener("click", function(){ document.getElementById("boardSec").scrollIntoView({ behavior: "smooth", block: "start" }); });
 
   document.getElementById("signout").addEventListener("click", async function(){
-    await sb.auth.signOut();
+    await sb.auth.signOut(); try { localStorage.removeItem('narde_guest'); } catch (e) {}
     window.location.href = "auth.html";
   });
 </script>

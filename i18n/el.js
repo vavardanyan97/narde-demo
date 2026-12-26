@@ -465,5 +465,12 @@ L10N.add("el",{
 "Resigning counts as mars: 2 points to the computer.": "Η παραίτηση μετράει ως διπλό: 2 πόντοι στον υπολογιστή.",
 "Resigning counts as a gammon: 2 points to the computer.": "Η παραίτηση μετράει ως διπλό: 2 πόντοι στον υπολογιστή.",
 "Resigning counts as mars: 2 points to your opponent.": "Η παραίτηση μετράει ως διπλό: 2 πόντοι στον αντίπαλο.",
-"Is the computer too slow?": "Είναι πολύ αργός ο υπολογιστής;"
+"Is the computer too slow?": "Είναι πολύ αργός ο υπολογιστής;",
+"Days in a row: {0}": "Μέρες στη σειρά: {0}",
+"Best: {0}": "Καλύτερο: {0}",
+"Done for today. See you tomorrow": "Έτοιμο για σήμερα. Τα λέμε αύριο",
+"Play a game or solve the position to keep it": "Παίξε ή λύσε τη θέση για να μη διακοπεί",
+"One missed day a week is forgiven": "Μία χαμένη μέρα την εβδομάδα συγχωρείται",
+"Share": "Κοινοποίηση",
+"They": "Αυτοί"
 });

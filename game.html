@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<script src="i18n.js?v=3"></script>
+<script src="i18n.js?v=4"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Narde — Play</title>
 <meta name="description" content="Long Narde and backgammon. Play the computer or a friend, free, in your language.">
@@ -227,7 +227,8 @@
   .pt.top.lastto::before,.pt.top.lastfrom::before{top:-6px}
   .pt.bot.lastto::before,.pt.bot.lastfrom::before{bottom:-6px}
 </style>
-<link rel="stylesheet" href="board.css?v=4">
+<link rel="stylesheet" href="board.css?v=5">
+<script src="track.js?v=1"></script>
 </head>
 <body data-nums>
 <div class="app">
@@ -308,6 +309,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <script src="board.js?v=4"></script>
 <script src="sound.js?v=2"></script>
+<script src="days.js?v=1"></script>
 <script src="motion.js?v=2"></script>
 <script src="engine_v3.js"></script>
 <script>
@@ -790,8 +792,10 @@ function later(f,ms){ var g=GEN; return setTimeout(function(){ if(g===GEN) f(); 
 function liveInterval(f,ms){ var g=GEN, iv=setInterval(function(){ if(g!==GEN){ clearInterval(iv); return; } f(iv); },ms); return iv; }
 var G;
 function roll(){ return [rnd6(),rnd6()]; }
+/* tells track.js how far this game got (track.js may be off or not loaded) */
+function trackGame(resumed){ if(window.TR) TR.game('narde',BOT_LEVEL,function(){ return G&&G.log?G.log.filter(function(t){ return t.p!=='engine'; }).length:0; },null,resumed); }
 function newGame(){ clearProgress(); if(window.ECLK){ CLK=NB.clockMode(); ECLK.set(CLK); setMatchLabel(); } G={board:initialBoard(),turn:WHITE,dice:null,hasMoved:{},seqs:[],prefix:[],selected:null,turnStart:null,maxLen:0,animating:false,log:[],flags:[]};
-  GEN++; G.hasMoved[WHITE]=false; G.hasMoved[BLACK]=false; gameOver=false; document.getElementById('overlay').classList.remove('show'); showThinking(false); render(); later(doOpeningRoll,250); }
+  GEN++; G.hasMoved[WHITE]=false; G.hasMoved[BLACK]=false; gameOver=false; document.getElementById('overlay').classList.remove('show'); showThinking(false); render(); trackGame(false); later(doOpeningRoll,250); }
 /* Opening roll: you + engine each roll one die, higher starts (ties re-roll), then the winner rolls fresh. */
 function doOpeningRoll(){
   var w,b; do{ w=rnd6(); b=rnd6(); }while(w===b);
@@ -861,7 +865,7 @@ function restoreGame(){ var s=readSaved();
   GEN++; gameOver=false; document.getElementById('overlay').classList.remove('show');
   G={board:mkBoard(s.pts,s.offW,s.offB),turn:WHITE,dice:null,hasMoved:{},seqs:[],prefix:[],selected:null,turnStart:null,maxLen:0,animating:false,log:s.log,flags:s.flags||[],lastBot:s.lastBot};
   G.hasMoved[WHITE]=!!s.hm[0]; G.hasMoved[BLACK]=!!s.hm[1];
-  CLK=s.clk||'none'; ECLK.set(CLK, s.bank); setMatchLabel();
+  CLK=s.clk||'none'; ECLK.set(CLK, s.bank); setMatchLabel(); trackGame(true);
   SCORE_YOU=s.sy||0; SCORE_ENG=s.se||0; var sc=document.getElementById('score'); if(sc) sc.textContent=SCORE_YOU+" — "+SCORE_ENG;
   // grading picks up from here: earlier turns of a resumed game stay ungraded
   GRADER_GAME=G; G.gid=Date.now()+Math.random(); G.an={}; G.anBoard=cloneBoard(G.board); G.anMoved={}; G.anMoved[WHITE]=G.hasMoved[WHITE]; G.anMoved[BLACK]=G.hasMoved[BLACK]; GRADE_Q=[];
@@ -906,6 +910,7 @@ function endGame(winner, opts){
     var sc=document.getElementById('score'); if(sc) sc.textContent=SCORE_YOU+" — "+SCORE_ENG;
     var ab=document.getElementById('againBtn'); if(ab) ab.textContent = single ? "Play again" : matchOver ? "New match" : "Next game"; document.querySelector("#overlay .rscore").style.display = single ? "none" : "";
     NB.offerFast(document.querySelector('#overlay .rbtns'));
+    if(window.TR) TR.end(timeout?'timeout':resign?'resign':youWon?'win':'loss'); if(!resign&&window.DAYS) DAYS.onResult(document.querySelector('#overlay .rbtns'));
     saveResult(youWon, mars);
     saveLog(youWon, mars, resign);
     /* keep this game for the Review page (analysed there by Engine v3) */

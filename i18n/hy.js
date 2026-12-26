@@ -465,5 +465,12 @@ L10N.add("hy",{
 "Resigning counts as mars: 2 points to the computer.": "Հանձնվելը մարս է՝ 2 միավոր համակարգչին։",
 "Resigning counts as a gammon: 2 points to the computer.": "Հանձնվելը մարս է՝ 2 միավոր համակարգչին։",
 "Resigning counts as mars: 2 points to your opponent.": "Հանձնվելը մարս է՝ 2 միավոր մրցակցին։",
-"Is the computer too slow?": "Համակարգիչը շա՞տ է դանդաղ"
+"Is the computer too slow?": "Համակարգիչը շա՞տ է դանդաղ",
+"Days in a row: {0}": "Օր անընդմեջ՝ {0}",
+"Best: {0}": "Լավագույնը՝ {0}",
+"Done for today. See you tomorrow": "Այսօրվա համար արված է։ Մինչ վաղը",
+"Play a game or solve the position to keep it": "Խաղացեք կամ լուծեք օրվա խնդիրը, որ չընդհատվի",
+"One missed day a week is forgiven": "Շաբաթը մեկ բաց թողած օրը ներվում է",
+"Share": "Կիսվել",
+"They": "Նրանք"
 });

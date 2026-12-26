@@ -465,5 +465,12 @@ L10N.add("tr",{
 "Resigning counts as mars: 2 points to the computer.": "Pes etmek mars sayılır: bilgisayara 2 puan.",
 "Resigning counts as a gammon: 2 points to the computer.": "Pes etmek mars sayılır: bilgisayara 2 puan.",
 "Resigning counts as mars: 2 points to your opponent.": "Pes etmek mars sayılır: rakibe 2 puan.",
-"Is the computer too slow?": "Bilgisayar çok mu yavaş?"
+"Is the computer too slow?": "Bilgisayar çok mu yavaş?",
+"Days in a row: {0}": "Üst üste gün: {0}",
+"Best: {0}": "En iyi: {0}",
+"Done for today. See you tomorrow": "Bugünlük tamam. Yarın görüşürüz",
+"Play a game or solve the position to keep it": "Seri bozulmasın diye oyna ya da pozisyonu çöz",
+"One missed day a week is forgiven": "Haftada bir kaçırılan gün affedilir",
+"Share": "Paylaş",
+"They": "Onlar"
 });

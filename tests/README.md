@@ -23,3 +23,9 @@ device's time zone, so the tests run in UTC (English) unless they say otherwise.
 
 The files in `sounds/` are real recordings (see `sounds/CREDITS.txt`); `sound.js` plays them. After replacing
 a file, raise `V` in `sound.js`, and for a dice throw also set the moment of its last knock in `LAST`.
+
+## Counting and the owner's page
+
+`track.js` counts how far people get and `stats.html` shows it to accounts in `site_owners`
+(`supabase/insights_and_days.sql`). Browsers driven by tests are never counted unless a test sets
+`track_test` in localStorage.
