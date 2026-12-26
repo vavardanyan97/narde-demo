@@ -2,9 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<script src="i18n.js?v=2"></script>
+<script src="i18n.js?v=3"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Long Narde — Play Online</title>
+<meta name="description" content="Your friend invites you to a game of Long Narde. Tap to join.">
+<meta name="theme-color" content="#15161a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-48.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Narde">
+<meta property="og:title" content="Narde: play a friend">
+<meta property="og:description" content="Your friend invites you to a game of Long Narde. Tap to join.">
+<meta property="og:image" content="https://narde-demo.vercel.app/icons/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -212,7 +226,7 @@
     border-radius:10px;font-size:14px;z-index:120;opacity:0;transition:.2s;pointer-events:none}
   .toast.show{opacity:1}
 </style>
-<link rel="stylesheet" href="board.css?v=3">
+<link rel="stylesheet" href="board.css?v=4">
 </head>
 <body>
 <div class="app">
@@ -310,6 +324,7 @@
         <div class="striptop"><span class="nm" id="meGameName">You</span><span class="flagchip hide" id="meFlag"></span></div>
         <div class="stripbot"><span class="rating" id="meGameRating">—</span></div>
       </div>
+      <button class="resign" id="resignBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg><span>Resign</span></button>
       <div class="clock" id="myClock" aria-label="Your time">—</div>
     </div>
 
@@ -338,7 +353,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-<script src="board.js?v=3"></script>
+<script src="board.js?v=4"></script>
 <script src="sound.js?v=2"></script>
 <script src="motion.js?v=2"></script>
 <script>
@@ -852,7 +867,7 @@ function updatePill(){
   }
   /* a player on another tab sees it's their move in the tab's title */
   document.title=(isMyTurn() && document.visibilityState==='hidden')?'● Your move · Long Narde':BASE_TITLE;
-  var rb=$('resignBtn'); if(rb) rb.querySelector('span').textContent = (MATCH && MATCH.status==='active' && !haveMoved()) ? 'Leave game' : 'Resign';
+  var rb=$('resignBtn'); if(rb) rb.querySelector('span').textContent = (MATCH && MATCH.status==='active' && !haveMoved()) ? 'Leave' : 'Resign';
   $('oppbar').classList.toggle('active', !!(MATCH && MATCH.status==='active' && MATCH.turn===OPP));
   $('youbar').classList.toggle('active', isMyTurn());
 }
@@ -970,13 +985,11 @@ async function submitTurn(){
 $('undoBtn').onclick=function(){ if(!isMyTurn() || G.submitting || !G.turnStart) return; G.pend=false; NB.fx.noMoves($('board')); var b=flights(MYCOLOR,G.prefix).reverse().map(function(f){ return {cls:f.cls,from:f.to,to:f.from}; }); G.board=cloneBoard(G.turnStart); G.prefix=[]; G.selected=null; render(); NB.fx.play(b,{gap:60}); };
 $('doneBtn').onclick=commitTurn;
 $('trayMe').addEventListener('click', onTrayTap);
+$('resignBtn').onclick=concede;
 function haveMoved(){ return !!(MATCH && MATCH.has_moved && MATCH.has_moved[String(MYCOLOR)]); }
 function concedeText(){ if(!haveMoved()) return ['Leave this game?','You haven’t moved yet, so it won’t count.','Leave'];
-  var off=MATCH.board&&MATCH.board.off||{}, mine=off[String(MYCOLOR)]||0, theirs=off[String(OPP)]||0;
-  return ['Resign this game?', (mine===0 && theirs>0) ? 'You have none off, so it counts as mars: 2 points to your opponent.' : 'It counts as a loss.', 'Resign']; }
+  return ['Resign this game?', 'Resigning counts as mars: 2 points to your opponent.', 'Resign']; }
 NB.menu($('menuBtn'),[
-  {icon:'flag',label:'Resign',id:'resignBtn',danger:true,onClick:concede},
-  '-',
   {icon:'home',label:'Home',href:'home.html'}
 ]);
 async function concede(){ if(isFinished()||!MATCH) return; var c=concedeText(); if(!(await NB.confirm(c[0],c[1],c[2],true))) return; if(isFinished()) return;

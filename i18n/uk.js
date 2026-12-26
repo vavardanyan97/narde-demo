@@ -194,14 +194,8 @@ L10N.add("uk",{
 "Practice": "Тренування",
 "not rated": "без рейтингу",
 "You have an unfinished game": "У вас є незавершена гра",
-"Resigning it counts as a loss.": "Якщо здатися, це поразка.",
 "Resign it": "Здатися",
 "Resign this game?": "Здатися в цій грі?",
-"It counts as a loss.": "Це зарахується як поразка.",
-"You have none off, so it counts as mars: 2 points to the computer.": "Ви не викинули жодної шашки, тому це марс: 2 очки комп’ютеру.",
-"You have none off, so it counts as a gammon: 2 points to the computer.": "Ви не викинули жодної шашки, тому це марс: 2 очки комп’ютеру.",
-"You have none off, so it counts as a backgammon: 3 points to the computer.": "Ви не викинули жодної шашки, тому це кокс: 3 очки комп’ютеру.",
-"You have none off, so it counts as mars: 2 points to your opponent.": "Ви не викинули жодної шашки, тому це марс: 2 очки супернику.",
 "Mars!": "Марс!",
 "Gammon!": "Марс!",
 "Backgammon!": "Кокс!",
@@ -264,7 +258,6 @@ L10N.add("uk",{
 "Game over": "Гру закінчено",
 "Opponent's turn": "Хід суперника",
 "Sending…": "Надсилаємо…",
-"Leave game": "Покинути гру",
 "Leave this game?": "Покинути цю гру?",
 "You haven't moved yet, so it won't count.": "Ви ще не ходили, тому гра не зарахується.",
 "Leave": "Покинути",
@@ -468,5 +461,9 @@ L10N.add("uk",{
 "GAMMON × 2": "МАРС × 2",
 "Backgammon: 3 points": "Кокс: 3 очки",
 "One of theirs is still in your home": "Їхня шашка ще у вашому домі",
-"BACKGAMMON × 3": "КОКС × 3"
+"BACKGAMMON × 3": "КОКС × 3",
+"Resigning counts as mars: 2 points to the computer.": "Здача вважається марсом: 2 очки комп’ютеру.",
+"Resigning counts as a gammon: 2 points to the computer.": "Здача вважається марсом: 2 очки комп’ютеру.",
+"Resigning counts as mars: 2 points to your opponent.": "Здача вважається марсом: 2 очки супернику.",
+"Is the computer too slow?": "Комп’ютер ходить надто повільно?"
 });

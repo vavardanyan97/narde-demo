@@ -61,8 +61,7 @@ test('before your first move the button reads "Leave game" and leaving calls the
     : { json: {} };
   await page.signIn();
   await page.goto('/online.html');
-  await expect(page.locator('#resignBtn')).toHaveText('Leave game');
-  await page.locator('#menuBtn').click();
+  await expect(page.locator('#resignBtn')).toHaveText('Leave');
   await page.locator('#resignBtn').click();
   await expect(page.locator('.nbconfirm .ct')).toHaveText('Leave this game?');
   await expect(page.locator('.nbconfirm .cx')).toContainText('won’t count');
@@ -71,15 +70,14 @@ test('before your first move the button reads "Leave game" and leaving calls the
   await expect(page.locator('#winText')).toContainText('before your first move');
 });
 
-test('after your first move, resigning with none off while they bear off warns it is mars', async ({ page, sb }) => {
-  const m = match({ has_moved: { '1': true, '-1': true }, board: { off: { '1': 0, '-1': 4 }, pts: START.slice() } });
+test('after your first move, resigning warns that it is mars', async ({ page, sb }) => {
+  const m = match({ has_moved: { '1': true, '-1': true }, board: { off: { '1': 2, '-1': 0 }, pts: START.slice() } });
   sb.matches = [m];
   await page.signIn();
   await page.goto('/online.html');
   await expect(page.locator('#resignBtn')).toHaveText('Resign');
-  await page.locator('#menuBtn').click();
   await page.locator('#resignBtn').click();
-  await expect(page.locator('.nbconfirm .cx')).toContainText('mars');
+  await expect(page.locator('.nbconfirm .cx')).toHaveText('Resigning counts as mars: 2 points to your opponent.');
   await page.locator('.nbconfirm .cancel').click();
   expect(fnCalls(sb, 'resign').length).toBe(0);
 });

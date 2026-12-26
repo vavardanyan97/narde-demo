@@ -375,8 +375,7 @@ Deno.serve(async (req) => {
     }
 
     // ---- resign (or leave before your first move, which calls the game off) ----
-    // Resigning with no checkers off while the opponent is bearing off counts as
-    // mars, as it does against the computer, so resigning can't dodge one.
+    // Resigning always counts as mars: 2 points, as it does against the computer.
     if (action === "resign") {
       const m = await loadMatch(body.match_id);
       if (!m || m.status !== "active") return json({ error: "match not active", match: m || null }, 400);
