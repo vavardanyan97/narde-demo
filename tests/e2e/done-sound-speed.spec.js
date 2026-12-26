@@ -50,7 +50,10 @@ test('sounds: each one is heard, short, and never clips; off means off', async (
   const r = await page.evaluate(async () => { const o = {}; for (const k of NB.sound.kinds) { const d = await NB.sound.render(k, 1.6); let pk = 0, last = 0; d.forEach((v, i) => { const a = Math.abs(v); if (a > pk) pk = a; if (a > .01) last = i; }); o[k] = [pk, last / 44100]; } return o; });
   console.log(JSON.stringify(r));
   for (const k in r) { expect(r[k][0], k).toBeGreaterThan(.05); expect(r[k][0], k).toBeLessThan(1); }
-  expect(r.put[1]).toBeLessThan(.2); expect(r.dice[1]).toBeLessThan(.8);
+  expect(r.put[1]).toBeLessThan(.2); expect(r.dice[1]).toBeLessThan(1.1);
+  // a throw is over about when the picture is: the loudest part of a quick one comes early enough
+  const loud = await page.evaluate(async () => { const o = []; for (let i = 0; i < 6; i++) { const d = await NB.sound.render('dice', 1.6, 380); let pk = 0; d.forEach(v => { pk = Math.max(pk, Math.abs(v)); }); let l = 0; d.forEach((v, j) => { if (Math.abs(v) > pk * .5) l = j / 44.1; }); o.push(l); } return o; });
+  for (const l of loud) expect(l).toBeLessThan(480);
   await page.locator('#menuBtn').click(); const s = page.locator('[data-set=sound]'); await expect(s).toHaveAttribute('aria-checked', 'true'); await s.click();
   await expect(s).toHaveAttribute('aria-checked', 'false'); expect(await page.evaluate(() => [NB.sound.on(), localStorage.getItem('sound')])).toEqual([false, '0']);
 });

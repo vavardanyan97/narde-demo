@@ -10,7 +10,7 @@
    - data-raw on an element: what a person typed (names, codes), never translated. */
 (function(){
   'use strict';
-  var V='1', NAMES={ en:'English', hy:'Հայերեն', ru:'Русский', ka:'ქართული', az:'Azərbaycanca', uk:'Українська', kk:'Қазақша', uz:'Oʻzbekcha', tr:'Türkçe', fa:'فارسی', el:'Ελληνικά', ar:'العربية' };
+  var V='2', NAMES={ en:'English', hy:'Հայերեն', ru:'Русский', ka:'ქართული', az:'Azərbaycanca', uk:'Українська', kk:'Қазақша', uz:'Oʻzbekcha', tr:'Türkçe', fa:'فارسی', el:'Ελληνικά', ar:'العربية' };
   var RTL={ fa:1, ar:1 };
   /* time zone -> the languages of that region, the default first */
   var Z={ 'Asia/Yerevan':'hy ru', 'Asia/Tbilisi':'ka ru', 'Asia/Baku':'az ru',
