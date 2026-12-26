@@ -428,3 +428,5 @@ html:not([lang=en]) .stripbot .rating{font-size:11.5px;white-space:nowrap;overfl
 .turnpill.say .tdot{display:none}.turnpill.say .tlabel{color:#d9f5e5!important;white-space:normal;text-align:center;font-size:13.5px}
 .board{margin-top:8px}
 #oppThink{display:none!important}
+/* a checker dragged off the board must not select the words around it: the next drag would be refused */
+body.nb-play .app,body.nb-play .strip,body.nb-play .topbar,body.nb-play .board{-webkit-user-select:none;user-select:none}
