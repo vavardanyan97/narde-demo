@@ -2,9 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<script src="i18n.js?v=2"></script>
+<script src="app.js?v=1"></script>
+<script src="i18n.js?v=5"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Narde — Game review</title>
+<meta name="description" content="Long Narde and backgammon. Play the computer or a friend, free, in your language.">
+<meta name="theme-color" content="#15161a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-48.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Narde">
+<meta property="og:title" content="Narde · Նարդի · Нарды · Tavla">
+<meta property="og:description" content="Long Narde and backgammon. Play the computer or a friend, free, in your language.">
+<meta property="og:image" content="https://narde-demo.vercel.app/icons/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -171,7 +186,8 @@
   .bdice .die.b{background:linear-gradient(155deg,var(--c-b-a),var(--c-b-b));border-color:var(--c-b-rim)}.bdice .die.b .pip{background:var(--c-b-ink)}
   @media (prefers-reduced-motion:reduce){ .ghost{transition:none} }
 </style>
-<link rel="stylesheet" href="board.css?v=3">
+<link rel="stylesheet" href="board.css?v=8">
+<script src="track.js?v=1"></script>
 </head>
 <body data-nums data-noplay>
 <div class="app">
@@ -230,7 +246,7 @@
   </div>
 </div>
 
-<script src="board.js?v=3"></script>
+<script src="board.js?v=5"></script>
 <script src="engine_v3.js"></script>
 <script>
 /* Game review: replays your last game move by move on the board. Every move is

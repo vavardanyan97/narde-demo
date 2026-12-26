@@ -1,0 +1,20 @@
+# Every few hours: did something new break on players' screens? If so this run fails, and GitHub
+# emails the owner. The list is on the site's stats.html (owner only); here is only the number.
+name: Problems on players' screens
+on:
+  schedule:
+    - cron: '41 */6 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Count new problems in the last 6 hours
+        env:
+          URL: https://seisnfpeyptawraxagvb.supabase.co/rest/v1/rpc/new_errors
+          KEY: sb_publishable_WAmKFRa_cGn-Jl-5dHed5w_b_7ll990   # the public key every page uses
+        run: |
+          n=$(curl -sS --fail --retry 3 -X POST "$URL" -H "apikey: $KEY" -H 'content-type: application/json' -d '{"p_hours":6}')
+          echo "New problems: $n"
+          if [ "$n" -gt 0 ]; then echo "::error::$n new problem(s) on players' screens. Open stats.html on the site to see them."; exit 1; fi

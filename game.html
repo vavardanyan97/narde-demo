@@ -2,9 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<script src="i18n.js?v=2"></script>
+<script src="app.js?v=1"></script>
+<script src="i18n.js?v=5"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Narde — Play</title>
+<meta name="description" content="Long Narde and backgammon. Play the computer or a friend, free, in your language.">
+<meta name="theme-color" content="#15161a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-48.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Narde">
+<meta property="og:title" content="Narde · Նարդի · Нарды · Tavla">
+<meta property="og:description" content="Long Narde and backgammon. Play the computer or a friend, free, in your language.">
+<meta property="og:image" content="https://narde-demo.vercel.app/icons/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -213,7 +228,8 @@
   .pt.top.lastto::before,.pt.top.lastfrom::before{top:-6px}
   .pt.bot.lastto::before,.pt.bot.lastfrom::before{bottom:-6px}
 </style>
-<link rel="stylesheet" href="board.css?v=3">
+<link rel="stylesheet" href="board.css?v=8">
+<script src="track.js?v=1"></script>
 </head>
 <body data-nums>
 <div class="app">
@@ -263,6 +279,7 @@
       <div class="striptop"><span class="nm">You</span><span class="flagchip" id="youFlag" style="display:none"></span></div>
       <div class="stripbot"><span class="rating">Guest</span></div>
     </div>
+    <button class="resign" id="resignBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg><span>Resign</span></button>
     <div class="clock eclock" id="youClock" hidden title="Your time: this move, then spare time">—</div>
     <div class="clock" id="youPip" title="Pip count: total points left to travel">—</div>
   </div>
@@ -291,9 +308,10 @@
 
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-<script src="board.js?v=3"></script>
+<script src="board.js?v=5"></script>
 <script src="sound.js?v=2"></script>
-<script src="motion.js?v=2"></script>
+<script src="days.js?v=1"></script>
+<script src="motion.js?v=3"></script>
 <script src="engine_v3.js"></script>
 <script>
 "use strict";
@@ -304,7 +322,7 @@ var sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
 var SB_UID=null;
 var ENGINE_RATING=1600;
 if(sb){ sb.auth.getSession().then(function(r){
-  if(r.data && r.data.session){ SB_UID=r.data.session.user.id;
+  if(r.data && account(r.data.session)){ SB_UID=r.data.session.user.id;
     sb.from('profiles').select('username,rating,country').eq('id',SB_UID).single().then(function(p){
       var e=document.querySelector('#youbar .rating'); if(e) e.textContent=((p.data && p.data.rating!=null)?p.data.rating:1500)+' · practice, not rated';
       if(p.data){ var nm=document.querySelector('#youbar .nm'); if(nm && p.data.username) nm.textContent=p.data.username;
@@ -664,7 +682,7 @@ function updatePill(){
   else { p.classList.remove('engine');
     if(h){ l.textContent=h; }
     else if(!G.dice||G.animating||!G.maxLen){ l.textContent="Your turn"; }
-    else { var left=G.maxLen-G.prefix.length; var hd=mustPlayHigher(); l.textContent=G.pend?"Tap Done to end your turn":hd?"Only one die fits: play the "+hd:(G.selected===null?"Tap a glowing checker":"Tap where it goes")+" · "+left+" left"; } }
+    else { var left=G.maxLen-G.prefix.length; var hd=mustPlayHigher(); NB.higherDie(G,hd); l.textContent=G.pend?"Tap Done to end your turn":hd?"Only one die fits: play the "+hd:(G.selected===null?"Tap a glowing checker":"Tap where it goes")+" · "+left+" left"; } }
   document.getElementById('oppbar').classList.toggle('active', G.turn===BLACK);
   document.getElementById('youbar').classList.toggle('active', G.turn===WHITE);
 }
@@ -775,8 +793,10 @@ function later(f,ms){ var g=GEN; return setTimeout(function(){ if(g===GEN) f(); 
 function liveInterval(f,ms){ var g=GEN, iv=setInterval(function(){ if(g!==GEN){ clearInterval(iv); return; } f(iv); },ms); return iv; }
 var G;
 function roll(){ return [rnd6(),rnd6()]; }
+/* tells track.js how far this game got (track.js may be off or not loaded) */
+function trackGame(resumed){ if(window.TR) TR.game('narde',BOT_LEVEL,function(){ return G&&G.log?G.log.filter(function(t){ return t.p!=='engine'; }).length:0; },null,resumed); }
 function newGame(){ clearProgress(); if(window.ECLK){ CLK=NB.clockMode(); ECLK.set(CLK); setMatchLabel(); } G={board:initialBoard(),turn:WHITE,dice:null,hasMoved:{},seqs:[],prefix:[],selected:null,turnStart:null,maxLen:0,animating:false,log:[],flags:[]};
-  GEN++; G.hasMoved[WHITE]=false; G.hasMoved[BLACK]=false; gameOver=false; document.getElementById('overlay').classList.remove('show'); showThinking(false); render(); later(doOpeningRoll,250); }
+  GEN++; G.hasMoved[WHITE]=false; G.hasMoved[BLACK]=false; gameOver=false; document.getElementById('overlay').classList.remove('show'); showThinking(false); render(); trackGame(false); later(doOpeningRoll,250); }
 /* Opening roll: you + engine each roll one die, higher starts (ties re-roll), then the winner rolls fresh. */
 function doOpeningRoll(){
   var w,b; do{ w=rnd6(); b=rnd6(); }while(w===b);
@@ -846,14 +866,14 @@ function restoreGame(){ var s=readSaved();
   GEN++; gameOver=false; document.getElementById('overlay').classList.remove('show');
   G={board:mkBoard(s.pts,s.offW,s.offB),turn:WHITE,dice:null,hasMoved:{},seqs:[],prefix:[],selected:null,turnStart:null,maxLen:0,animating:false,log:s.log,flags:s.flags||[],lastBot:s.lastBot};
   G.hasMoved[WHITE]=!!s.hm[0]; G.hasMoved[BLACK]=!!s.hm[1];
-  CLK=s.clk||'none'; ECLK.set(CLK, s.bank); setMatchLabel();
+  CLK=s.clk||'none'; ECLK.set(CLK, s.bank); setMatchLabel(); trackGame(true);
   SCORE_YOU=s.sy||0; SCORE_ENG=s.se||0; var sc=document.getElementById('score'); if(sc) sc.textContent=SCORE_YOU+" — "+SCORE_ENG;
   // grading picks up from here: earlier turns of a resumed game stay ungraded
   GRADER_GAME=G; G.gid=Date.now()+Math.random(); G.an={}; G.anBoard=cloneBoard(G.board); G.anMoved={}; G.anMoved[WHITE]=G.hasMoved[WHITE]; G.anMoved[BLACK]=G.hasMoved[BLACK]; GRADE_Q=[];
   showThinking(false); render();
   /* carry on exactly where it stopped: the engine's turn with its saved dice, or your saved roll */
   var savedDice=(s.dice&&s.dice.length===2)?s.dice.slice():null;
-  NB.say('Game resumed', 1600);
+  NB.say('Game resumed',1600,true);
   if(s.turn===BLACK) later(function(){ startBotTurn(savedDice); },500);
   else later(function(){ if(savedDice) onRoll(savedDice); else maybeAutoRoll(); },500);
   return true; }
@@ -870,15 +890,15 @@ function endGame(winner, opts){
   showThinking(false);
   try{
     var resign=!!(opts&&opts.resign), timeout=!!(opts&&opts.timeout); G.endReason=timeout?'timeout':(resign?'resign':'bear_off');
-    var loser=-winner, mars = resign ? (G.board.off[loser]===0 && G.board.off[winner]>0) : (G.board.off[loser]===0), youWon=winner===WHITE, pts=mars?2:1;
+    var loser=-winner, mars = timeout ? (G.board.off[loser]===0 && G.board.off[winner]>0) : (resign || G.board.off[loser]===0), youWon=winner===WHITE, pts=mars?2:1;
     if(youWon) SCORE_YOU+=pts; else SCORE_ENG+=pts;
     var single = MATCH_TARGET===1, matchOver = !single && (SCORE_YOU>=MATCH_TARGET || SCORE_ENG>=MATCH_TARGET), matchWon = SCORE_YOU>=MATCH_TARGET;
     var t=document.getElementById('winTitle');
     t.textContent = matchOver ? (matchWon?"Match won!":"Match lost")
       : youWon ? (mars?"Mars!":"You won") : (timeout?"Out of time":(resign?"You resigned":(mars?"Mars. You lost":"You lost")));
     t.style.color = (matchOver?matchWon:youWon) ? "#7fdca8" : "#e08079";
-    document.getElementById('ptsBadge').textContent="+"+pts; document.querySelector('#overlay .emblem').className='emblem '+(youWon?'w':'b'); if(youWon) NB.fx.win(); else NB.fx.lose();
-    var txt = (timeout||resign) && !youWon ? (mars ? "You had none off, so it’s mars: 2 points to the computer." : "1 point to the computer.")
+    NB.points(youWon,pts); document.querySelector('#overlay .emblem').className='emblem '+(youWon?'w':'b'); if(youWon) NB.fx.win(); else NB.fx.lose();
+    var txt = resign && !timeout ? "Resigning counts as mars: 2 points to the computer." : timeout && !youWon ? (mars ? "You had none off, so it’s mars: 2 points to the computer." : "1 point to the computer.")
       : youWon ? (mars?"The computer bore off none: 2 points to you.":"1 point to you.")
       : (mars?"You bore off none: 2 points to the computer.":"1 point to the computer.");
     if(timeout && !youWon) txt = "You ran out of time. "+txt;
@@ -890,6 +910,8 @@ function endGame(winner, opts){
     document.getElementById('rAvaB').style.opacity = youWon?".65":"1";
     var sc=document.getElementById('score'); if(sc) sc.textContent=SCORE_YOU+" — "+SCORE_ENG;
     var ab=document.getElementById('againBtn'); if(ab) ab.textContent = single ? "Play again" : matchOver ? "New match" : "Next game"; document.querySelector("#overlay .rscore").style.display = single ? "none" : "";
+    NB.offerFast(document.querySelector('#overlay .rbtns'));
+    if(window.TR) TR.end(timeout?'timeout':resign?'resign':youWon?'win':'loss'); if(!resign&&window.DAYS) DAYS.onResult(document.querySelector('#overlay .rbtns'));
     saveResult(youWon, mars);
     saveLog(youWon, mars, resign);
     /* keep this game for the Review page (analysed there by Engine v3) */
@@ -900,8 +922,9 @@ function nextGame(){
   if(SCORE_YOU>=MATCH_TARGET || SCORE_ENG>=MATCH_TARGET){ SCORE_YOU=0; SCORE_ENG=0; var sc=document.getElementById('score'); if(sc) sc.textContent="0 — 0"; }
   newGame();
 }
-function resignGame(){ if(gameOver) return; var marsNow=G.board.off[WHITE]===0 && G.board.off[BLACK]>0;
-  NB.confirm("Resign this game?", marsNow?"You have none off, so it counts as mars: 2 points to the computer.":"It counts as a loss.", "Resign", true)
+/* Giving up always costs 2 points, as mars does. */
+function resignGame(){ if(gameOver) return;
+  NB.confirm("Resign this game?", "Resigning counts as mars: 2 points to the computer.", "Resign", true)
     .then(function(ok){ if(ok && !gameOver) endGame(BLACK,{resign:true}); }); }
 /* The new-game button: before the first move it simply re-deals; once moves are
    on the board it counts as resigning, so it can't be used to skip a loss. */
@@ -917,14 +940,14 @@ function setMatchLabel(){ var m=document.getElementById('matchlbl'); var c=NB.cl
 document.getElementById('trayW').addEventListener('click', onTrayTap);
 document.getElementById('againBtn').addEventListener('click', nextGame);
 document.getElementById('undoBtn').addEventListener('click', onUndo);
+document.getElementById('resignBtn').addEventListener('click', resignGame);
 document.getElementById('doneBtn').addEventListener('click', commitTurn);
-/* the ⋯ menu: new game, resign, report an engine move, how to play, board style */
+/* the ⋯ menu: new game, report an engine move, how to play, board style */
 function flagLast(){ if(!G||!G.log) return; var idx=-1; for(var i=G.log.length-1;i>=0;i--){ if(G.log[i].p==='engine'){ idx=i; break; } }
   if(idx<0){ NB.say('The computer hasn’t moved yet'); return; }
   if(G.flags.indexOf(idx)<0) G.flags.push(idx); NB.say('Thanks. Move sent for review'); }
 NB.menu(document.getElementById('menuBtn'),[
   {icon:'neu',label:'New game',onClick:restartGame},
-  {icon:'flag',label:'Resign',onClick:resignGame,danger:true},
   '-',
   {icon:'bug',label:'Report a bad computer move',onClick:flagLast},
   {icon:'book',label:'How to play',href:'learn.html'},
@@ -937,7 +960,7 @@ NB.menu(document.getElementById('menuBtn'),[
   if(q.get('resume')==='1' && restoreGame()){ if(q.get('resign')==='1') endGame(BLACK,{resign:true}); return; }
   var s=readSaved(); if(!s){ newGame(); return; }
   var score=s.to>1?(' · you '+(s.sy||0)+', computer '+(s.se||0)):'';
-  NB.choose('You have an unfinished game', levelName(s.lvl)+' computer'+score+'. Resigning it counts as a loss.',
+  NB.choose('You have an unfinished game', levelName(s.lvl)+' computer'+score+'. Resigning counts as mars: 2 points to the computer.',
     [{label:'Resign it',value:'resign',danger:true},{label:'Continue',value:'continue',primary:true}]).then(function(v){
       /* the saved game keeps its own level and match length */
       if(s.lvl!==BOT_LEVEL || (s.to||MATCH_TARGET)!==MATCH_TARGET){

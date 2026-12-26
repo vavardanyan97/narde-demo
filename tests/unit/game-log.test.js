@@ -34,6 +34,7 @@ test('the server rules file matches the site rules over random games', () => {
   assert.ok(positions > 5000);
 });
 
+const steps = l => l.map(s => ({ f: s.fromRel, t: s.toRel, die: s.die, k: s.kind }));   // as games.ts hands them over
 // One online match, driven the way index.ts drives it: join, then "move" calls.
 function playOnline(seed, resignAt) {
   const rand = rng(seed), roll = () => [1 + Math.floor(rand() * 6), 1 + Math.floor(rand() * 6)];
@@ -53,12 +54,12 @@ function playOnline(seed, resignAt) {
     board = pick.board; hm[color] = true;
     const term = S.terminalRewardWhite(board);
     if (term !== null) {
-      rows.push(...moveRows(id, nonce, color, dice, pick.moves, []));
+      rows.push(...moveRows(id, nonce, color, dice, steps(pick.moves), []));
       const m = { id, white_id: 'w', black_id: 'b', is_rated: false, open_roll: null };
       return { log: finishedLog(m, rows.reverse(), term > 0 ? W : B, Math.abs(term) === 2, null), board };
     }
     nt = S.nextTurn(board, -color, hm, roll);
-    rows.push(...moveRows(id, nonce, color, dice, pick.moves, nt.skipped));
+    rows.push(...moveRows(id, nonce, color, dice, steps(pick.moves), nt.skipped));
     nonce++;
   }
   throw new Error('game did not end');

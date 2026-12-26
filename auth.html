@@ -2,9 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<script src="i18n.js?v=2"></script>
+<script src="app.js?v=1"></script>
+<script src="i18n.js?v=5"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Narde — Sign in</title>
+<meta name="description" content="Long Narde and backgammon. Play the computer or a friend, free, in your language.">
+<meta name="theme-color" content="#15161a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-48.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Narde">
+<meta property="og:title" content="Narde · Նարդի · Нарды · Tavla">
+<meta property="og:description" content="Long Narde and backgammon. Play the computer or a friend, free, in your language.">
+<meta property="og:image" content="https://narde-demo.vercel.app/icons/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -118,6 +133,7 @@
 .langslot{position:absolute;top:14px;inset-inline-end:14px;z-index:5}
   .app{position:relative}
 </style>
+<script src="track.js?v=1"></script>
 </head>
 <body>
 <div class="app">
@@ -195,7 +211,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-<script src="ui.js?v=2"></script>
+<script src="ui.js?v=3"></script>
 <script>
 (function(){ var p=[0,0,2,1,0,3,-1,0,0,0,0,-6,-2,0,1,0,-1,0,0,2,1,0,1,4], e=document.getElementById('peek'); if(!e||!window.UI) return;
   e.innerHTML=UI.miniBoard(p,132,72); var c=document.createElementNS('http://www.w3.org/2000/svg','circle');
@@ -300,7 +316,9 @@
   sb.auth.onAuthStateChange(function(ev){ if (ev === "PASSWORD_RECOVERY" && mode !== "reset") { RECOVERY = true; showReset(); } });
   if (RECOVERY) showReset();
   // Already signed in? Skip straight to Home.
-  sb.auth.getSession().then(function(r){ if (r.data && r.data.session && !RECOVERY) window.location.replace("home.html"); });
+  sb.auth.getSession().then(function(r){ if (RECOVERY) return; if (r.data && account(r.data.session)) { window.location.replace("home.html"); return; }
+    // someone who already plays here without an account comes back straight to their games
+    if (!location.search && !location.hash && UI.guest()) window.location.replace("home.html"); });
 
   document.getElementById("form").addEventListener("submit", async function(e){
     e.preventDefault();
@@ -348,13 +366,27 @@
     } catch (err) { showToast("No connection. Try again"); busy(false); }
   });
 
+  /* Google sign-in. The usual way passes through the database's address, and Google shows that odd
+     address to the player. On the addresses listed here Google's own button is used instead, and it
+     shows this site. An address may be listed only after it is added in Google Cloud under
+     "Authorized JavaScript origins" (see tests/README.md). */
+  var GOOGLE_HERE = window.GOOGLE_HERE || [], GOOGLE_ID = "1051059697403-9d1qu5ijgtrmnscgg811u259pfo2fp90.apps.googleusercontent.com";
+  function googleFailed(){ showToast("Google sign-in isn’t ready yet. Use email or play as a guest"); }
   document.getElementById("google").addEventListener("click", async function(){
     try {
       var r = await sb.auth.signInWithOAuth({ provider: "google",
         options: { redirectTo: new URL("home.html", location.href).href } });
-      if (r.error) showToast("Google sign-in isn’t ready yet. Use email or play as a guest");
-    } catch (e) { showToast("Google sign-in isn’t ready yet. Use email or play as a guest"); }
+      if (r.error) googleFailed();
+    } catch (e) { googleFailed(); }
   });
+  if (GOOGLE_HERE.indexOf(location.host) >= 0) (function(){ var sc = document.createElement("script"); sc.src = "https://accounts.google.com/gsi/client"; sc.async = true;
+    sc.onload = async function(){ try {
+      var nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), function(x){ return x.toString(16).padStart(2, "0"); }).join("");
+      var hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(nonce))), function(x){ return x.toString(16).padStart(2, "0"); }).join("");
+      google.accounts.id.initialize({ client_id: GOOGLE_ID, nonce: hash, callback: async function(c){ var r = await sb.auth.signInWithIdToken({ provider: "google", token: c.credential, nonce: nonce }); if (r.error) googleFailed(); else window.location.href = "home.html"; } });
+      var old = document.getElementById("google"), box = document.createElement("div"); box.id = "googleBox"; box.style.cssText = "display:flex;justify-content:center;min-height:44px";
+      old.parentNode.insertBefore(box, old); google.accounts.id.renderButton(box, { theme: "filled_black", size: "large", shape: "pill", width: Math.min(400, old.offsetWidth || 320), text: "continue_with", locale: L10N.lang }); old.hidden = true; old.style.display = "none";
+    } catch (e) { /* the usual button stays */ } }; document.head.appendChild(sc); })();
 
   document.getElementById("guest").addEventListener("click", function(){
     window.location.href = "home.html?guest=1";

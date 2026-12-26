@@ -69,6 +69,7 @@ export function createClient(_url, _key, opts) {
   const uid = auth && auth.startsWith('Bearer ') ? auth.slice(7) : null;
   return {
     from: t => new Query(t),
-    auth: { getUser: async () => ({ data: { user: uid ? { id: uid } : null } }) },
+    rpc: async () => ({ data: null, error: null }),
+    auth: { getUser: async () => ({ data: { user: uid ? { id: uid, is_anonymous: uid.startsWith('guest') } : null } }) },
   };
 }

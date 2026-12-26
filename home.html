@@ -2,9 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<script src="i18n.js?v=2"></script>
+<script src="app.js?v=1"></script>
+<script src="i18n.js?v=5"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>Narde — Home</title>
+<meta name="description" content="Long Narde and backgammon. Play the computer or a friend, free, in your language.">
+<meta name="theme-color" content="#15161a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-48.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Narde">
+<meta property="og:title" content="Narde · Նարդի · Нарды · Tavla">
+<meta property="og:description" content="Long Narde and backgammon. Play the computer or a friend, free, in your language.">
+<meta property="og:image" content="https://narde-demo.vercel.app/icons/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -31,6 +46,13 @@
   .pt2{display:flex;align-items:center;gap:9px;padding:12px 10px;border-radius:16px;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--border)}
   .pt2 .ic{width:36px;height:36px;border-radius:11px}.pt2 .ic svg{width:20px;height:20px}
   .pt2>div{min-width:0}.pt2 .n,.pt2 .d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pt2 .n{font-size:14px;font-weight:800;line-height:1.25}.pt2 .d{font-size:11.5px;font-weight:700;color:var(--muted)}
+  .flame svg{width:34px;height:34px;display:block}.flame.cold{filter:grayscale(1);opacity:.55}
+  #streakCard{display:block;text-decoration:none;color:inherit}#streakCard.hidden{display:none}
+  .wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px}
+  .wk span{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11.5px;color:var(--muted)}
+  .wk i{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:13px;background:rgba(255,255,255,.06)}
+  .wk .on i{background:#e9a13b;color:#2a1a05}.wk .now{color:var(--text)}.wk .now:not(.on) i{box-shadow:inset 0 0 0 2px #e9a13b}
+  .wkn{margin-top:10px;font-size:12px;color:var(--muted)}
   .daily{display:flex;gap:12px;align-items:center}
   .daily .pic{flex:none;border-radius:8px;overflow:hidden;line-height:0}
   .done-tag{display:inline-block;font-size:11px;font-weight:800;padding:3px 7px;border-radius:7px;background:var(--accent-soft);color:var(--accent-text);margin-top:6px}
@@ -44,6 +66,7 @@
   .secrow a{font-size:13px;font-weight:700;color:var(--accent-text);text-decoration:none}
   .gseg button{transition:background-color .15s,color .15s}
 </style>
+<script src="track.js?v=1"></script>
 </head>
 <body>
 <div class="tab-app">
@@ -72,24 +95,30 @@
   <div class="secrow"><div class="sl">Quick game vs the computer</div><a href="play.html" id="moreLink">More options</a></div>
   <div class="qp" id="qp"></div>
 
+  <a class="card hidden" id="streakCard">
+    <div class="row"><span class="flame" id="flame"></span><div class="grow"><div class="rt" id="streakT"></div><div class="rs" id="streakS"></div></div></div>
+    <div class="wk" id="week" data-raw></div>
+    <div class="wkn">One missed day a week is forgiven</div>
+  </a>
+
   <a class="card hidden" id="learnCard" href="learn.html">
     <div class="row"><div class="ic g" data-i="learn"></div><div class="grow"><div class="rt" id="learnT"></div><div class="rs" id="learnS"></div>
       <div class="prog"><i id="learnBar" style="width:0"></i></div></div><span data-i="chev" data-c="chev"></span></div>
   </a>
-
-  <div id="peopleBox">
-    <div class="sl">Play people</div>
-    <div class="people">
-      <a class="pt2" id="rankedTile" href="online.html?go=quick"><span class="ic g" data-i="globe"></span><div><div class="n">Ranked game</div><div class="d" id="rankedD">by rating</div></div></a>
-      <a class="pt2" id="friendTile" href="online.html?go=friend"><span class="ic" data-i="friend"></span><div><div class="n">With a friend</div><div class="d" id="friendD">send a code</div></div></a>
-    </div>
-  </div>
 
   <a class="card hidden" id="dailyCard" href="learn.html?daily=1">
     <div class="daily"><div class="pic" id="dailyPic"></div>
       <div class="grow"><div class="ov" style="color:var(--accent-text)">Daily position</div><div class="rt" style="margin-top:3px" id="dailyT">Find the best move</div>
         <div class="rs" id="dailyS"></div><span class="done-tag hidden" id="dailyDone">Solved today</span></div></div>
   </a>
+
+  <div id="peopleBox">
+    <div class="sl">Play people</div>
+    <div class="people">
+      <a class="pt2" id="rankedTile" href="online.html?go=quick"><span class="ic g" data-i="globe"></span><div><div class="n">Ranked game</div><div class="d" id="rankedD">by rating</div></div></a>
+      <a class="pt2" id="friendTile" href="online.html?go=friend"><span class="ic" data-i="friend"></span><div><div class="n">With a friend</div><div class="d" id="friendD">send a link</div></div></a>
+    </div>
+  </div>
 
   <div id="recentBox" class="hidden">
     <div class="secrow"><div class="sl">Recent games</div><a href="profile.html">All</a></div>
@@ -98,7 +127,8 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-<script src="ui.js?v=2"></script>
+<script src="ui.js?v=3"></script>
+<script src="days.js?v=1"></script>
 <script>
 "use strict";
 var SB_URL="https://seisnfpeyptawraxagvb.supabase.co", SB_KEY="sb_publishable_WAmKFRa_cGn-Jl-5dHed5w_b_7ll990";
@@ -119,10 +149,8 @@ function draw(){
   var lv=[['easy','E','Easy','beginner'],['medium','M','Medium','solid'],['hard','H','Hard','expert']];
   $('qp').innerHTML=lv.map(function(l){ return '<a class="qt" href="'+page+'?lvl='+l[0]+'&to=1"><span class="face '+l[1].toLowerCase()+'" data-raw>'+L10N.t(l[2]).charAt(0)+'</span><span class="n">'+l[2]+'</span><span class="d">'+l[3]+'</span></a>'; }).join('');
   $('moreLink').href='play.html?game='+GAME;
-  // people: Long Narde only for now
-  $('peopleBox').classList.toggle('hidden',GAME==='bg');
-  ['rankedTile','friendTile'].forEach(function(id){ $(id).href=SIGNED?(id==='rankedTile'?'online.html?go=quick':'online.html?go=friend'):'auth.html?mode=signin'; });
-  $('rankedD').textContent=SIGNED?'rated · 12 s a move':'sign in first'; $('friendD').textContent=SIGNED?'send a code':'sign in first';
+  $('rankedTile').href=SIGNED?'online.html?go=quick&game='+GAME:'auth.html?mode=signin'; $('friendTile').href='online.html?go=friend&game='+GAME;
+  $('rankedD').textContent=SIGNED?'rated · 12 s a move':'sign in first'; $('friendD').textContent='send a link';
   // learning, for people who haven't played yet
   var done=UI.learnDone(GAME), mine=GAMES.filter(function(g){ return (g.game_type==='backgammon')===(GAME==='bg'); });
   var total=UI.LESSONS[GAME], showLearn=done<total && (done>0 || (!mine.length && !UI.saved(GAME) && !ls(GAME==='bg'?'bg_last_game':'narde_last_game',null)));
@@ -134,8 +162,13 @@ function draw(){
   if(PUZ&&GAME!=='bg'){ var k=UI.dailyIndex(PUZ.length), p=PUZ[k], st=ls('daily_'+UI.today(),null);
     $('dailyPic').innerHTML=UI.miniBoard(p.pts,118,80); $('dailyS').textContent='You rolled '+p.dice[0]+'-'+p.dice[1]+'. One move is clearly best.';
     $('dailyDone').classList.toggle('hidden',!st); $('dailyDone').textContent=st==='solved'?'Solved today':'Seen today'; }
+  // days in a row: shown once there is a day to keep
+  var ds=DAYS.state(), sc=$('streakCard'); sc.classList.toggle('hidden',!ds.any);
+  if(ds.any){ $('flame').innerHTML=DAYS.flame(); $('flame').classList.toggle('cold',!ds.today); $('streakT').textContent='Days in a row: '+ds.n; if(ds.best>ds.n&&ds.best>1) $('streakT').textContent+=' · Best: '+ds.best;
+    $('streakS').textContent=ds.today?'Done for today. See you tomorrow':'Play a game or solve the position to keep it'; if(ds.today) sc.removeAttribute('href'); else sc.href='learn.html?daily=1';
+    $('week').innerHTML=ds.week.map(function(w,i){ return '<span class="'+(w.on?'on':'')+(i===6?' now':'')+'"><i>'+(w.on?'✓':'')+'</i>'+esc(DAYS.weekday(w.day,L10N.lang))+'</span>'; }).join(''); }
   // rating for the chosen game
-  if(SIGNED){ $('rateV').textContent=RATE.narde!=null?RATE.narde:'—'; $('rateL').textContent='narde rating'; $('rateChip').classList.toggle('hidden',GAME==='bg'); }
+  if(SIGNED){ var rt=GAME==='bg'?RATE.bg:RATE.narde; $('rateV').textContent=rt!=null?rt:'—'; $('rateL').textContent=GAME==='bg'?'rating':'narde rating'; $('rateChip').classList.remove('hidden'); }
   // recent games
   var rows=mine.slice(0,3); $('recentBox').classList.toggle('hidden',!rows.length);
   $('recent').innerHTML=rows.map(function(g,i){ var w=g.result==='win', d=g.rating_delta?(g.rating_delta>0?'+'+g.rating_delta:g.rating_delta):'';
@@ -157,11 +190,11 @@ async function showLive(uid){ try{ var r=await sb.from('matches').select('id,whi
     .or('white_id.eq.'+uid+',black_id.eq.'+uid).order('created_at',{ascending:false}).limit(1);
   var m=r&&r.data&&r.data[0], c=document.getElementById('liveCard'); if(!c) return; c.classList.toggle('hidden',!m); if(m) document.getElementById('liveSub').textContent=liveText(m,uid); }catch(e){} }
 async function init(){
-  var session=null; try{ var s=sb?await sb.auth.getSession():null; session=s&&s.data&&s.data.session; }catch(e){}
+  var session=null, anon=null; try{ var s=sb?await sb.auth.getSession():null; anon=s&&s.data&&s.data.session; session=account(anon); }catch(e){}
   if(!session && !isGuest){ location.replace('auth.html'); return; }
-  if(!session){ $('signinBtn').classList.remove('hidden'); draw(); return; }
+  if(!session){ $('signinBtn').classList.remove('hidden'); draw(); if(anon) showLive(anon.user.id); return; }
   SIGNED=true; var uid=session.user.id, av=$('avatar'); av.classList.remove('hidden'); $('rateChip').classList.remove('hidden');
-  showLive(uid);
+  showLive(uid); DAYS.sync(sb).then(function(more){ if(more) draw(); });
   try{ var p=await sb.from('profiles').select('username,rating').eq('id',uid).single(); var prof=p.data||{};
     av.textContent=(prof.username||(session.user.email||'P')).charAt(0).toUpperCase(); RATE.narde=prof.rating!=null?prof.rating:1500; }catch(e){}
   try{ var br=await sb.from('game_ratings').select('rating').eq('user_id',uid).eq('game_type','backgammon').maybeSingle(); RATE.bg=(br&&br.data&&br.data.rating!=null)?br.data.rating:1500; }catch(e){ RATE.bg=1500; }
