@@ -2,9 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<script src="i18n.js?v=2"></script>
+<script src="i18n.js?v=4"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Long Narde — Play Online</title>
+<meta name="description" content="Your friend invites you to a game of Long Narde. Tap to join.">
+<meta name="theme-color" content="#15161a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-48.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Narde">
+<meta property="og:title" content="Narde: play a friend">
+<meta property="og:description" content="Your friend invites you to a game of Long Narde. Tap to join.">
+<meta property="og:image" content="https://narde-demo.vercel.app/icons/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -212,7 +226,8 @@
     border-radius:10px;font-size:14px;z-index:120;opacity:0;transition:.2s;pointer-events:none}
   .toast.show{opacity:1}
 </style>
-<link rel="stylesheet" href="board.css?v=3">
+<link rel="stylesheet" href="board.css?v=7">
+<script src="track.js?v=1"></script>
 </head>
 <body>
 <div class="app">
@@ -310,6 +325,7 @@
         <div class="striptop"><span class="nm" id="meGameName">You</span><span class="flagchip hide" id="meFlag"></span></div>
         <div class="stripbot"><span class="rating" id="meGameRating">—</span></div>
       </div>
+      <button class="resign" id="resignBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg><span>Resign</span></button>
       <div class="clock" id="myClock" aria-label="Your time">—</div>
     </div>
 
@@ -338,9 +354,10 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-<script src="board.js?v=3"></script>
+<script src="board.js?v=5"></script>
 <script src="sound.js?v=2"></script>
-<script src="motion.js?v=2"></script>
+<script src="days.js?v=1"></script>
+<script src="motion.js?v=3"></script>
 <script>
 "use strict";
 /* ===================== config ===================== */
@@ -470,7 +487,7 @@ async function startFriend(){
   var j=await call('create_invite'); if(!j){ homeSoon(); return; }
   if(j.resumed){ enterMatch(j.match); return; }
   MATCH=j.match; MYCOLOR=(j.match.white_id===ME.id)?WHITE:BLACK; OPP=-MYCOLOR;
-  $('inviteCode').textContent=j.code;
+  $('inviteCode').textContent=j.code; if(window.TR) TR.wait('invite');
   subscribeMatch(j.match.id, true);
 }
 $('copyLink').onclick=function(){ var url=location.origin+location.pathname+'?join='+$('inviteCode').textContent;
@@ -483,7 +500,7 @@ function homeSoon(){ setTimeout(toHome, 2400); }
 async function startQuick(){
   show('waiting'); $('waitOv').textContent='Ranked game';
   $('inviteWrap').classList.add('hide'); $('searchWrap').classList.remove('hide');
-  startSearchUI();
+  startSearchUI(); if(window.TR) TR.wait('search');
   var j=await call('quick_join'); if(!j){ stopSearchUI(); homeSoon(); return; }
   if(j.matched){ stopSearchUI(); found(j.match); }
   else { subscribeQueue(); startQueueBeat(); }
@@ -497,7 +514,7 @@ function startQueueBeat(){ stopQueueBeat(); queueBeat=setInterval(async function
   var j=await call('quick_join',null,{quiet:true}); if(j && j.matched){ stopQueueBeat(); stopSearchUI(); found(j.match); } },15000); }
 function found(m){ toast('Opponent found'); enterMatch(m); }
 function stopQueueBeat(){ if(queueBeat){ clearInterval(queueBeat); queueBeat=null; } }
-function cancelWaiting(){ stopSearchUI(); stopQueueBeat();
+function cancelWaiting(){ if(window.TR) TR.waited('quit'); stopSearchUI(); stopQueueBeat();
   var wasInvite=!!(MATCH && MATCH.status==='waiting');
   (async function(){ await call(wasInvite?'cancel_invite':'cancel_queue',null,{quiet:true}); })();
   if(qchan){ sb.removeChannel(qchan); qchan=null; }
@@ -556,7 +573,7 @@ function subscribeQueue(){ if(qchan) sb.removeChannel(qchan);
 /* ===================== enter / update match ===================== */
 var RATING0=0;
 function enterMatch(row){
-  stopSearchUI(); RATING0=MY_RATING;
+  stopSearchUI(); RATING0=MY_RATING; if(window.TR) TR.waited('found');
   MATCH=row; MYCOLOR=(row.white_id===ME.id)?WHITE:BLACK; OPP=-MYCOLOR;
   loadLast(row); passing=0; restUntil=0; lastRollKey='';   // let the first roll of this match animate
   if(qchan){ sb.removeChannel(qchan); qchan=null; }
@@ -571,6 +588,7 @@ function enterMatch(row){
   syncFromMatch();
   maybeShowOpening(row);
   startClockTimer();
+  if(window.TR) TR.game('online',row.is_rated?'ranked':'friend',function(){ return haveMoved()?Math.ceil((MATCH.roll_nonce||1)/2):0; },row.id);
 }
 /* ===================== the clock ===================== */
 /* Each move has its own allowance; time beyond it comes out of a bank for the
@@ -848,11 +866,11 @@ function updatePill(){
     else if(!G.dice){ l.textContent='Your turn'; }
     else if(G.seqs.length===0||passing){ l.textContent='Your turn'; }
     else { var left=G.maxLen-G.prefix.length;
-      var hd=mustPlayHigher(); l.textContent=G.pend?'Tap Done to end your turn':hd?'Only one die fits: play the '+hd:(G.selected===null?'Tap a glowing checker':'Tap where it goes')+' · '+left+' left'; }
+      var hd=mustPlayHigher(); NB.higherDie(G,hd); l.textContent=G.pend?'Tap Done to end your turn':hd?'Only one die fits: play the '+hd:(G.selected===null?'Tap a glowing checker':'Tap where it goes')+' · '+left+' left'; }
   }
   /* a player on another tab sees it's their move in the tab's title */
   document.title=(isMyTurn() && document.visibilityState==='hidden')?'● Your move · Long Narde':BASE_TITLE;
-  var rb=$('resignBtn'); if(rb) rb.querySelector('span').textContent = (MATCH && MATCH.status==='active' && !haveMoved()) ? 'Leave game' : 'Resign';
+  var rb=$('resignBtn'); if(rb) rb.querySelector('span').textContent = (MATCH && MATCH.status==='active' && !haveMoved()) ? 'Leave' : 'Resign';
   $('oppbar').classList.toggle('active', !!(MATCH && MATCH.status==='active' && MATCH.turn===OPP));
   $('youbar').classList.toggle('active', isMyTurn());
 }
@@ -970,13 +988,11 @@ async function submitTurn(){
 $('undoBtn').onclick=function(){ if(!isMyTurn() || G.submitting || !G.turnStart) return; G.pend=false; NB.fx.noMoves($('board')); var b=flights(MYCOLOR,G.prefix).reverse().map(function(f){ return {cls:f.cls,from:f.to,to:f.from}; }); G.board=cloneBoard(G.turnStart); G.prefix=[]; G.selected=null; render(); NB.fx.play(b,{gap:60}); };
 $('doneBtn').onclick=commitTurn;
 $('trayMe').addEventListener('click', onTrayTap);
+$('resignBtn').onclick=concede;
 function haveMoved(){ return !!(MATCH && MATCH.has_moved && MATCH.has_moved[String(MYCOLOR)]); }
 function concedeText(){ if(!haveMoved()) return ['Leave this game?','You haven’t moved yet, so it won’t count.','Leave'];
-  var off=MATCH.board&&MATCH.board.off||{}, mine=off[String(MYCOLOR)]||0, theirs=off[String(OPP)]||0;
-  return ['Resign this game?', (mine===0 && theirs>0) ? 'You have none off, so it counts as mars: 2 points to your opponent.' : 'It counts as a loss.', 'Resign']; }
+  return ['Resign this game?', 'Resigning counts as mars: 2 points to your opponent.', 'Resign']; }
 NB.menu($('menuBtn'),[
-  {icon:'flag',label:'Resign',id:'resignBtn',danger:true,onClick:concede},
-  '-',
   {icon:'home',label:'Home',href:'home.html'}
 ]);
 async function concede(){ if(isFinished()||!MATCH) return; var c=concedeText(); if(!(await NB.confirm(c[0],c[1],c[2],true))) return; if(isFinished()) return;
@@ -986,7 +1002,8 @@ async function concede(){ if(isFinished()||!MATCH) return; var c=concedeText(); 
 function showResult(row){
   $('dcBanner').classList.add('hide'); if(clockTimer){ clearInterval(clockTimer); clockTimer=null; }
   if(row.status==='aborted' || row.status==='expired'){ showCalledOff(row); return; }
-  var iWon=(row.winner===MYCOLOR), mars=!!row.mars, pts=mars?2:1;
+  var iWon=(row.winner===MYCOLOR), mars=!!row.mars, pts=mars?2:1, gaveUp=!iWon&&(row.end_reason==='resign'||row.end_reason==='timeout');
+  if(window.TR) TR.end(gaveUp?row.end_reason:iWon?'win':'loss'); if(!gaveUp&&window.DAYS) DAYS.onResult($('resHome').parentNode);
   var wt=$('winTitle');
   wt.textContent = iWon ? (mars?'Mars!':'You won') : (mars?'Mars. You lost':'You lost');
   wt.style.color = iWon ? '#7fdca8' : '#e08079';
@@ -1013,7 +1030,7 @@ function showResult(row){
     if(p&&p.data&&p.data.rating!=null){ MY_RATING=p.data.rating; $('meGameRating').textContent=MY_RATING;
       var d=MY_RATING-RATING0; $('winText').textContent=txt+' Rating '+MY_RATING+' ('+(d>=0?'+':'')+d+').'; } }); }
 }
-function showCalledOff(row){
+function showCalledOff(row){ if(window.TR) TR.end('off');
   var wt=$('winTitle'); wt.textContent='Game called off'; wt.style.color='#cfd0d6';
   var badge=$('ptsBadge'); badge.textContent='0'; badge.style.borderColor='var(--line)'; badge.style.color='#cfd0d6';
   var mine=!!(row.has_moved && row.has_moved[String(MYCOLOR)]), txt;

@@ -123,6 +123,13 @@
     var f=toggle('Fast game',fast,function(v){ set('game_speed',v?'fast':'normal'); }); f.setAttribute('data-set','fast'); d.appendChild(f);
     if(window.L10N){ var l=document.createElement('div'); l.className='nbtoggle nblang'; l.innerHTML='<span>Language</span>'; l.appendChild(L10N.picker()); d.appendChild(l); }
     return d; }
+  /* the points on the result: what you gained, or (red) what the loss cost */
+  function points(won,n){ var e=document.getElementById('ptsBadge'); if(!e) return; e.textContent=(won?'+':'−')+n; e.style.borderColor=won?'':'#d6584f'; e.style.color=won?'':'#e08079'; }
+  /* after a player's first games, until they have tried the switch: would they like a quicker computer? */
+  function offerFast(box){ var old=document.getElementById('fastOffer'); if(old) old.remove(); if(!box||get('game_speed','')) return; var n=+get('fast_offered','0')||0; if(n>=3) return; set('fast_offered',String(n+1));
+    var d=document.createElement('div'); d.id='fastOffer'; d.innerHTML='<p>Is the computer too slow?</p>'; var f=toggle('Fast game',fast,function(v){ set('game_speed',v?'fast':'normal'); }); d.appendChild(f); box.parentNode.insertBefore(d,box); }
+  /* said once a turn: only the bigger die can be played */
+  function higherDie(G,n){ if(!n||G.saidFor===G.turnStart) return; G.saidFor=G.turnStart; say('Only one die fits: play the '+n,3500); }
   function numbersToggle(){ var b=document.createElement('button'); b.type='button'; b.className='nbtoggle'+(get(KEY_N,'0')==='1'?' on':'');
     b.innerHTML='<span>Point numbers</span><span class="sw"></span>'; b.setAttribute('role','switch'); b.setAttribute('aria-checked',get(KEY_N,'0')==='1'?'true':'false');
     b.addEventListener('click',function(){ var on=get(KEY_N,'0')!=='1'; set(KEY_N,on?'1':'0'); b.classList.toggle('on',on); b.setAttribute('aria-checked',on?'true':'false'); fit(); });
@@ -195,8 +202,11 @@
      seconds (a pass, a resumed game, a report), then the normal turn text comes back.
      Pages call NB.held() at the top of their updatePill(). */
   var SAY={t:'',until:0}, sayT=null;
-  function say(text, ms){ SAY={t:text, until:Date.now()+(ms||2600)}; var l=document.getElementById('tlabel'); if(l) l.textContent=text;
-    if(sayT) clearTimeout(sayT); sayT=setTimeout(function(){ SAY.until=0; if(typeof window.updatePill==='function') window.updatePill(); }, (ms||2600)+30); }
+  /* The line above the board is not shown: the glowing checkers, the green side and Done say it all.
+     A message (an error, or a rule that needs a word) floats there for a moment. `quiet` ones are
+     only for screen readers, which also read the turn from the same hidden line. */
+  function say(text, ms, quiet){ SAY={t:text, until:Date.now()+(ms||2600)}; var l=document.getElementById('tlabel'); if(l){ l.textContent=text; l.parentNode.classList.toggle('say',!quiet); }
+    if(sayT) clearTimeout(sayT); sayT=setTimeout(function(){ SAY.until=0; if(l) l.parentNode.classList.remove('say'); if(typeof window.updatePill==='function') window.updatePill(); }, (ms||2600)+30); }
   function held(){ return Date.now()<SAY.until?SAY.t:''; }
-  window.NB={ clockLook:clockLook, say:say, held:held, clockMode:clockMode, clocks:CLOCKS, engineClock:engineClock, confirm:confirmBox, choose:choose, geom:geom, fit:fit, menu:menu, styleSwatches:styleSwatches, numbersToggle:numbersToggle, settings:settings, fast:fast, theme:theme };
+  window.NB={ clockLook:clockLook, say:say, held:held, clockMode:clockMode, clocks:CLOCKS, engineClock:engineClock, confirm:confirmBox, choose:choose, geom:geom, fit:fit, menu:menu, styleSwatches:styleSwatches, numbersToggle:numbersToggle, settings:settings, higherDie:higherDie, points:points, offerFast:offerFast, fast:fast, theme:theme };
 })();

@@ -2,9 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<script src="i18n.js?v=2"></script>
+<script src="i18n.js?v=4"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Narde — Learn to play</title>
+<meta name="description" content="Long Narde and backgammon. Play the computer or a friend, free, in your language.">
+<meta name="theme-color" content="#15161a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-48.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Narde">
+<meta property="og:title" content="Narde · Նարդի · Нарды · Tavla">
+<meta property="og:description" content="Long Narde and backgammon. Play the computer or a friend, free, in your language.">
+<meta property="og:image" content="https://narde-demo.vercel.app/icons/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -214,7 +228,8 @@
   @media (min-width:900px){ .nav{max-width:720px} }
   html:not([lang=en]) .lesson .lt{white-space:normal;font-size:13px;line-height:1.2}
 </style>
-<link rel="stylesheet" href="board.css?v=3">
+<link rel="stylesheet" href="board.css?v=7">
+<script src="track.js?v=1"></script>
 </head>
 <body data-noplay>
 <div class="app">
@@ -274,15 +289,17 @@
       <h2 id="doneTitle">Lesson done</h2>
       <p id="doneText"></p>
       <button class="btn primary" id="doneNext">Next lesson</button>
+      <button class="btn sub hidden" id="doneShare" style="width:100%;margin-top:10px">Share</button>
       <button class="btn sub" id="doneList" style="width:100%;margin-top:10px">All lessons</button>
     </div>
   </div>
 </div>
 
-<script src="board.js?v=3"></script>
+<script src="board.js?v=5"></script>
 <script src="sound.js?v=2"></script>
-<script src="motion.js?v=2"></script>
-<script src="ui.js?v=2"></script>
+<script src="days.js?v=1"></script>
+<script src="motion.js?v=3"></script>
+<script src="ui.js?v=3"></script>
 <script src="bg_engine.js?v=3"></script>
 <script>
 "use strict";
@@ -656,7 +673,8 @@ function showMe(){ var st=L.steps[SI]; P.usedShow=true; if(P.mode==='tap'){ var 
 
 /* ---------- lesson flow ---------- */
 function boardFor(st){ var ad=A(); if(st.board) return mkBoard(st.board.pts,st.board.offW,st.board.offB); return st.pos?ad.make(st.pos):ad.start(); }
-function openLesson(i){ document.body.classList.add('inlesson'); L=LESSONS[GAME].lessons[i]; LI=i; SI=0; $('listView').classList.add('hidden'); $('lessonView').classList.remove('hidden');
+function count(name,d){ if(window.TR) TR.ev(name,d); }
+function openLesson(i){ count('lesson',{ detail:'start', game:GAME==='bg'?'backgammon':'narde', n:i+1 }); document.body.classList.add('inlesson'); L=LESSONS[GAME].lessons[i]; LI=i; SI=0; $('listView').classList.add('hidden'); $('lessonView').classList.remove('hidden');
   $('stepArea').classList.remove('hidden'); $('doneArea').classList.add('hidden');
   $('lvOv').textContent='Lesson '+(i+1)+' of '+LESSONS[GAME].lessons.length; $('lvTitle').textContent=L.t; showStep(); window.scrollTo(0,0); }
 function showStep(){ var st=L.steps[SI]; DGEN++; clearMarks(); bubble(null);
@@ -743,12 +761,13 @@ function bubble(txt){ var old=document.querySelector('.bub'); if(old) old.remove
   var b=document.createElement('div'); b.className='bub'+(txt==='No moves'?' dice':''); b.textContent=txt; document.querySelector('#boardWrap .field').appendChild(b); }
 function setNext(on){ var b=$('btnNext'); b.disabled=!on; b.textContent=L.daily?'Done':(SI===L.steps.length-1?'Finish':'Next'); }
 function next(){ if($('btnNext').disabled) return; if(SI<L.steps.length-1){ SI++; showStep(); window.scrollTo(0,0); return; }
-  if(L.daily){ var solved=!P.usedShow; try{ localStorage.setItem('daily_'+L.day, solved?'solved':'seen'); }catch(e){}
+  $('doneShare').classList.toggle('hidden',!L.daily); $('doneList').textContent=L.daily?'Home':'All lessons'; var oc=document.getElementById('dayChip'); if(oc) oc.remove();
+  if(L.daily){ var solved=!P.usedShow; count('daily',{ detail:solved?'solved':'seen' }); if(window.DAYS) DAYS.onResult($('doneNext')); try{ localStorage.setItem('daily_'+L.day, solved?'solved':'seen'); }catch(e){}
     $('stepArea').classList.add('hidden'); $('doneArea').classList.remove('hidden'); $('dots').innerHTML='';
     $('doneTitle').textContent=solved?'Solved':'Now you know it';
     $('doneText').textContent='New position tomorrow'; if(solved&&NB.fx.win) NB.fx.win();
     $('doneNext').textContent='Play a game'; return; }
-  markDone(L.id); var T=LESSONS[GAME], more=LI<T.lessons.length-1;
+  count('lesson',{ detail:'done', game:GAME==='bg'?'backgammon':'narde', n:LI+1 }); markDone(L.id); var T=LESSONS[GAME], more=LI<T.lessons.length-1;
   $('stepArea').classList.add('hidden'); $('doneArea').classList.remove('hidden'); $('dots').innerHTML='';
   $('doneTitle').textContent='Lesson '+(LI+1)+' done';
   $('doneText').textContent=more?'':'You know the rules. Now play.';
@@ -762,6 +781,10 @@ $('backToList').addEventListener('click',function(){ if(L&&L.daily){ location.hr
 $('doneList').addEventListener('click',function(){ if(L&&L.daily){ location.href='home.html'; return; } showList(); });
 $('doneNext').addEventListener('click',function(){ if(L&&L.daily){ location.href='play.html'; return; } var T=LESSONS[GAME]; if(LI<T.lessons.length-1) openLesson(LI+1);
   else location.href=GAME==='bg'?'bg_game.html?lvl=easy&to=1':'game.html?lvl=easy&to=1'; });
+/* the day's result as a message for friends: the phone's share sheet, or the clipboard */
+$('doneShare').addEventListener('click',function(){ var n=window.DAYS?DAYS.state().n:0, url=location.origin+'/learn.html?daily=1', t='Narde · '+L10N.t('Daily position')+' '+(localStorage.getItem('daily_'+L.day)==='solved'?'✅':'👀')+(n>1?' 🔥'+n:''); count('daily',{ detail:'share' });
+  if(navigator.share){ navigator.share({ text:t, url:url }).catch(function(){}); return; }
+  if(navigator.clipboard) navigator.clipboard.writeText(t+' '+url).then(function(){ NB.say('Link copied'); },function(){}); });
 $('barBot').addEventListener('click',onBar);
 $('trayW').addEventListener('click',onTray);
 window.addEventListener('resize',function(){ if(P&&!$('lessonView').classList.contains('hidden')) render(); });
@@ -777,7 +800,7 @@ function openDaily(){ GAME='narde'; buildBoard();
     L={ daily:true, day:day, id:'daily', t:'Daily position', steps:[{ c:'Find the best move', sub:'You are light. One move is clearly best.', board:{pts:pz.pts,offW:pz.offW,offB:pz.offB}, dice:pz.dice, headLimit:pz.hl, nums:true,
       play:{ goal:function(bd){ return pz.ok.indexOf(bd.pts.join(',')+'|'+bd.off[WHITE]+'|'+bd.off[BLACK])>=0; },
         good:'That\'s the best move', bad:'Not the best. Try again' } }] };
-    LI=0; SI=0; document.body.classList.add('inlesson'); $('listView').classList.add('hidden'); $('lessonView').classList.remove('hidden');
+    LI=0; SI=0; count('daily',{ detail:'start' }); document.body.classList.add('inlesson'); $('listView').classList.add('hidden'); $('lessonView').classList.remove('hidden');
     $('stepArea').classList.remove('hidden'); $('doneArea').classList.add('hidden');
     $('lvOv').textContent='Position '+(k+1)+' of '+list.length; $('lvTitle').textContent='Daily position'; showStep(); })
   .catch(function(e){ console.log('daily failed: '+(e&&e.message)); showList(); }); }
