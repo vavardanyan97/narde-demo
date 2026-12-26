@@ -132,9 +132,10 @@ test.describe('profile', () => {
 
 test.describe('learn', () => {
   for (const g of ['narde', 'bg']) {
-    test(`${g}: five lessons; a lesson opens and its first step shows a board`, async ({ page, errors }) => {
+    test(`${g}: every lesson listed, only the first open; a lesson opens and its first step shows a board`, async ({ page, errors }) => {
       await page.goto('/learn.html?game=' + g);
-      await expect(page.locator('#lessonList .lesson')).toHaveCount(5);
+      await expect(page.locator('#lessonList .lesson')).toHaveCount(g === 'bg' ? 7 : 8);
+      await expect(page.locator('#lessonList .lesson.locked')).toHaveCount(g === 'bg' ? 6 : 7);
       await page.locator('#lessonList .lesson').first().click();
       await expect(page.locator('#lessonView')).toBeVisible();
       expect(await page.locator('#lessonView .chk').count()).toBeGreaterThan(0);
