@@ -1,5 +1,5 @@
 // Network mocks for the QA suite: the site talks to Supabase (auth, REST, RPC,
-// the "game" edge function, realtime) and loads supabase-js from jsDelivr.
+// the "game" edge function, realtime) and loads supabase-js from lib/.
 // Tests never touch the real database. supabase-js itself is the real library,
 // served from node_modules at the exact pinned jsDelivr URL, so the page's
 // integrity (SRI) hash is checked against the real file too.
@@ -8,7 +8,6 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const SB_JS = fs.readFileSync(require.resolve('@supabase/supabase-js/dist/umd/supabase.js'));
 export const SB_HOST = 'seisnfpeyptawraxagvb.supabase.co';
 export const STORAGE_KEY = 'sb-seisnfpeyptawraxagvb-auth-token';
 
@@ -96,7 +95,6 @@ export function pushBroadcast(state, topic, event, payload) { const cs = (state.
 export async function mockPage(page, sb, errors = []) {
     page.on('pageerror', e => errors.push('pageerror: ' + e.message));
     page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
-    await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js/, r => r.fulfill({ status: 200, contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' }, body: SB_JS }));
     await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, contentType: 'text/css', headers: { 'access-control-allow-origin': '*' }, body: '' }));
     await page.route(/raw\.githubusercontent\.com/, r => r.fulfill({ status: 404, body: '' }));
     await page.route(u => u.hostname === SB_HOST && u.protocol.startsWith('http'), r => handleSupabase(r, sb));
