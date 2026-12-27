@@ -483,5 +483,7 @@ L10N.add("hy",{
 "2 points to you.": "2 միավոր ձեզ։",
 "3 points to your opponent.": "3 միավոր մրցակցին։",
 "2 points to your opponent.": "2 միավոր մրցակցին։",
-"Done button": "«Վերջ» կոճակ"
+"Done button": "«Վերջ» կոճակ",
+"Your friend left this page. Send them the link to play again.": "Ձեր ընկերը դուրս է եկել այս էջից։ Ուղարկեք նրան հղումը, որ նորից խաղաք։",
+"Close": "Փակել"
 });

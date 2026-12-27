@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<script src="app.js?v=1"></script>
-<script src="i18n.js?v=6"></script>
+<script src="app.js?v=2"></script>
+<script src="i18n.js?v=7"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Long Narde — Play Online</title>
 <meta name="description" content="Your friend invites you to a game of Long Narde. Tap to join.">
@@ -233,6 +233,7 @@
   .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 16px;
     border-radius:10px;font-size:14px;z-index:120;opacity:0;transition:.2s;pointer-events:none}
   .toast.show{opacity:1}
+  @keyframes wants{0%,100%{box-shadow:0 0 0 0 rgba(88,190,138,.55)}50%{box-shadow:0 0 0 9px rgba(88,190,138,0)}} #againBtn.wants{animation:wants 1.4s ease-in-out infinite} @media (prefers-reduced-motion:reduce){#againBtn.wants{animation:none}}
 </style>
 <link rel="stylesheet" href="board.css?v=8">
 <script src="track.js?v=1"></script>
@@ -368,6 +369,7 @@
     </div>
     <div class="rbtns">
       <button class="btn primary hide" id="againBtn">Play again</button>
+      <div class="hide" id="againNote"><p class="rsub" style="margin:2px 0 10px">Your friend left this page. Send them the link to play again.</p><button class="btn primary" id="againLink">Send the link</button></div>
       <button class="btn primary" id="resHome">Back to home</button>
       <a class="btn ghost" href="profile.html">View profile</a>
     </div>
@@ -521,6 +523,8 @@ async function startAs(sess,u){
   if(goParam==='quick'){ startQuick(); return; }
   if(goParam==='friend'){ startFriend(); return; }
   if(code){ doJoin(code); return; }
+  // "play again" said yes to from Home or from a link
+  var again=params.get('again'); if(again&&/^[\w-]{4,40}$/.test(again)){ var j=await call('rematch',{match_id:again}); if(j&&j.match&&j.match.status==='active'){ enterMatch(j.match); return; } if(!j){ homeSoon(); return; } }
   toHome();
 }
 
@@ -549,10 +553,11 @@ async function startFriend(){
   $('inviteCode').textContent=j.code; if(window.TR) TR.wait('invite');
   subscribeMatch(j.match.id, true);
 }
-$('copyLink').onclick=function(){ var url=location.origin+'/online.html?join='+$('inviteCode').textContent+(isBg()?'&game=bg':'');
+$('copyLink').onclick=function(){ sendLink(location.origin+'/online.html?join='+$('inviteCode').textContent+(isBg()?'&game=bg':'')); };
+function sendLink(url){
   if(navigator.share&&matchMedia('(pointer:coarse)').matches){ navigator.share({ text:L10N.t(isBg()?'Backgammon':'Long Narde')+': '+L10N.t('Play with me'), url:url }).catch(function(){}); return; }
   if(navigator.clipboard){ navigator.clipboard.writeText(url).then(function(){toast('Link copied');},function(){toast(url);}); }
-  else toast(url); };
+  else toast(url); }
 async function doJoin(code){ code=(code||'').trim().toUpperCase(); if(code.length<4){ toast('Enter your friend’s code'); homeSoon(); return; }
   var j=await call('join_invite',{code:code}); if(!j){ homeSoon(); return; } enterMatch(j.match); }
 /* after a failed start, leave the message up long enough to read before going Home */
@@ -596,16 +601,19 @@ function subscribeMatch(id, waitingForJoin){ if(chan){ var old=chan; chan=null; 
         else if(waitingForJoin && MATCH && MATCH.status==='waiting' && row.status!=='waiting'){ inviteGone(row); }
         else if(MATCH){ onMatchUpdate(row); } })
     .on('presence',{event:'sync'},updatePresence)
-    .on('presence',{event:'join'},updatePresence)
+    .on('broadcast',{event:'live'},function(m){ if(ch===chan) onLive(m&&m.payload); })
+    .on('presence',{event:'join'},function(){ updatePresence(); if(isMyTurn()&&G.prefix&&G.prefix.length){ liveSent=''; sendLive(); } })   // they came back in the middle of our turn
     .on('presence',{event:'leave'},updatePresence)
     .subscribe(function(status){ if(ch!==chan) return;   // an old channel we removed on purpose
       if(status==='SUBSCRIBED'){ try{ chan.track({online:true}); }catch(e){} if(!waitingForJoin) refetchMatch(); setNet(true); }
       // a dropped connection: join again and catch up on whatever happened meanwhile
-      else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){ if(MATCH && MATCH.id===id && MATCH.status==='active'){ setNet(false); setTimeout(function(){ if(MATCH && MATCH.id===id && MATCH.status==='active') subscribeMatch(id,false); },2000); } } }); }
+      else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){ if(MATCH && MATCH.id===id && keepOpen()){ if(MATCH.status==='active') setNet(false); setTimeout(function(){ if(MATCH && MATCH.id===id && keepOpen()) subscribeMatch(id,false); },2000); } } }); }
+/* a friend game stays connected on its result screen too: that is where a rematch is asked for */
+function keepOpen(){ return !!MATCH && (MATCH.status==='active' || (isFinished() && !MATCH.is_rated)); }
 /* read the match again from the database: after a reconnect, or when the phone comes back from the background */
 async function refetchMatch(){ if(!MATCH || !MATCH.id) return; var id=MATCH.id;
   try{ var r=(await sb.from('matches').select('*').eq('id',id).single()).data; if(r && MATCH && MATCH.id===id && (r.updated_at!==MATCH.updated_at || r.status!==MATCH.status)) onMatchUpdate(r); }catch(e){} }
-document.addEventListener('visibilitychange',function(){ if(MATCH && G.board) updatePill(); if(document.visibilityState==='visible' && MATCH && MATCH.status==='active') refetchMatch(); });
+document.addEventListener('visibilitychange',function(){ if(MATCH && G.board) updatePill(); if(document.visibilityState==='visible' && keepOpen()) refetchMatch(); });
 /* An invite that nobody joined ran out (or was cancelled in another tab). */
 function inviteGone(row){ MATCH=row; if(chan){ sb.removeChannel(chan); chan=null; }
   $('waitLine').textContent=row.end_reason==='cancelled'?'This invite was cancelled.':'This invite expired. Make a new one from Play.';
@@ -619,7 +627,7 @@ window.addEventListener('online',function(){ if(NET_DOWN && MATCH && MATCH.id) s
 /* Show a banner while the opponent is away; clears when they return. Their clock keeps running. */
 function updatePresence(){
   var b=$('dcBanner'); if(!b) return;
-  if(!MATCH || MATCH.status!=='active'){ b.classList.add('hide'); return; }
+  if(!MATCH || MATCH.status!=='active'){ b.classList.add('hide'); if(MATCH&&isFinished()) againNote(); return; }
   if(NET_DOWN){ b.classList.remove('hide'); $('dcText').textContent='No connection. Reconnecting…'; return; }
   if(!chan || !chan.presenceState){ b.classList.add('hide'); return; }
   var oppId=(MYCOLOR===WHITE)?MATCH.black_id:MATCH.white_id;
@@ -637,7 +645,7 @@ function subscribeQueue(){ if(qchan) sb.removeChannel(qchan);
 var RATING0=0;
 function enterMatch(row){
   stopSearchUI(); RATING0=MY_RATING; if(window.TR) TR.waited('found');
-  setGame(row.game_type); MATCH=row; MYCOLOR=(row.white_id===ME.id)?WHITE:BLACK; OPP=-MYCOLOR; askedAgain=false;
+  setGame(row.game_type); MATCH=row; MYCOLOR=(row.white_id===ME.id)?WHITE:BLACK; OPP=-MYCOLOR; askedAgain=false; askedAt=0; $('againNote').classList.add('hide'); document.title=BASE_TITLE; liveSent='';
   loadLast(row); passing=0; restUntil=0; lastRollKey='';   // let the first roll of this match animate
   if(qchan){ sb.removeChannel(qchan); qchan=null; }
   $('overlay').classList.remove('show');
@@ -759,6 +767,8 @@ function onMatchUpdate(row){
   var before=MATCH&&MATCH.id===row.id&&MATCH.board?boardFromRow(MATCH):null, mv=before&&row.board&&(row.roll_nonce||0)!==(MATCH.roll_nonce||0)?stepsOf(row,before):[];
   if(before && MATCH.turn===OPP && row.turn===MYCOLOR) keepLast(row,mv);
   // their checkers first, then the lit points and your dice
+  // what we already watched is not played twice; a same position reached in another order needs nothing more
+  var seen=LIVE.length>0, all=mv; if(seen && MATCH.turn===OPP){ var u=unseen(mv), end=samePlace(G.board,boardFromRow(row)); if(end && row.turn===MYCOLOR) keepLast(row,LIVE.slice()); mv=end?[]:(u||mv); }
   var passes=passesIn(MATCH,row), was=MATCH;
   var rest=row.turn===OPP?Math.max(0,restUntil-Date.now()):0, mine=rest?{d:G.dice,u:G.prefix.map(function(m){ return m.die; })}:null;
   rollLater=null; holdRoll=(mv.length>0&&!NB.fx.still())||passes.length>0||rest>0; LASTWAIT=mv.length>0&&!NB.fx.still(); if(passes.length) passing=-1; else passing=0;
@@ -767,7 +777,7 @@ function onMatchUpdate(row){
   var ms=mv.length?NB.fx.play(flights(OPP,mv),{slow:true}):0, go=rollLater; rollLater=null;
   if(passes.length) showPasses(passes,row,Math.max(ms,restUntil-Date.now()),function(){ render(); if(go) go(); });
   else { // the opponent could play only part of their roll: their dice and "No moves" lie there while their checkers move
-    var left=before&&was.turn===OPP&&ms&&go?(row.board.last?NB.fx.leftOver(was.dice,mv.map(function(m){ return m.die; }))&&mv.map(function(m){ return m.die; }):oppLeft(before,boardFromRow(row),was.dice)):null, wait=Math.max(rest,Math.min(1400,ms*.8),left?900:0);
+    var left=before&&was.turn===OPP&&(ms||seen)&&go?(row.board.last?NB.fx.leftOver(was.dice,all.map(function(m){ return m.die; }))&&all.map(function(m){ return m.die; }):oppLeft(before,boardFromRow(row),was.dice)):null, wait=Math.max(rest,Math.min(1400,ms*.8),left?900:0);
     if(left){ putDice(was.dice,false,left); NB.fx.noMoves($('board'),false,wait); }
     if(go) setTimeout(go,wait); }
   if(LASTWAIT) setTimeout(function(){ if(MATCH!==row && MATCH && MATCH.roll_nonce!==row.roll_nonce) return; LASTWAIT=false; showLast(); },ms);
@@ -834,7 +844,7 @@ $('barBot').addEventListener('pointerdown',function(ev){ if(isBg()) onPointerDow
 function syncFromMatch(){
   if(!MATCH) return;
   var bd=boardFromRow(MATCH);
-  G.board=bd; G.turnStart=cloneBoard(bd); G.prefix=[]; G.selected=null; G.dice=MATCH.dice; G.submitting=false; G.pend=false;
+  clearLive(); G.board=bd; G.turnStart=cloneBoard(bd); G.prefix=[]; G.selected=null; G.dice=MATCH.dice; G.submitting=false; G.pend=false;
   if(isMyTurn() && G.dice){
     var hm={}; hm[WHITE]=!!MATCH.has_moved['1']; hm[BLACK]=!!MATCH.has_moved['-1'];
     G.seqs=generate(bd,MYCOLOR,G.dice,headLimitFor(hm,MYCOLOR,G.dice));
@@ -850,6 +860,29 @@ function syncFromMatch(){
 }
 
 /* ===================== render ===================== */
+/* The opponent's turn as it is played: each page tells the other which checker it lifted and which steps
+   it has made so far (the whole list every time, so a lost message or an undo mends itself). It is only
+   a picture. The server's row still decides, and steps that are not legal for their dice are ignored. */
+var liveSent='', LIVE=[], LIVESEL=null, liveSeqs=null, liveWait=null;
+function sendLive(){ if(!isMyTurn() || G.submitting || !G.dice || !chan || chan.state!=='joined') return;
+  var m={ n:MATCH.roll_nonce||0, s:G.selected, p:G.prefix.map(function(x){ return [x.fromRel,x.toRel,x.die,x.kind]; }) }, k=JSON.stringify(m);
+  if(k===liveSent || (!m.p.length && m.s===null && liveSent.indexOf('{"n":'+m.n+',')!==0)) return;
+  liveSent=k; try{ var q=chan.send({type:'broadcast',event:'live',payload:m}); if(q&&q.catch) q.catch(function(){}); }catch(e){} }
+function clearLive(){ LIVE=[]; LIVESEL=null; liveSeqs=null; liveWait=null; }
+function onLive(m){ if(!m || !MATCH || MATCH.status!=='active' || MATCH.turn!==OPP || m.n!==(MATCH.roll_nonce||0) || !G.dice || !Array.isArray(m.p) || m.p.length>4) return;
+  if(rolling || holdRoll || passing || rollLater || $('board').classList.contains('opening')){ liveWait=m; return; }   // their dice come first
+  liveWait=null;
+  if(!liveSeqs){ var hm={}; hm[WHITE]=!!MATCH.has_moved['1']; hm[BLACK]=!!MATCH.has_moved['-1']; liveSeqs=generate(G.turnStart,OPP,G.dice,headLimitFor(hm,OPP,G.dice)); }
+  var steps=[], cs=liveSeqs;
+  for(var i=0;i<m.p.length;i++){ var a=m.p[i]||[], want={fromRel:a[0],toRel:a[1],die:a[2],kind:a[3]}; cs=cs.filter(function(q){ return sameSub(want,q.moves[i]); }); if(!cs.length) return; steps.push(cs[0].moves[i]); }
+  var same=0; while(same<steps.length && same<LIVE.length && sameSub(steps[same],LIVE[same])) same++;
+  var back=LIVE.slice(same), fresh=steps.slice(same), bd=cloneBoard(G.turnStart); steps.forEach(function(x){ bd=applySub(bd,OPP,x); });
+  LIVE=steps; LIVESEL=(typeof m.s==='number' && cs.some(function(q){ return q.moves[steps.length] && q.moves[steps.length].fromRel===m.s; }))?m.s:null;
+  G.board=bd; render(); updateControls();
+  if(fresh.length) NB.fx.play(flights(OPP,fresh),{slow:true}); else if(back.length) NB.fx.play(flights(OPP,back).reverse().map(function(f){ return {cls:f.cls,from:f.to,to:f.from}; }),{gap:60}); }
+function samePlace(a,b){ return a.pts.join()===b.pts.join() && [WHITE,BLACK].every(function(c){ return offN(a,c)===offN(b,c) && barN(a,c)===barN(b,c); }); }
+/* what is still to be shown of a finished turn, when part of it was already seen as it was played */
+function unseen(mv){ if(!LIVE.length) return mv; var rest=mv.slice(); for(var i=0;i<LIVE.length;i++){ var at=rest.findIndex(function(x){ return x.fromRel===LIVE[i].fromRel && x.toRel===LIVE[i].toRel; }); if(at<0) return null; rest.splice(at,1); } return rest; }
 function render(){
   if(!G.board) return;
   var bd=G.board;
@@ -863,6 +896,7 @@ function render(){
     if(n>0){
       var cls=v>0?'w':'b';
       var selSource = (G.selected!==null && physIndex(MYCOLOR,G.selected)===p);
+      if(LIVESEL!==null && !isMyTurn() && physIndex(OPP,LIVESEL)===p && owner(bd,p)===OPP) selSource=true;
       var glowSource = (owner(bd,p)===MYCOLOR && srcRels[toRel(MYCOLOR,p)]);
       for(var k=0;k<n;k++){
         var c=document.createElement('div'); c.className='chk '+cls;
@@ -879,6 +913,7 @@ function render(){
   // hit checkers wait on the bar: theirs at the top, yours at the bottom
   if(isBg()) [[$('barTop'),OPP],[$('barBot'),MYCOLOR]].forEach(function(x){ x[0].innerHTML=''; var n=barN(bd,x[1]), me=x[1]===MYCOLOR; for(var k=0;k<Math.min(n,4);k++){ var d=document.createElement('div');
     d.className='barchk '+(x[1]===WHITE?'w':'b')+(me&&k===0&&srcRels[25]?' glow':'')+(me&&k===0&&G.selected===25?' sel':''); if(k===0&&n>1) d.textContent=n; x[0].appendChild(d); } });
+  sendLive();
   // the opponent's last move stays lit until you start yours
   showLast();
   $('offMeLab').textContent=offN(bd,MYCOLOR)+'/15';
@@ -955,7 +990,7 @@ function buildDie(val,used,rolling){ var die=document.createElement('div'); die.
 function renderDice(){ var el=$('dicebox'); if(!el || passing) return; el.innerHTML='';
   if(!G.dice) return;
   var vals=G.dice[0]===G.dice[1]?[G.dice[0],G.dice[0],G.dice[0],G.dice[0]]:[G.dice[0],G.dice[1]];
-  var rem={}; G.prefix.forEach(function(s){ rem[s.die]=(rem[s.die]||0)+1; });
+  var rem={}; (isMyTurn()?G.prefix:LIVE).forEach(function(s){ rem[s.die]=(rem[s.die]||0)+1; });
   for(var d=0;d<vals.length;d++){ var v=vals[d], u=false; if(rem[v]>0){ u=true; rem[v]--; } el.appendChild(buildDie(v,u,false)); }
   NB.fx.dress(el,diceLook()); }
 var rolling=false;
@@ -963,7 +998,7 @@ function diceLook(){ var mine=!!(MATCH && MATCH.turn===MYCOLOR); return {cls:min
 var rollNo=0, holdRoll=false, rollLater=null;
 function animateRoll(){ rolling=true; var no=++rollNo;
   var dl=$('dicelayer'); if(dl) dl.style.display='block';
-  function go(){ if(no!==rollNo) return; if(!G.dice){ rolling=false; renderDice(); return; } NB.fx.roll($('dicebox'), G.dice, diceLook(), function(){ if(no!==rollNo) return; rolling=false; renderDice(); updateControls(); }); }
+  function go(){ if(no!==rollNo) return; if(!G.dice){ rolling=false; renderDice(); return; } NB.fx.roll($('dicebox'), G.dice, diceLook(), function(){ if(no!==rollNo) return; rolling=false; renderDice(); updateControls(); if(liveWait) onLive(liveWait); }); }
   if(holdRoll){ $('dicebox').innerHTML=''; rollLater=go; } else go(); }
 
 /* ===================== controls ===================== */
@@ -1105,11 +1140,15 @@ function showResult(row){
       var d=MY_RATING-RATING0; $('winText').textContent=txt+' Rating '+MY_RATING+' ('+(d>=0?'+':'')+d+').'; } }); }
 }
 /* Playing a friend again: the first to ask waits, the second starts the game (the match row says who asked). */
-var askedAgain=false;
+var askedAgain=false, askedAt=0;
 function againBtn(on){ var b=$('againBtn'), wants=on&&MATCH&&MATCH.rematch_by&&MATCH.rematch_by!==ME.id; b.classList.toggle('hide',!on); $('resHome').className='btn '+(on?'ghost':'primary'); if(!on) return;
-  b.disabled=askedAgain; b.textContent=askedAgain?'Waiting for your friend…':wants?'Your friend wants to play again':'Play again'; }
-$('againBtn').onclick=async function(){ if(askedAgain||!MATCH) return; askedAgain=true; againBtn(true); var j=await call('rematch',{match_id:MATCH.id}); if(!j){ askedAgain=false; againBtn(true); return; } if(j.match&&j.match.status==='active') enterMatch(j.match); };
-async function onRematch(row){ MATCH=row; if(row.next_match){ var r=(await sb.from('matches').select('*').eq('id',row.next_match).single()).data; if(r&&r.status==='active'&&MATCH&&MATCH.id===row.id) enterMatch(r); return; } againBtn(!row.is_rated); }
+  b.disabled=askedAgain; b.classList.toggle('wants',!!wants&&!askedAgain); b.textContent=askedAgain?'Waiting for your friend…':wants?'Your friend wants to play again':'Play again'; }
+$('againBtn').onclick=async function(){ if(askedAgain||!MATCH) return; askedAgain=true; askedAt=Date.now(); againBtn(true); setTimeout(function(){ if(MATCH&&isFinished()) againNote(); },1700); var j=await call('rematch',{match_id:MATCH.id}); if(!j){ askedAgain=false; againBtn(true); againNote(); return; } if(j.match&&j.match.status==='active') enterMatch(j.match); };
+/* they have left the result screen: Home shows them the request, and a link reaches them anywhere */
+function oppHere(){ var o=MYCOLOR===WHITE?MATCH.black_id:MATCH.white_id; try{ return !!(chan&&chan.presenceState()[o]); }catch(e){ return false; } }
+function againNote(){ var gone=!!(askedAgain&&askedAt&&Date.now()-askedAt>1500&&!oppHere()); $('againNote').classList.toggle('hide',!gone); $('againBtn').className='btn '+(gone?'ghost':'primary')+($('againBtn').classList.contains('hide')?' hide':'')+($('againBtn').classList.contains('wants')?' wants':''); }
+$('againLink').onclick=function(){ sendLink(location.origin+'/online.html?again='+MATCH.id); };
+async function onRematch(row){ var fresh=row.rematch_by&&row.rematch_by!==ME.id&&row.rematch_by!==MATCH.rematch_by; MATCH=row; if(fresh&&!row.next_match){ if(NB.sound) NB.sound.play('dice'); if(document.visibilityState==='hidden') document.title='● '+L10N.t('Your friend wants to play again'); } if(row.next_match){ var r=(await sb.from('matches').select('*').eq('id',row.next_match).single()).data; if(r&&r.status==='active'&&MATCH&&MATCH.id===row.id) enterMatch(r); return; } againBtn(!row.is_rated); }
 function showCalledOff(row){ if(window.TR) TR.end('off'); againBtn(!row.is_rated&&row.status==='aborted'&&!!row.white_id&&!!row.black_id);
   var wt=$('winTitle'); wt.textContent='Game called off'; wt.style.color='#cfd0d6';
   var badge=$('ptsBadge'); badge.textContent='0'; badge.style.borderColor='var(--line)'; badge.style.color='#cfd0d6';

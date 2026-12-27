@@ -483,5 +483,7 @@ L10N.add("ar",{
 "2 points to you.": "نقطتان (2) لك.",
 "3 points to your opponent.": "3 نقاط للخصم.",
 "2 points to your opponent.": "نقطتان (2) للخصم.",
-"Done button": "زر «تم»"
+"Done button": "زر «تم»",
+"Your friend left this page. Send them the link to play again.": "غادر صديقك هذه الصفحة. أرسل له الرابط لتلعبا مرة أخرى.",
+"Close": "إغلاق"
 });

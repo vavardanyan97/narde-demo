@@ -483,5 +483,7 @@ L10N.add("az",{
 "2 points to you.": "Sizə 2 xal.",
 "3 points to your opponent.": "Rəqibə 3 xal.",
 "2 points to your opponent.": "Rəqibə 2 xal.",
-"Done button": "«Hazır» düyməsi"
+"Done button": "«Hazır» düyməsi",
+"Your friend left this page. Send them the link to play again.": "Dostunuz bu səhifədən çıxıb. Yenidən oynamaq üçün ona linki göndərin.",
+"Close": "Bağla"
 });
