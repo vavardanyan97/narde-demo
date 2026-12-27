@@ -157,7 +157,7 @@ L10N.add("uz",{
 "Wood": "Yogʻoch",
 "Felt": "Movut",
 "Night": "Tun",
-"Point numbers": "Xona raqamlari",
+"Point numbers": "Katak raqamlari",
 "Sound": "Ovoz",
 "Fast game": "Tez oʻyin",
 "Game menu": "Oʻyin menyusi",
@@ -482,5 +482,6 @@ L10N.add("uz",{
 "3 points to you.": "Sizga 3 ochko.",
 "2 points to you.": "Sizga 2 ochko.",
 "3 points to your opponent.": "Raqibga 3 ochko.",
-"2 points to your opponent.": "Raqibga 2 ochko."
+"2 points to your opponent.": "Raqibga 2 ochko.",
+"Done button": "«Tayyor» tugmasi"
 });

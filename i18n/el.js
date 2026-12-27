@@ -482,5 +482,6 @@ L10N.add("el",{
 "3 points to you.": "3 πόντοι για σένα.",
 "2 points to you.": "2 πόντοι για σένα.",
 "3 points to your opponent.": "3 πόντοι στον αντίπαλο.",
-"2 points to your opponent.": "2 πόντοι στον αντίπαλο."
+"2 points to your opponent.": "2 πόντοι στον αντίπαλο.",
+"Done button": "Κουμπί «Τέλος»"
 });

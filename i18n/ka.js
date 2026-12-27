@@ -482,5 +482,6 @@ L10N.add("ka",{
 "3 points to you.": "3 ქულა თქვენ.",
 "2 points to you.": "2 ქულა თქვენ.",
 "3 points to your opponent.": "3 ქულა მეტოქეს.",
-"2 points to your opponent.": "2 ქულა მეტოქეს."
+"2 points to your opponent.": "2 ქულა მეტოქეს.",
+"Done button": "ღილაკი „მზადაა“"
 });

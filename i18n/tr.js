@@ -482,5 +482,6 @@ L10N.add("tr",{
 "3 points to you.": "Sana 3 puan.",
 "2 points to you.": "Sana 2 puan.",
 "3 points to your opponent.": "Rakibe 3 puan.",
-"2 points to your opponent.": "Rakibe 2 puan."
+"2 points to your opponent.": "Rakibe 2 puan.",
+"Done button": "“Bitti” düğmesi"
 });

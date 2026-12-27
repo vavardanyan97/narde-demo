@@ -50,7 +50,7 @@ for (const game of ['narde', 'bg']) test(`${game}: two friends without accounts 
 });
 
 test('backgammon: a hit checker goes to the bar on both screens and has to come in first', async ({ browser }, info) => { test.setTimeout(90_000);
-  const g = await pair(browser, info), { P } = g; await invite(P, 'bg'); const m = await P[0].evaluate(() => MATCH);
+  const g = await pair(browser, info), { P } = g; for (const p of P) await p.addInitScript(() => localStorage.setItem('done_button', '1')); await invite(P, 'bg'); const m = await P[0].evaluate(() => MATCH);
   // White hits a lone black checker with an exact 3, and Black must bring it in
   const z = () => new Array(25).fill(0), w = z(), b = z(); w[23] = 2; w[7] = 13; b[23 - 4] = 1; b[5] = 14;
   await g.patch(m.id, { board: { c: [w, b], off: { 1: 0, '-1': 0 } }, turn: 1, dice: [3, 1], roll_nonce: 40, has_moved: { 1: true, '-1': true }, turn_started_at: new Date().toISOString() });

@@ -482,5 +482,6 @@ L10N.add("hy",{
 "3 points to you.": "3 միավոր ձեզ։",
 "2 points to you.": "2 միավոր ձեզ։",
 "3 points to your opponent.": "3 միավոր մրցակցին։",
-"2 points to your opponent.": "2 միավոր մրցակցին։"
+"2 points to your opponent.": "2 միավոր մրցակցին։",
+"Done button": "«Վերջ» կոճակ"
 });

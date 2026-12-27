@@ -482,5 +482,6 @@ L10N.add("az",{
 "3 points to you.": "Sizə 3 xal.",
 "2 points to you.": "Sizə 2 xal.",
 "3 points to your opponent.": "Rəqibə 3 xal.",
-"2 points to your opponent.": "Rəqibə 2 xal."
+"2 points to your opponent.": "Rəqibə 2 xal.",
+"Done button": "«Hazır» düyməsi"
 });

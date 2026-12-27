@@ -118,9 +118,15 @@
     function draw(){ var v=!!isOn(); b.classList.toggle('on',v); b.setAttribute('aria-checked',v?'true':'false'); } draw();
     b.addEventListener('click',function(){ flip(!isOn()); draw(); }); return b; }
   function fast(){ return get('game_speed','normal')==='fast'; }
+  /* Ending the turn: by itself once the roll is played (a moment later, so the last checker lands and a
+     mis-tap can still be taken back), or with a Done button for players who switch it on. */
+  function doneOn(){ return get('done_button','0')==='1'; }
+  var endT=null;
+  function autoEnd(commit,partOnly){ clearTimeout(endT); if(doneOn()) return; endT=setTimeout(commit, partOnly?NB.fx.pace.partRead:fast()?300:600); }
   function settings(){ var d=document.createElement('div'); d.className='nbsettings'; d.appendChild(numbersToggle());
     if(NB.sound){ var s=toggle('Sound',NB.sound.on,NB.sound.set); s.setAttribute('data-set','sound'); d.appendChild(s); }
     var f=toggle('Fast game',fast,function(v){ set('game_speed',v?'fast':'normal'); }); f.setAttribute('data-set','fast'); d.appendChild(f);
+    var e=toggle('Done button',doneOn,function(v){ set('done_button',v?'1':'0'); if(!v&&typeof window.commitTurn==='function') window.commitTurn(); }); e.setAttribute('data-set','done'); d.appendChild(e);
     if(window.L10N){ var l=document.createElement('div'); l.className='nbtoggle nblang'; l.innerHTML='<span>Language</span>'; l.appendChild(L10N.picker()); d.appendChild(l); }
     return d; }
   /* the points on the result: what you gained, or (red) what the loss cost */
@@ -208,5 +214,5 @@
   function say(text, ms, quiet){ SAY={t:text, until:Date.now()+(ms||2600)}; var l=document.getElementById('tlabel'); if(l){ l.textContent=text; l.parentNode.classList.toggle('say',!quiet); }
     if(sayT) clearTimeout(sayT); sayT=setTimeout(function(){ SAY.until=0; if(l) l.parentNode.classList.remove('say'); if(typeof window.updatePill==='function') window.updatePill(); }, (ms||2600)+30); }
   function held(){ return Date.now()<SAY.until?SAY.t:''; }
-  window.NB={ clockLook:clockLook, say:say, held:held, clockMode:clockMode, clocks:CLOCKS, engineClock:engineClock, confirm:confirmBox, choose:choose, geom:geom, fit:fit, menu:menu, styleSwatches:styleSwatches, numbersToggle:numbersToggle, settings:settings, higherDie:higherDie, points:points, offerFast:offerFast, fast:fast, theme:theme };
+  window.NB={ clockLook:clockLook, say:say, held:held, clockMode:clockMode, clocks:CLOCKS, engineClock:engineClock, confirm:confirmBox, choose:choose, geom:geom, fit:fit, menu:menu, styleSwatches:styleSwatches, numbersToggle:numbersToggle, settings:settings, doneOn:doneOn, autoEnd:autoEnd, higherDie:higherDie, points:points, offerFast:offerFast, fast:fast, theme:theme };
 })();

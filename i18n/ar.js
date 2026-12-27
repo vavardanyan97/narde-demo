@@ -482,5 +482,6 @@ L10N.add("ar",{
 "3 points to you.": "3 نقاط لك.",
 "2 points to you.": "نقطتان (2) لك.",
 "3 points to your opponent.": "3 نقاط للخصم.",
-"2 points to your opponent.": "نقطتان (2) للخصم."
+"2 points to your opponent.": "نقطتان (2) للخصم.",
+"Done button": "زر «تم»"
 });

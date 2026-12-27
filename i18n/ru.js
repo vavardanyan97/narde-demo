@@ -482,5 +482,6 @@ L10N.add("ru",{
 "3 points to you.": "3 очка вам.",
 "2 points to you.": "2 очка вам.",
 "3 points to your opponent.": "3 очка сопернику.",
-"2 points to your opponent.": "2 очка сопернику."
+"2 points to your opponent.": "2 очка сопернику.",
+"Done button": "Кнопка «Готово»"
 });

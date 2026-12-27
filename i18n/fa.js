@@ -482,5 +482,6 @@ L10N.add("fa",{
 "3 points to you.": "3 امتیاز برای شما.",
 "2 points to you.": "2 امتیاز برای شما.",
 "3 points to your opponent.": "3 امتیاز برای حریف.",
-"2 points to your opponent.": "2 امتیاز برای حریف."
+"2 points to your opponent.": "2 امتیاز برای حریف.",
+"Done button": "دکمهٔ «تمام»"
 });

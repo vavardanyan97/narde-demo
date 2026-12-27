@@ -157,7 +157,7 @@ L10N.add("kk",{
 "Wood": "Ағаш",
 "Felt": "Шұға",
 "Night": "Түн",
-"Point numbers": "Ұя нөмірлері",
+"Point numbers": "Пункт нөмірлері",
 "Sound": "Дыбыс",
 "Fast game": "Жылдам ойын",
 "Game menu": "Ойын мәзірі",
@@ -482,5 +482,6 @@ L10N.add("kk",{
 "3 points to you.": "Сізге 3 ұпай.",
 "2 points to you.": "Сізге 2 ұпай.",
 "3 points to your opponent.": "Қарсыласқа 3 ұпай.",
-"2 points to your opponent.": "Қарсыласқа 2 ұпай."
+"2 points to your opponent.": "Қарсыласқа 2 ұпай.",
+"Done button": "«Дайын» түймесі"
 });
