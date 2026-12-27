@@ -107,6 +107,18 @@ test('cancelling a friend invite withdraws it', async ({ page, sb }) => {
   await expect.poll(() => fnCalls(sb, 'cancel_invite').length).toBe(1);
 });
 
+test('Cancel stays on the page until the server has answered, then goes home', async ({ page, sb }) => {
+  sb.fn = action => action === 'quick_join' ? { json: { ok: true, matched: false, queued: true } } : { json: { ok: true } };
+  await page.signIn();
+  await page.goto('/online.html?go=quick');
+  await expect.poll(() => fnCalls(sb, 'quick_join').length).toBe(1);
+  await page.evaluate(() => { const f = window.fetch; window.__held = []; window.fetch = (u, o) => /cancel_queue/.test((o && o.body) || '') ? new Promise(r => { window.__held.push(() => r(f(u, o))); }) : f(u, o); });
+  await page.locator('#cancelSearch').click(); await page.waitForTimeout(400);
+  expect(page.url()).toContain('online.html'); expect(await page.evaluate(() => window.__held.length)).toBe(1);
+  await page.evaluate(() => window.__held[0]()); await page.waitForURL(/home\.html/);
+  expect(fnCalls(sb, 'cancel_queue').length).toBe(1);
+});
+
 test('starting a ranked game while one is going takes you back to it', async ({ page, sb }) => {
   sb.matches = [match()];
   await page.signIn();
