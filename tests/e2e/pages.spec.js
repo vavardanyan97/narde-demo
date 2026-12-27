@@ -176,7 +176,7 @@ test.describe('online', () => {
       await page.locator('.chk.glow').first().click({ force: true });
       await page.locator('.pt:has(.marker)').first().click({ force: true });
       await page.waitForTimeout(300);
-      if (await page.locator('#doneBtn').isVisible()) await page.locator('#doneBtn').click();
+      if (await page.evaluate(() => !!G.pend)) break;   // the whole roll is played: the turn sends itself a moment later
     }
     await expect.poll(() => sb.calls.some(c => c.body && c.body.action === 'move')).toBe(true);
     const move = sb.calls.find(c => c.body && c.body.action === 'move');
