@@ -79,8 +79,8 @@ export function charge(m: MatchLike, now: number): { bank: Record<string, number
   return { bank, late: now > d };
 }
 
-/** Mars on a resignation or a timeout: the loser has no checkers off and the winner has started bearing off. */
-export function marsOnConcede(off: Record<string, number>, loser: number): boolean {
+/** Mars on a timeout: the loser has no checkers off and the winner has started bearing off. */
+export function marsOnTimeout(off: Record<string, number>, loser: number): boolean {
   const lo = off[String(loser)] ?? 0, wi = off[String(-loser)] ?? 0;
   return lo === 0 && wi > 0;
 }
@@ -94,14 +94,13 @@ export function timeoutOutcome(m: MatchLike): Outcome {
   const loser = m.turn as number;
   if (!m.has_moved || !m.has_moved[String(loser)]) return { kind: "abort", reason: "no_first_move" };
   const off = (m.board && m.board.off) || {};
-  return { kind: "loss", loser, winner: -loser, mars: marsOnConcede(off, loser), reason: "timeout" };
+  return { kind: "loss", loser, winner: -loser, mars: marsOnTimeout(off, loser), reason: "timeout" };
 }
 
-/** What happens when a player gives up: before their first move it is called off, after it a loss. */
+/** What happens when a player gives up: before their first move it is called off, after it a loss that always counts as mars (2 points). */
 export function resignOutcome(m: MatchLike, color: number): Outcome {
   if (!m.has_moved || !m.has_moved[String(color)]) return { kind: "abort", reason: "no_first_move" };
-  const off = (m.board && m.board.off) || {};
-  return { kind: "loss", loser: color, winner: -color, mars: marsOnConcede(off, color), reason: "resign" };
+  return { kind: "loss", loser: color, winner: -color, mars: true, reason: "resign" };
 }
 
 /** A game from before the clock existed (no turn_started_at), untouched for a day. */

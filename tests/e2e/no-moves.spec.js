@@ -14,6 +14,8 @@ const setBg = (page, y, e, turn) => page.evaluate(([y, e, turn]) => { GEN++; con
   G.board = { c: [a, b] }; G.lastBot = null; G.log = []; G.dice = null; G.seqs = []; G.prefix = []; G.selected = null; G.botDone = []; G.animating = false; G.turn = turn === 'you' ? YOU : ENG; render(); }, [y, e, turn]);
 const rollBg = (page, d) => page.evaluate(d => { G.dice = d; animateRoll(() => beginHumanMoves(d)); }, d);
 
+// these check the moment before a turn ends, so the Done button is switched on
+test.beforeEach(async ({ page }) => { await page.addInitScript(() => localStorage.setItem('done_button', '1')); });
 test('backgammon: a hit checker waits in the middle, full size, ringed when it can come in', async ({ page }) => {
   await bg(page); await setBg(page, { 24: 1, 5: 5, 7: 3, 12: 6 }, { 24: 1, 5: 5, 7: 3, 12: 6 }, 'you'); await rollBg(page, [3, 1]); await waitMyTurn(page);
   const g = await page.evaluate(() => { const f = document.querySelector('.field').getBoundingClientRect(), box = q => document.querySelector(q).getBoundingClientRect(), c = document.querySelector('.pt .chk').getBoundingClientRect(), mine = box('#barBot .barchk'), theirs = box('#barTop .barchk'), mid = f.top + f.height / 2;

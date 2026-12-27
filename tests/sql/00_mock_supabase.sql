@@ -8,17 +8,17 @@ do $$ begin
   if not exists (select 1 from pg_roles where rolname='service_role') then create role service_role nologin bypassrls; end if;
 end $$;
 create schema if not exists auth;
-create table if not exists auth.users (id uuid primary key, email text);
+create table if not exists auth.users (id uuid primary key, email text, is_anonymous boolean not null default false, raw_user_meta_data jsonb, created_at timestamptz default now());
 create or replace function auth.uid() returns uuid language sql stable as
   $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 grant usage on schema auth to anon, authenticated, service_role;
 grant usage on schema public to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated;
 
-create table public.profiles (id uuid primary key references auth.users(id), username text, country text,
+create table public.profiles (id uuid primary key references auth.users(id) on delete cascade, username text, country text,
   rating int default 1500, peak_rating int default 1500, games int default 0, wins int default 0, losses int default 0,
   mars int default 0, streak int default 0, created_at timestamptz default now(), rating_games int default 0);
-create table public.games (id bigserial primary key, user_id uuid references auth.users(id), result text, is_mars boolean,
+create table public.games (id bigserial primary key, user_id uuid references auth.users(id) on delete cascade, result text, is_mars boolean,
   rating_delta int, opponent text, created_at timestamptz default now());
 create table public.game_logs (id bigserial primary key, user_id uuid, engine_version int, result text, is_mars boolean,
   turns jsonb, flags jsonb, created_at timestamptz default now());
