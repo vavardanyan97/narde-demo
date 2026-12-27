@@ -574,11 +574,14 @@ function startQueueBeat(){ stopQueueBeat(); queueBeat=setInterval(async function
   var j=await call('quick_join',{game:GT},{quiet:true}); if(j && j.matched){ stopQueueBeat(); stopSearchUI(); found(j.match); } },15000); }
 function found(m){ toast('Opponent found'); enterMatch(m); }
 function stopQueueBeat(){ if(queueBeat){ clearInterval(queueBeat); queueBeat=null; } }
-function cancelWaiting(){ if(window.TR) TR.waited('quit'); stopSearchUI(); stopQueueBeat();
+var leaving=false; window.addEventListener('pageshow',function(){ leaving=false; });
+function cancelWaiting(){ if(leaving) return; leaving=true; if(window.TR) TR.waited('quit'); stopSearchUI(); stopQueueBeat();
   var wasInvite=!!(MATCH && MATCH.status==='waiting');
-  (async function(){ await call(wasInvite?'cancel_invite':'cancel_queue',null,{quiet:true}); })();
+  // leave once the server knows (a page that is closing drops its requests), or after 2 s without an answer
+  var sent=call(wasInvite?'cancel_invite':'cancel_queue',null,{quiet:true}).catch(function(){});
   if(qchan){ sb.removeChannel(qchan); qchan=null; }
-  if(chan){ sb.removeChannel(chan); chan=null; } MATCH=null; toHome(); }
+  if(chan){ sb.removeChannel(chan); chan=null; } MATCH=null;
+  Promise.race([sent,new Promise(function(r){ setTimeout(r,2000); })]).then(toHome); }
 $('cancelWait').onclick=cancelWaiting;
 $('cancelSearch').onclick=cancelWaiting;
 $('waitBack').onclick=cancelWaiting;
