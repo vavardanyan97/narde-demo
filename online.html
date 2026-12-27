@@ -499,7 +499,8 @@ function askName(code){ $('guestT').textContent=code?'Your friend is waiting':'P
 $('guestForm').onsubmit=async function(ev){ ev.preventDefault(); var b=$('guestGo'), n=$('guestName').value.replace(/\s+/g,' ').trim().slice(0,20); if(b.disabled) return; b.disabled=true;
   try{ localStorage.setItem('guest_name',n); localStorage.setItem('narde_guest','1'); }catch(e){}
   var r=null; try{ r=await sb.auth.signInAnonymously(n?{options:{data:{username:n}}}:undefined); }catch(e){}
-  b.disabled=false; if(!r||r.error||!r.data||!r.data.session){ toast(navigator.onLine===false?'No connection. Try again':r&&r.error&&r.error.status===429?'Too many tries. Wait a minute and try again':'Something went wrong. Try again'); if(r&&r.error&&/disabled/i.test(r.error.message||'')) show('authGate'); return; }
+  b.disabled=false; if(r&&r.error&&/disabled/i.test(r.error.message||'')){ show('authGate'); return; }   // guests are switched off: ask to sign in, it is not an error
+  if(!r||r.error||!r.data||!r.data.session){ toast(navigator.onLine===false?'No connection. Try again':r&&r.error&&r.error.status===429?'Too many tries. Wait a minute and try again':'Something went wrong. Try again'); return; }
   startAs(r.data.session,r.data.session.user); };
 var IS_GUEST=false;
 async function startAs(sess,u){

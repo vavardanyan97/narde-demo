@@ -72,7 +72,7 @@ test('ranked backgammon: found by both, played to the last checker, own rating',
   await expect(W.locator('#winTitle')).toHaveText('Backgammon!'); await expect(W.locator('#ptsBadge')).toHaveText('+3'); await expect(B.locator('#winTitle')).toHaveText('Backgammon. You lost'); await expect(B.locator('#winText')).toContainText('3 points to your opponent.'); await expect(W.locator('#againBtn')).toBeHidden(); await g.close();
 });
 
-test('if guests are switched off, a friend link still leads to signing in', async ({ page, sb }) => { sb.noGuests = true; await page.goto('/online.html?join=ABC123'); await page.locator('#guestGo').click(); await expect(page.locator('#authGate')).toBeVisible(); });
+test('if guests are switched off, a friend link still leads to signing in', async ({ page, sb }) => { sb.noGuests = true; await page.goto('/online.html?join=ABC123'); await page.locator('#guestGo').click(); await expect(page.locator('#authGate')).toBeVisible(); await expect(page.getByText('Something went wrong')).toHaveCount(0); });
 test('a guest is not an account: Home asks to sign in, ranked asks to sign in', async ({ page, sb }) => { sb.fn = () => ({ json: { ok: true, match: { id: 'm1', status: 'waiting' }, code: 'ABCDEF' } });
   await page.goto('/online.html?go=friend'); await page.locator('#guestGo').click(); await expect(page.locator('#inviteCode')).toHaveText('ABCDEF'); await page.goto('/home.html'); await expect(page.locator('#signinBtn')).toBeVisible(); await expect(page.locator('#rateChip')).toBeHidden();
   await page.goto('/online.html?go=quick'); await expect(page.locator('#authGate')).toBeVisible(); await page.goto('/auth.html?mode=signin'); await expect(page.locator('#email')).toBeVisible(); });
