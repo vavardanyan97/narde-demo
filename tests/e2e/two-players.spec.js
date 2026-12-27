@@ -104,7 +104,7 @@ test('ranked backgammon: found by both, played to the last checker, own rating',
   for (const p of P) await expect(p.locator('#game')).toBeVisible({ timeout: 25000 }); await expect(P[0].locator('#matchlbl')).toHaveText('Ranked game'); const m = await P[0].evaluate(() => MATCH);
   const z = () => new Array(25).fill(0), w = z(), b = z(); w[0] = 1; b[22] = 1; b[0] = 14;   // White has one left, Black has one far back and none off
   await g.patch(m.id, { board: { c: [w, b], off: { 1: 14, '-1': 0 } }, turn: 1, dice: [2, 1], roll_nonce: 70, has_moved: { 1: true, '-1': true }, turn_started_at: new Date().toISOString() });
-  const W = m.white_id.startsWith('ani') ? P[0] : P[1], B = W === P[0] ? P[1] : P[0]; for (const p of P) await expect.poll(() => p.evaluate(() => MATCH.roll_nonce)).toBe(70); await expect.poll(() => mine(W), { timeout: 10000 }).toBe(true); await tapTurn(W);
+  const W = m.white_id.startsWith('ani') ? P[0] : P[1], B = W === P[0] ? P[1] : P[0]; for (const p of P) await expect.poll(() => p.evaluate(() => MATCH.roll_nonce)).toBe(70); await expect.poll(() => tapTurn(W), { timeout: 10000 }).toBe(true);   // again if the dice were just being rolled
   await expect(W.locator('#winTitle')).toHaveText('Backgammon!'); await expect(W.locator('#ptsBadge')).toHaveText('+3'); await expect(B.locator('#winTitle')).toHaveText('Backgammon. You lost'); await expect(B.locator('#winText')).toContainText('3 points to your opponent.'); await expect(W.locator('#againBtn')).toBeHidden(); await g.close();
 });
 
