@@ -483,5 +483,7 @@ L10N.add("tr",{
 "2 points to you.": "Sana 2 puan.",
 "3 points to your opponent.": "Rakibe 3 puan.",
 "2 points to your opponent.": "Rakibe 2 puan.",
-"Done button": "“Bitti” düğmesi"
+"Done button": "“Bitti” düğmesi",
+"Your friend left this page. Send them the link to play again.": "Arkadaşın bu sayfadan ayrıldı. Tekrar oynamak için ona bağlantıyı gönder.",
+"Close": "Kapat"
 });

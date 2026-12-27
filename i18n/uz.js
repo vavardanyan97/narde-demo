@@ -483,5 +483,7 @@ L10N.add("uz",{
 "2 points to you.": "Sizga 2 ochko.",
 "3 points to your opponent.": "Raqibga 3 ochko.",
 "2 points to your opponent.": "Raqibga 2 ochko.",
-"Done button": "«Tayyor» tugmasi"
+"Done button": "«Tayyor» tugmasi",
+"Your friend left this page. Send them the link to play again.": "Doʻstingiz bu sahifadan chiqib ketdi. Yana oʻynash uchun unga havolani yuboring.",
+"Close": "Yopish"
 });

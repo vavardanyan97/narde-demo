@@ -84,10 +84,13 @@ async function handleSupabase(route, state) {
 
 /** Sends a changed row to a page, the way Supabase realtime does. */
 export function pushRow(state, table, row, type = 'UPDATE') {
-  for (const c of state.channels || []) { const ids = c.pc.filter(x => x.table === table && (x.event === '*' || x.event === type) && (!x.filter || x.filter === 'id=eq.' + row.id)).map(x => x.id); if (!ids.length) continue;
+  for (const c of state.channels || []) { const ids = c.pc.filter(x => x.table === table && (x.event === '*' || x.event === type) && (!x.filter || x.filter === x.filter.split('=')[0] + '=eq.' + row[x.filter.split('=')[0]])).map(x => x.id); if (!ids.length) continue;
     const payload = { ids, data: { schema: 'public', table, type, commit_timestamp: new Date().toISOString(), columns: [], record: row, old_record: {}, errors: null } };
     state.ws.send(JSON.stringify(c.arr ? [c.joinRef, null, c.topic, 'postgres_changes', payload] : { join_ref: c.joinRef, ref: null, topic: c.topic, event: 'postgres_changes', payload })); }
 }
+
+/** A message one page sent to the other, the way Supabase broadcast does. */
+export function pushBroadcast(state, topic, event, payload) { const cs = (state.channels || []).filter(c => c.topic === topic), c = cs[cs.length - 1]; if (c && state.ws) state.ws.send(JSON.stringify(c.arr ? [c.joinRef, null, topic, 'broadcast', { type: 'broadcast', event, payload }] : { join_ref: c.joinRef, ref: null, topic, event: 'broadcast', payload: { type: 'broadcast', event, payload } })); }
 
 /** Everything one browser page needs; two-player tests call it for a second page. */
 export async function mockPage(page, sb, errors = []) {
@@ -101,6 +104,7 @@ export async function mockPage(page, sb, errors = []) {
     await page.routeWebSocket(/supabase\.co\/realtime/, ws => {
       sb.ws = ws;
       ws.onMessage(m => {
+        if (typeof m !== 'string') { const b = Buffer.from(m); if (b[0] === 3 && sb.onBroadcast) { let o = 7; const take = n => { const t = b.toString('utf8', o, o + n); o += n; return t; }; take(b[1]); take(b[2]); const topic = take(b[3]), event = take(b[4]); take(b[5]); sb.onBroadcast(topic, event, JSON.parse(b.toString('utf8', o))); } return; }
         let msg; try { msg = JSON.parse(m); } catch (e) { return; }
         const arr = Array.isArray(msg); const [joinRef, ref, topic, event, payload] = arr ? msg : [msg.join_ref, msg.ref, msg.topic, msg.event, msg.payload];
         if (event === 'phx_join' || event === 'heartbeat' || event === 'access_token' || event === 'presence') {

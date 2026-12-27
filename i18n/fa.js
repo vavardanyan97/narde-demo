@@ -483,5 +483,7 @@ L10N.add("fa",{
 "2 points to you.": "2 امتیاز برای شما.",
 "3 points to your opponent.": "3 امتیاز برای حریف.",
 "2 points to your opponent.": "2 امتیاز برای حریف.",
-"Done button": "دکمهٔ «تمام»"
+"Done button": "دکمهٔ «تمام»",
+"Your friend left this page. Send them the link to play again.": "دوستتان از این صفحه رفته است. برای بازی دوباره، پیوند را برایش بفرستید.",
+"Close": "بستن"
 });

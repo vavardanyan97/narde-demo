@@ -483,5 +483,7 @@ L10N.add("ru",{
 "2 points to you.": "2 очка вам.",
 "3 points to your opponent.": "3 очка сопернику.",
 "2 points to your opponent.": "2 очка сопернику.",
-"Done button": "Кнопка «Готово»"
+"Done button": "Кнопка «Готово»",
+"Your friend left this page. Send them the link to play again.": "Друг ушёл с этой страницы. Отправьте ему ссылку, чтобы сыграть ещё.",
+"Close": "Закрыть"
 });

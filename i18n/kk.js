@@ -483,5 +483,7 @@ L10N.add("kk",{
 "2 points to you.": "Сізге 2 ұпай.",
 "3 points to your opponent.": "Қарсыласқа 3 ұпай.",
 "2 points to your opponent.": "Қарсыласқа 2 ұпай.",
-"Done button": "«Дайын» түймесі"
+"Done button": "«Дайын» түймесі",
+"Your friend left this page. Send them the link to play again.": "Досыңыз бұл беттен шығып кетті. Тағы ойнау үшін оған сілтеме жіберіңіз.",
+"Close": "Жабу"
 });

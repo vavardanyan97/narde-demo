@@ -483,5 +483,7 @@ L10N.add("uk",{
 "2 points to you.": "2 очки вам.",
 "3 points to your opponent.": "3 очки супернику.",
 "2 points to your opponent.": "2 очки супернику.",
-"Done button": "Кнопка «Готово»"
+"Done button": "Кнопка «Готово»",
+"Your friend left this page. Send them the link to play again.": "Друг пішов із цієї сторінки. Надішліть йому посилання, щоб зіграти ще.",
+"Close": "Закрити"
 });

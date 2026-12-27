@@ -483,5 +483,7 @@ L10N.add("el",{
 "2 points to you.": "2 πόντοι για σένα.",
 "3 points to your opponent.": "3 πόντοι στον αντίπαλο.",
 "2 points to your opponent.": "2 πόντοι στον αντίπαλο.",
-"Done button": "Κουμπί «Τέλος»"
+"Done button": "Κουμπί «Τέλος»",
+"Your friend left this page. Send them the link to play again.": "Ο φίλος σου έφυγε από αυτή τη σελίδα. Στείλε του τον σύνδεσμο για να ξαναπαίξετε.",
+"Close": "Κλείσιμο"
 });
